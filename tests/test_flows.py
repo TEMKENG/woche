@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conftest import BASE, make_state, open_app, show_view, stored, task
+from conftest import BASE, make_state, open_app, show_view, stored, task, wait_for_condition
 
 BERLIN = ZoneInfo("Europe/Berlin")
 MON = "2026-11-09"
@@ -241,6 +241,7 @@ def test_native_drag_and_drop_moves_task(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
     page.drag_and_drop("#board [data-task-id='a']", f"#board .day-col[data-day='{WED}']")
+    wait_for_condition(page, "(day) => taskById('a').day === day", arg=WED)
     assert page.evaluate("taskById('a').day") == WED
 
 
@@ -266,7 +267,7 @@ def test_timer_survives_reload(page):
     page.click("#focusToggle")
     page.clock.fast_forward("10:00")
     page.reload()
-    page.wait_for_function("typeof renderAll === 'function'")
+    assert page.evaluate("typeof window.renderAll === 'function'")
     page.clock.fast_forward("05:00")
     show_view(page, "week")
     page.click("#focusToggle")
@@ -342,7 +343,7 @@ def test_second_tab_receives_changes(context):
     b.goto(f"{BASE}/?week={MON}")
     show_view(a, "week")
     a.click("#board [data-check-id='a']")
-    b.wait_for_function("taskById('a') && taskById('a').done", timeout=3000)
+    wait_for_condition(b, "() => taskById('a') && taskById('a').done", timeout=3)
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B16: Speichern in Tab B legt eine in Tab A gelöschte Aufgabe neu an")
@@ -351,7 +352,7 @@ def test_edit_after_delete_in_other_tab(context):
     open_app(a, week_state(), query=f"?week={MON}")
     b = context.new_page()
     b.goto(f"{BASE}/?week={MON}")
-    b.wait_for_function("typeof renderAll === 'function'")
+    assert b.evaluate("typeof window.renderAll === 'function'")
     b.evaluate("openTaskDialog('a')")
     a.evaluate("state.tasks = state.tasks.filter(t => t.id !== 'a'); saveState();")
     b.wait_for_timeout(300)

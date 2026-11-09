@@ -1,15 +1,15 @@
-// ESLint-Konfiguration für app.js (klassisches Browser-Skript, kein Modul).
-// Aufruf aus dem Projektordner:  npx eslint -c tests/eslint.config.mjs app.js
+// ESLint-Konfiguration für die Browser-Module.
+// Aufruf aus dem Projektordner:  npm run lint
 import js from "@eslint/js";
 import globals from "globals";
 
 export default [
   js.configs.recommended,
   {
-    files: ["app.js"],
+    files: ["app.js", "date-utils.js", "state-model.js", "utils.js"],
     languageOptions: {
       ecmaVersion: 2022,
-      sourceType: "script",
+      sourceType: "module",
       globals: { ...globals.browser },
     },
     rules: {

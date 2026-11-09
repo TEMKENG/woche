@@ -1,0 +1,168 @@
+import { addDays, isISODate, isoDate, startOfWeek } from "./date-utils.js";
+import { clamp, uid } from "./utils.js";
+
+export const CATEGORIES = {
+  arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
+  familie: { label: "Familie", color: "#d75f88", ink: "#a63c63" },
+  privat: { label: "Privat", color: "#6d8fe4", ink: "#4968b3" },
+  soziales: { label: "Soziales", color: "#4f9fc7", ink: "#2d7492" },
+  haushalt: { label: "Haushalt", color: "#4c9b87", ink: "#256b5b" },
+  finanzen: { label: "Finanzen", color: "#7d8f5a", ink: "#5d6c3c" },
+  orga: { label: "Orga", color: "#bd9551", ink: "#896428" },
+  gesundheit: { label: "Gesundheit", color: "#4d9f76", ink: "#357554" },
+  erholung: { label: "Erholung", color: "#d1935d", ink: "#a36532" },
+  lernen: { label: "Lernen", color: "#9575d3", ink: "#6d4dab" },
+  kreativ: { label: "Kreativ", color: "#b263ad", ink: "#803f7c" },
+  sonstiges: { label: "Sonstiges", color: "#969187", ink: "#6b675e" },
+};
+
+export const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
+
+export function createSeedState() {
+  const monday = startOfWeek(new Date());
+  const now = Date.now();
+  const seeds = [
+    { day: 0, title: "Wochenplanung & Prioritäten", category: "orga", estimate: 30, priority: "high", done: true, spent: 26 * 60, notes: "Top 3 festlegen und den Kalender prüfen." },
+    { day: 0, title: "Deep Work: Projekt Atlas", category: "arbeit", estimate: 90, priority: "high", done: true, spent: 78 * 60, notes: "Kapitel 2 – Datenmodell schärfen." },
+    { day: 0, title: "Team-Sync vorbereiten", category: "arbeit", estimate: 25, priority: "normal", notes: "Agenda und offene Punkte zusammentragen." },
+    { day: 1, title: "Konzept-Review mit Jana", category: "arbeit", estimate: 60, priority: "high", notes: "Feedback zu Variante B einholen." },
+    { day: 1, title: "Steuerunterlagen sortieren", category: "finanzen", estimate: 30, priority: "low" },
+    { day: 1, title: "Spanisch-Vokabeln", category: "lernen", estimate: 20, priority: "normal" },
+    { day: 2, title: "Präsentation: Storyline bauen", category: "arbeit", estimate: 75, priority: "high" },
+    { day: 2, title: "Mittagessen mit Lea", category: "soziales", estimate: 60, priority: "normal" },
+    { day: 2, title: "Krafttraining", category: "gesundheit", estimate: 45, priority: "low" },
+    { day: 3, title: "Prototyp testen", category: "arbeit", estimate: 60, priority: "normal" },
+    { day: 3, title: "Buch: Die Kunst des Fokus", category: "lernen", estimate: 30, priority: "low" },
+    { day: 4, title: "Wochenreview & Inbox aufräumen", category: "orga", estimate: 25, priority: "normal" },
+    { day: 4, title: "Date Night", category: "familie", estimate: 120, priority: "normal" },
+    { day: 5, title: "Wocheneinkauf", category: "haushalt", estimate: 45, priority: "normal" },
+    { day: 5, title: "Filmabend", category: "erholung", estimate: 120, priority: "low" },
+    { day: 6, title: "Spaziergang & Wochenstart planen", category: "privat", estimate: 50, priority: "normal" },
+    { day: 6, title: "Fotobuch gestalten", category: "kreativ", estimate: 60, priority: "low" },
+  ];
+
+  const tasks = seeds.map((seed, index) => ({
+    id: `seed-${index + 1}`,
+    title: seed.title,
+    notes: seed.notes || "",
+    day: isoDate(addDays(monday, seed.day)),
+    category: seed.category,
+    priority: seed.priority || "normal",
+    estimate: seed.estimate,
+    spent: seed.spent || 0,
+    done: Boolean(seed.done),
+    completedAt: seed.done ? now - ((seeds.length - index) * 12 * 60 * 1000) : null,
+    createdAt: now - ((seeds.length - index) * 60000),
+  }));
+
+  const sessions = tasks
+    .filter((task) => task.done && task.spent > 0)
+    .map((task, index) => ({
+      id: `seed-session-${index + 1}`,
+      taskId: task.id,
+      date: task.day,
+      seconds: task.spent,
+      endedAt: new Date(now - ((index + 1) * 42 * 60 * 1000)).toISOString(),
+    }));
+
+  return {
+    version: 1,
+    tasks,
+    sessions,
+    focusTaskId: tasks[2] ? tasks[2].id : null,
+    activeTimer: null,
+    isDemo: true,
+  };
+}
+
+export function createEmptyState() {
+  return {
+    version: 1,
+    tasks: [],
+    sessions: [],
+    focusTaskId: null,
+    activeTimer: null,
+    isDemo: false,
+  };
+}
+
+export function normalizeState(raw) {
+  const source = raw && raw.state ? raw.state : raw;
+  if (!source || typeof source !== "object" || !Array.isArray(source.tasks)) {
+    throw new Error("Ungültiges Datenformat");
+  }
+
+  const usedIds = new Set();
+  const tasks = source.tasks.map((task, index) => {
+    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
+      return null;
+    }
+
+    let id = typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)
+      ? task.id
+      : uid("task");
+    while (usedIds.has(id)) id = uid("task");
+    usedIds.add(id);
+
+    const estimate = clamp(Math.round(Number(task.estimate) || 30), 5, 600);
+    const spent = clamp(Math.round(Number(task.spent) || 0), 0, 31622400);
+    const createdAt = Number(task.createdAt);
+    const completedAt = Number(task.completedAt);
+    const category = Object.prototype.hasOwnProperty.call(CATEGORIES, task.category) ? task.category : "sonstiges";
+    const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
+
+    return {
+      id,
+      title: task.title.trim().slice(0, 120),
+      notes: String(task.notes || "").slice(0, 500),
+      day: task.day,
+      category,
+      priority,
+      estimate,
+      spent,
+      done: Boolean(task.done),
+      completedAt: Number.isFinite(completedAt) ? completedAt : (task.done ? Date.now() : null),
+      createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
+    };
+  }).filter(Boolean);
+
+  const taskMap = new Map(tasks.map((task) => [task.id, task]));
+  const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
+    .filter((session) => session && taskMap.has(session.taskId) && Number(session.seconds) > 0)
+    .map((session) => {
+      const task = taskMap.get(session.taskId);
+      const endedAt = Date.parse(session.endedAt);
+      return {
+        id: typeof session.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(session.id) ? session.id : uid("session"),
+        taskId: session.taskId,
+        date: isISODate(session.date) ? session.date : task.day,
+        seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
+        endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
+      };
+    });
+
+  let activeTimer = null;
+  if (source.activeTimer && taskMap.has(source.activeTimer.taskId)) {
+    const activeTask = taskMap.get(source.activeTimer.taskId);
+    const startedAt = Number(source.activeTimer.startedAt);
+    const now = Date.now();
+    if (!activeTask.done && Number.isFinite(startedAt) && startedAt <= now + 60000 && startedAt >= now - 7 * 86400000) {
+      activeTimer = { taskId: source.activeTimer.taskId, startedAt };
+    }
+  }
+
+  let focusTaskId = null;
+  if (typeof source.focusTaskId === "string") {
+    const focusTask = taskMap.get(source.focusTaskId);
+    if (focusTask && !focusTask.done) focusTaskId = focusTask.id;
+  }
+
+  return {
+    version: 1,
+    tasks,
+    sessions,
+    focusTaskId,
+    activeTimer,
+    isDemo: Boolean(source.isDemo),
+  };
+}

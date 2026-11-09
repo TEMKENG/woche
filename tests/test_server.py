@@ -110,6 +110,14 @@ def test_internal_files_not_served(server):
     assert get("/package.json")[0] == 404
 
 
+@pytest.mark.parametrize("path", ["/date-utils.js", "/state-model.js", "/utils.js"])
+def test_browser_modules_are_served(server, path):
+    status, head, body = get(path)
+    assert status == 200
+    assert "javascript" in head.lower()
+    assert body
+
+
 def test_shutdown_accepts_same_origin():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

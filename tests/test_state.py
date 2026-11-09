@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from conftest import STORAGE_KEY, make_state, open_app, show_view, stored, task
+from conftest import STORAGE_KEY, make_state, open_app, show_view, stored, task, wait_for_condition
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B07: completedAt/createdAt null wird beim Laden zu 0")
 def test_export_import_roundtrip_is_identical(page):
@@ -111,7 +111,7 @@ def test_invalid_import_is_rejected_without_overwriting(page, tmp_path, payload,
     file = tmp_path / "invalid.json"
     file.write_text(json.dumps(payload), encoding="utf-8")
     page.set_input_files("#importInput", str(file))
-    page.wait_for_function("(text) => document.querySelector('#toast').textContent.includes(text)", arg=message)
+    wait_for_condition(page, "(text) => document.querySelector('#toast').textContent.includes(text)", arg=message)
     assert page.locator("#importPreviewDialog").is_hidden()
     assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
 
@@ -123,7 +123,7 @@ def test_import_rejects_stale_running_timer(page, tmp_path):
     file = tmp_path / "stale-timer.json"
     file.write_text(json.dumps(payload), encoding="utf-8")
     page.set_input_files("#importInput", str(file))
-    page.wait_for_function(
+    wait_for_condition(page,
         "() => document.querySelector('#toast').textContent.includes('zu alten laufenden Timer')"
     )
     assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
@@ -153,7 +153,7 @@ def test_blocked_storage_does_not_report_import_success(page, tmp_path):
 
 def test_weekly_backup_reminder_offers_export(page):
     open_app(page, make_state([task("a", "2026-11-09")]))
-    page.wait_for_function("document.querySelector('#toast').textContent.includes('Wochen-Backup')")
+    wait_for_condition(page, "() => document.querySelector('#toast').textContent.includes('Wochen-Backup')")
     with page.expect_download() as download_info:
         page.locator(".toast-action").click()
     assert download_info.value.suggested_filename.startswith("woche-")

@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - app.js
+      - date-utils.js
+      - state-model.js
+      - utils.js
       - index.html
       - styles.css
       - serve.ps1

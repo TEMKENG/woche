@@ -1,4 +1,35 @@
-"use strict";
+import {
+  MONTHS,
+  MONTHS_SHORT,
+  WEEKDAYS_LONG,
+  WEEKDAYS_SHORT,
+  addDays,
+  atNoon,
+  daysBetween,
+  formatClock,
+  formatDayLong,
+  formatDayShort,
+  formatDuration,
+  formatTracked,
+  formatWeekRange,
+  getISOWeek,
+  getWeekDays,
+  isCurrentWeek as isCurrentWeekDate,
+  isISODate,
+  isoDate,
+  parseISODate,
+  plural,
+  startOfWeek,
+  weekRelation as getWeekRelation,
+} from "./date-utils.js";
+import {
+  CATEGORIES,
+  PRIORITY_LABELS,
+  createEmptyState,
+  createSeedState,
+  normalizeState,
+} from "./state-model.js";
+import { clamp, escapeHtml, uid } from "./utils.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -10,27 +41,6 @@ const VIEW_STORAGE_KEY = "woche.view.v1";
 const BACKUP_EXPORTED_AT_KEY = "woche.backup.exportedAt.v1";
 const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
-
-const CATEGORIES = {
-  arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
-  familie: { label: "Familie", color: "#d75f88", ink: "#a63c63" },
-  privat: { label: "Privat", color: "#6d8fe4", ink: "#4968b3" },
-  soziales: { label: "Soziales", color: "#4f9fc7", ink: "#2d7492" },
-  haushalt: { label: "Haushalt", color: "#4c9b87", ink: "#256b5b" },
-  finanzen: { label: "Finanzen", color: "#7d8f5a", ink: "#5d6c3c" },
-  orga: { label: "Orga", color: "#bd9551", ink: "#896428" },
-  gesundheit: { label: "Gesundheit", color: "#4d9f76", ink: "#357554" },
-  erholung: { label: "Erholung", color: "#d1935d", ink: "#a36532" },
-  lernen: { label: "Lernen", color: "#9575d3", ink: "#6d4dab" },
-  kreativ: { label: "Kreativ", color: "#b263ad", ink: "#803f7c" },
-  sonstiges: { label: "Sonstiges", color: "#969187", ink: "#6b675e" },
-};
-
-const WEEKDAYS_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const WEEKDAYS_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
-const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const MONTHS_SHORT = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
-const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
 
 const dom = {
   dayView: document.getElementById("dayView"),
@@ -192,309 +202,16 @@ let lastKnownDay = isoDate(new Date());
 let pendingImport = null;
 let state = loadState();
 
-/* --------------------------------------------------------------------------
-   Small helpers
-   -------------------------------------------------------------------------- */
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  }[character]));
-}
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function pad(value) {
-  return String(value).padStart(2, "0");
-}
-
-function uid(prefix = "id") {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return `${prefix}-${window.crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function atNoon(date) {
-  const result = new Date(date);
-  result.setHours(12, 0, 0, 0);
-  return result;
-}
-
-function addDays(date, amount) {
-  const result = atNoon(date);
-  result.setDate(result.getDate() + amount);
-  return result;
-}
-
-function startOfWeek(date) {
-  const result = atNoon(date);
-  const day = (result.getDay() + 6) % 7;
-  result.setDate(result.getDate() - day);
-  return result;
-}
-
-function isoDate(date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function parseISODate(value) {
-  const parts = String(value).split("-").map(Number);
-  return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
-}
-
-function isISODate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return false;
-  const parts = String(value).split("-").map(Number);
-  const date = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
-  return date.getFullYear() === parts[0]
-    && date.getMonth() === parts[1] - 1
-    && date.getDate() === parts[2];
-}
-
 function weekDays(anchor = ui.anchor) {
-  const monday = startOfWeek(anchor);
-  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
-}
-
-function getISOWeek(date) {
-  const value = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNumber = value.getUTCDay() || 7;
-  value.setUTCDate(value.getUTCDate() + 4 - dayNumber);
-  const yearStart = new Date(Date.UTC(value.getUTCFullYear(), 0, 1));
-  return Math.ceil((((value - yearStart) / 86400000) + 1) / 7);
-}
-
-function sameDay(first, second) {
-  return isoDate(first) === isoDate(second);
+  return getWeekDays(anchor);
 }
 
 function isCurrentWeek(anchor = ui.anchor) {
-  return isoDate(startOfWeek(anchor)) === isoDate(startOfWeek(new Date()));
+  return isCurrentWeekDate(anchor);
 }
 
 function weekRelation(anchor = ui.anchor) {
-  const current = isoDate(startOfWeek(new Date()));
-  const target = isoDate(startOfWeek(anchor));
-  if (target === current) return "current";
-  return target < current ? "past" : "future";
-}
-
-function daysBetween(first, second) {
-  const a = Date.UTC(first.getFullYear(), first.getMonth(), first.getDate());
-  const b = Date.UTC(second.getFullYear(), second.getMonth(), second.getDate());
-  return Math.round((a - b) / 86400000);
-}
-
-function plural(value, singular, pluralForm) {
-  return value === 1 ? singular : pluralForm;
-}
-
-function formatWeekRange(start) {
-  const end = addDays(start, 6);
-  const startYear = start.getFullYear();
-  const endYear = end.getFullYear();
-
-  if (startYear !== endYear) {
-    return `${start.getDate()}. ${MONTHS_SHORT[start.getMonth()]} ${startYear} – ${end.getDate()}. ${MONTHS_SHORT[end.getMonth()]} ${endYear}`;
-  }
-  if (start.getMonth() === end.getMonth()) {
-    return `${start.getDate()}.–${end.getDate()}. ${MONTHS[start.getMonth()]} ${startYear}`;
-  }
-  return `${start.getDate()}. ${MONTHS_SHORT[start.getMonth()]} – ${end.getDate()}. ${MONTHS_SHORT[end.getMonth()]} ${startYear}`;
-}
-
-function formatDayShort(date) {
-  return `${WEEKDAYS_SHORT[(date.getDay() + 6) % 7]}, ${date.getDate()}. ${MONTHS_SHORT[date.getMonth()]}`;
-}
-
-function formatDayLong(date) {
-  return `${WEEKDAYS_LONG[(date.getDay() + 6) % 7]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}`;
-}
-
-function formatDuration(seconds, style = "short") {
-  const totalMinutes = Math.max(0, Math.round((Number(seconds) || 0) / 60));
-  if (totalMinutes < 60) return `${totalMinutes} Min`;
-
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (style === "long") {
-    return minutes ? `${hours} Std ${minutes} Min` : `${hours} Std`;
-  }
-  return minutes ? `${hours} Std ${minutes}` : `${hours} Std`;
-}
-
-function formatClock(seconds) {
-  const safe = Math.max(0, Math.floor(Number(seconds) || 0));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const rest = safe % 60;
-  return `${hours}:${pad(minutes)}:${pad(rest)}`;
-}
-
-function formatTracked(seconds) {
-  const safe = Math.max(0, Math.floor(Number(seconds) || 0));
-  if (safe > 0 && safe < 60) return `${safe} Sek`;
-  return formatDuration(safe, "short");
-}
-
-/* --------------------------------------------------------------------------
-   State
-   -------------------------------------------------------------------------- */
-
-function createSeedState() {
-  const monday = startOfWeek(new Date());
-  const now = Date.now();
-  const seeds = [
-    { day: 0, title: "Wochenplanung & Prioritäten", category: "orga", estimate: 30, priority: "high", done: true, spent: 26 * 60, notes: "Top 3 festlegen und den Kalender prüfen." },
-    { day: 0, title: "Deep Work: Projekt Atlas", category: "arbeit", estimate: 90, priority: "high", done: true, spent: 78 * 60, notes: "Kapitel 2 – Datenmodell schärfen." },
-    { day: 0, title: "Team-Sync vorbereiten", category: "arbeit", estimate: 25, priority: "normal", notes: "Agenda und offene Punkte zusammentragen." },
-    { day: 1, title: "Konzept-Review mit Jana", category: "arbeit", estimate: 60, priority: "high", notes: "Feedback zu Variante B einholen." },
-    { day: 1, title: "Steuerunterlagen sortieren", category: "finanzen", estimate: 30, priority: "low" },
-    { day: 1, title: "Spanisch-Vokabeln", category: "lernen", estimate: 20, priority: "normal" },
-    { day: 2, title: "Präsentation: Storyline bauen", category: "arbeit", estimate: 75, priority: "high" },
-    { day: 2, title: "Mittagessen mit Lea", category: "soziales", estimate: 60, priority: "normal" },
-    { day: 2, title: "Krafttraining", category: "gesundheit", estimate: 45, priority: "low" },
-    { day: 3, title: "Prototyp testen", category: "arbeit", estimate: 60, priority: "normal" },
-    { day: 3, title: "Buch: Die Kunst des Fokus", category: "lernen", estimate: 30, priority: "low" },
-    { day: 4, title: "Wochenreview & Inbox aufräumen", category: "orga", estimate: 25, priority: "normal" },
-    { day: 4, title: "Date Night", category: "familie", estimate: 120, priority: "normal" },
-    { day: 5, title: "Wocheneinkauf", category: "haushalt", estimate: 45, priority: "normal" },
-    { day: 5, title: "Filmabend", category: "erholung", estimate: 120, priority: "low" },
-    { day: 6, title: "Spaziergang & Wochenstart planen", category: "privat", estimate: 50, priority: "normal" },
-    { day: 6, title: "Fotobuch gestalten", category: "kreativ", estimate: 60, priority: "low" },
-  ];
-
-  const tasks = seeds.map((seed, index) => ({
-    id: `seed-${index + 1}`,
-    title: seed.title,
-    notes: seed.notes || "",
-    day: isoDate(addDays(monday, seed.day)),
-    category: seed.category,
-    priority: seed.priority || "normal",
-    estimate: seed.estimate,
-    spent: seed.spent || 0,
-    done: Boolean(seed.done),
-    completedAt: seed.done ? now - ((seeds.length - index) * 12 * 60 * 1000) : null,
-    createdAt: now - ((seeds.length - index) * 60000),
-  }));
-
-  const sessions = tasks
-    .filter((task) => task.done && task.spent > 0)
-    .map((task, index) => ({
-      id: `seed-session-${index + 1}`,
-      taskId: task.id,
-      date: task.day,
-      seconds: task.spent,
-      endedAt: new Date(now - ((index + 1) * 42 * 60 * 1000)).toISOString(),
-    }));
-
-  return {
-    version: 1,
-    tasks,
-    sessions,
-    focusTaskId: tasks[2] ? tasks[2].id : null,
-    activeTimer: null,
-    isDemo: true,
-  };
-}
-
-function createEmptyState() {
-  return {
-    version: 1,
-    tasks: [],
-    sessions: [],
-    focusTaskId: null,
-    activeTimer: null,
-    isDemo: false,
-  };
-}
-
-function normalizeState(raw) {
-  const source = raw && raw.state ? raw.state : raw;
-  if (!source || typeof source !== "object" || !Array.isArray(source.tasks)) {
-    throw new Error("Ungültiges Datenformat");
-  }
-
-  const usedIds = new Set();
-  const tasks = source.tasks.map((task, index) => {
-    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
-      return null;
-    }
-
-    let id = typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)
-      ? task.id
-      : uid("task");
-    while (usedIds.has(id)) id = uid("task");
-    usedIds.add(id);
-
-    const estimate = clamp(Math.round(Number(task.estimate) || 30), 5, 600);
-    const spent = clamp(Math.round(Number(task.spent) || 0), 0, 31622400);
-    const createdAt = Number(task.createdAt);
-    const completedAt = Number(task.completedAt);
-    const category = Object.prototype.hasOwnProperty.call(CATEGORIES, task.category) ? task.category : "sonstiges";
-    const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
-
-    return {
-      id,
-      title: task.title.trim().slice(0, 120),
-      notes: String(task.notes || "").slice(0, 500),
-      day: task.day,
-      category,
-      priority,
-      estimate,
-      spent,
-      done: Boolean(task.done),
-      completedAt: Number.isFinite(completedAt) ? completedAt : (task.done ? Date.now() : null),
-      createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
-    };
-  }).filter(Boolean);
-
-  const taskMap = new Map(tasks.map((task) => [task.id, task]));
-  const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
-    .filter((session) => session && taskMap.has(session.taskId) && Number(session.seconds) > 0)
-    .map((session) => {
-      const task = taskMap.get(session.taskId);
-      const endedAt = Date.parse(session.endedAt);
-      return {
-        id: typeof session.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(session.id) ? session.id : uid("session"),
-        taskId: session.taskId,
-        date: isISODate(session.date) ? session.date : task.day,
-        seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
-        endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
-      };
-    });
-
-  let activeTimer = null;
-  if (source.activeTimer && taskMap.has(source.activeTimer.taskId)) {
-    const activeTask = taskMap.get(source.activeTimer.taskId);
-    const startedAt = Number(source.activeTimer.startedAt);
-    const now = Date.now();
-    if (!activeTask.done && Number.isFinite(startedAt) && startedAt <= now + 60000 && startedAt >= now - 7 * 86400000) {
-      activeTimer = { taskId: source.activeTimer.taskId, startedAt };
-    }
-  }
-
-  let focusTaskId = null;
-  if (typeof source.focusTaskId === "string") {
-    const focusTask = taskMap.get(source.focusTaskId);
-    if (focusTask && !focusTask.done) focusTaskId = focusTask.id;
-  }
-
-  return {
-    version: 1,
-    tasks,
-    sessions,
-    focusTaskId,
-    activeTimer,
-    isDemo: Boolean(source.isDemo),
-  };
+  return getWeekRelation(anchor);
 }
 
 function loadState() {
@@ -2279,6 +1996,30 @@ if (!isLocalServer && dom.quitAppMenuItem) {
 renderAll();
 if (state.activeTimer) updateLiveUI();
 maybeShowBackupReminder();
+
+Object.defineProperties(window, {
+  state: { configurable: true, get: () => state, set: (value) => { state = value; } },
+  ui: { configurable: true, get: () => ui },
+  dom: { configurable: true, get: () => dom },
+});
+Object.assign(window, {
+  addDays,
+  daysBetween,
+  formatDuration,
+  formatWeekRange,
+  getISOWeek,
+  isISODate,
+  moveTask,
+  normalizeState,
+  openTaskDialog,
+  parseISODate,
+  renderAll,
+  saveState,
+  startOfWeek,
+  taskById,
+  weekDays,
+  isoDate,
+});
 
 if (freshlySeeded) {
   window.setTimeout(() => {

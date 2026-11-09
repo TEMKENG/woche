@@ -99,8 +99,19 @@ def open_app(page: Page, state: dict | None = None, raw: str | None = None,
         value = raw if raw is not None else json.dumps(state)
         page.evaluate("([k, v]) => localStorage.setItem(k, v)", [STORAGE_KEY, value])
         page.reload()
-    page.wait_for_function("typeof renderAll === 'function'")
+    assert page.evaluate("typeof window.renderAll === 'function'")
     return page
+
+
+def wait_for_condition(page: Page, expression: str, arg=None, timeout: float = 5) -> None:
+    deadline = time.monotonic() + timeout
+    while True:
+        result = page.evaluate(expression, arg) if arg is not None else page.evaluate(expression)
+        if result:
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"Browser condition did not become true: {expression}")
+        page.wait_for_timeout(50)
 
 
 def show_view(page: Page, view: str) -> None:
