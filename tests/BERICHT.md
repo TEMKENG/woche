@@ -1,7 +1,7 @@
 # woche. – Audit Teil 1
 
 **Stand:** 9. November 2026
-**Umfang:** Quellcode, temporär gestartete lokale App, Edge/Playwright, Testdaten und synthetischer Jahresbestand. Es wurden keine Dateien in `app.js`, `index.html`, `styles.css` oder `serve.ps1` geändert.
+**Umfang:** Quellcode, temporär gestartete lokale App, Edge/Playwright, Testdaten und synthetischer Jahresbestand. Zum Zeitpunkt des Audits wurden keine Dateien in `app.js`, `index.html`, `styles.css` oder `serve.ps1` geändert.
 
 ## Kurzfazit
 
@@ -12,7 +12,7 @@ Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsf
 - **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
 - **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
 
-**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf:** 59 bestanden, 41 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
+**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf nach den Server-Härtungsänderungen:** 63 bestanden, 38 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Die Härtungsänderungen sind noch nicht gemergt. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
 
 Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
 
@@ -20,22 +20,28 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 
 | Prüfung | Ergebnis |
 |---|---|
-| Playwright und pytest | aktuell 59 passed, 41 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
+| Playwright und pytest | 63 passed, 38 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
 | Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
 | Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
 | `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
 | Zwei Tabs | einfache Synchronisierung bestanden; ein veralteter Dialog kann eine anderswo gelöschte Aufgabe wieder anlegen |
 | Import | syntaktisch kaputte Datei lässt bestehenden Zustand unangetastet; gültiger Import ersetzt alle Wochen |
 | Escaping | XSS-Test mit Titel und Notiz in Tag, Woche und Rückblick bestanden |
-| Path Traversal | sieben Varianten abgewiesen |
-| Shutdown | POST plus `X-Woche-Shutdown` nötig; fremder Origin wird durch den CORS-Preflight blockiert |
+| Path Traversal / Dateiauslieferung | sieben Traversal-Varianten abgewiesen; Projektdateien außerhalb der fünf benötigten Assets liefern 404 |
+| Shutdown / Host-Prüfung | Host muss exakt `127.0.0.1:<Port>` sein; Shutdown braucht POST, `X-Woche-Shutdown`, passenden Origin und optional `Sec-Fetch-Site: same-origin` |
 | axe-core | Woche: 0 Verstöße; Tag und Rückblick je 1 mittlerer Fehler bei Überschriften-Reihenfolge; Dialog: 14 schwere Farbkontrast-Verstöße |
 | PSScriptAnalyzer | 13 Warnungen in `serve.ps1`: 8 `Write-Host`, 5 leere `catch`-Blöcke |
-| ESLint / Lighthouse | nicht ausgeführt: Node.js/npm und ESLint/Lighthouse sind in der Umgebung nicht installiert |
+| ESLint / Lighthouse | ESLint im CI-PR: 0 Fehler, 89 Warnungen; Lighthouse weiterhin nicht ausgeführt, da das Tool nicht installiert ist |
 | Performance, synthetische 1-Jahres-Daten | 1.931 Aufgaben, 1.361 Sessions; `renderAll` Median 30,8 ms / Maximum 37 ms, Abhaken 58,7 ms, Speichern 7,8 ms, Storage 592 KiB, 1.989 DOM-Knoten |
 | Dunkelmodus | nicht vorhanden; `prefers-color-scheme: dark` ändert die Farben nicht |
 
 Die App-Datei [app.js](../app.js) umfasst 2.134 Zeilen. Sie enthält DOM-Bindings, State-Normalisierung, Persistenz, Timer, drei Ansichten, Dialoge, Import/Export und Event-Handler in einem globalen Script. Das ist für ein kleines Vanilla-JS-Projekt noch überschaubar, aber Änderungen an Views, Datenmodell oder Events sind stark gekoppelt. Die gewünschte spätere Aufteilung in native ES-Module ist sinnvoll; die Messung zeigt keinen Grund für eine Performance-Optimierung.
+
+## Umsetzung nach Freigabe von Teil 2
+
+- PR #1 ([CI und Dependabot](https://github.com/TEMKENG/woche/pull/1)) ist offen; die GitHub-Actions-Prüfung ist erfolgreich. GitHub Secret Scanning ist im verwendeten privaten Repository-Tarif nicht verfügbar, daher läuft Secretlint lokal und im CI.
+- Auf Branch `fix/server-hardening` sind CSP und weitere Sicherheitsheader, eine exakte Host-Prüfung, Same-Origin-Schutz für `/__shutdown` sowie eine Asset-Allowlist umgesetzt. Regressionstests decken erlaubten und abgewiesenen Shutdown, fremde Hosts und nicht freigegebene Projektdateien ab. Der vollständige Testlauf besteht mit 63/38/0; die Änderungen sind noch nicht gemergt.
+- Lighthouse bleibt offen. Der persönliche Export-Roundtrip ist mangels Exportpfad weiterhin nicht belegt.
 
 ## Befunde mit Reproduktion und Beleg
 
@@ -159,6 +165,6 @@ Die FMEA hat Vorrang vor dem reinen RICE-Rang: Ein wöchentlicher Backup-Ausfall
 
 1. Pfad zum echten Export, um dessen Export-/Import-Roundtrip und Version/Format nachzuweisen.
 2. Echter Maus-/Touch-Drag in einem interaktiven Browser; Playwrights Drag-Helper verhält sich anders als die synthetische Event-Sequenz.
-3. ESLint und Lighthouse nach Verfügbarkeit von Node.js/npm.
+3. Lighthouse-Audit, sobald das Tool verfügbar ist; ESLint ist inzwischen gelaufen.
 
-**Stopp nach Teil 1:** Es wurden keine App-Änderungen umgesetzt. Für Teil 2 und den späteren Kanban-Entwurf ist eine ausdrückliche Freigabe erforderlich.
+**Freigabe:** Teil 2 wurde nach Abschluss des Audits freigegeben. Teil 3 bleibt bis zur gesonderten Freigabe des Desktop-/Handy-Entwurfs unangetastet.

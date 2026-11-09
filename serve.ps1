@@ -58,6 +58,8 @@ if (-not $listener) {
 }
 
 $url = "http://127.0.0.1:$selectedPort/"
+$expectedHost = "127.0.0.1:$selectedPort"
+$expectedOrigin = "http://$expectedHost"
 
 $mimeTypes = @{
   ".html" = "text/html; charset=utf-8"
@@ -90,6 +92,10 @@ function Send-HttpResponse {
     "Content-Length: $($Body.Length)`r`n" +
     "Cache-Control: no-store, no-cache, must-revalidate`r`n" +
     "X-Content-Type-Options: nosniff`r`n" +
+    "X-Frame-Options: DENY`r`n" +
+    "Referrer-Policy: no-referrer`r`n" +
+    "Permissions-Policy: camera=(), geolocation=(), microphone=()`r`n" +
+    "Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'`r`n" +
     "Connection: close`r`n`r`n"
 
   $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
@@ -155,6 +161,12 @@ try {
 
       $method = $parts[0].ToUpperInvariant()
       $target = $parts[1]
+      if ($headers["host"] -cne $expectedHost) {
+        $body = [System.Text.Encoding]::UTF8.GetBytes("Misdirected request")
+        Send-HttpResponse -Stream $stream -Method $method -StatusCode 421 -StatusText "Misdirected Request" -ContentType "text/plain; charset=utf-8" -Body $body
+        continue
+      }
+
       $pathOnly = ($target -split "\?")[0]
       if ($pathOnly -eq "/" -or $pathOnly -eq "") {
         $pathOnly = "/index.html"
@@ -168,7 +180,9 @@ try {
 
       if ($pathOnly -eq "/__shutdown") {
         $shutdownHeader = $headers["x-woche-shutdown"]
-        if ($method -ne "POST" -or $shutdownHeader -ne "1") {
+        $origin = $headers["origin"]
+        $fetchSite = $headers["sec-fetch-site"]
+        if ($method -ne "POST" -or $shutdownHeader -cne "1" -or $origin -cne $expectedOrigin -or ($fetchSite -and $fetchSite -cne "same-origin")) {
           $body = [System.Text.Encoding]::UTF8.GetBytes("Forbidden")
           Send-HttpResponse -Stream $stream -Method $method -StatusCode 403 -StatusText "Forbidden" -ContentType "text/plain; charset=utf-8" -Body $body
           continue
@@ -188,6 +202,13 @@ try {
 
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
+      $allowedStaticFiles = @("index.html", "app.js", "styles.css", "favicon.svg", "woche.ico")
+      if ($relativePath -notin $allowedStaticFiles) {
+        $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")
+        Send-HttpResponse -Stream $stream -Method $method -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body
+        continue
+      }
+
       $fullPath = [System.IO.Path]::GetFullPath((Join-Path $root $relativePath))
       $rootPrefix = $root.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
 

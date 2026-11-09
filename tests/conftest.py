@@ -47,7 +47,7 @@ def wait_health(base: str, timeout: float = 15.0) -> None:
 def stop_server(base: str, proc: subprocess.Popen | None = None) -> None:
     try:
         req = urllib.request.Request(f"{base}/__shutdown", method="POST",
-                                     headers={"X-Woche-Shutdown": "1"})
+                                     headers={"X-Woche-Shutdown": "1", "Origin": base})
         urllib.request.urlopen(req, timeout=2)
     except Exception:
         pass
