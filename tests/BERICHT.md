@@ -12,7 +12,7 @@ Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsf
 - **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
 - **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
 
-**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf auf dem Import-/Backup-Branch:** 76 bestanden, 34 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Die Teil-2-Änderungen sind noch nicht gemergt. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
+**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Ein separater Test für synthetische HTML5-Drag-Events und der native Pointer-Drag bestehen inzwischen sowohl lokal als auch auf dem Windows-CI-Browser. **Aktueller lokaler Gesamtlauf auf dem Import-/Backup-Branch:** 77 bestanden, 33 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Physischer Touch bleibt unverifiziert; die Teil-2-Änderungen sind noch nicht gemergt.
 
 Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
 
@@ -20,7 +20,7 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 
 | Prüfung | Ergebnis |
 |---|---|
-| Playwright und pytest | 76 passed, 34 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
+| Playwright und pytest | lokal 77 passed, 33 xfailed, 0 failed; nativer Pointer-Drag besteht lokal und auf CI |
 | Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
 | Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
 | `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
@@ -31,7 +31,8 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 | Shutdown / Host-Prüfung | Host muss exakt `127.0.0.1:<Port>` sein; Shutdown braucht POST, `X-Woche-Shutdown`, passenden Origin und optional `Sec-Fetch-Site: same-origin` |
 | axe-core | Woche: 0 Verstöße; Tag und Rückblick je 1 mittlerer Fehler bei Überschriften-Reihenfolge; Dialog: 14 schwere Farbkontrast-Verstöße |
 | PSScriptAnalyzer | 13 Warnungen in `serve.ps1`: 8 `Write-Host`, 5 leere `catch`-Blöcke |
-| ESLint / Lighthouse | ESLint: 0 Fehler, 92 Warnungen; Lighthouse weiterhin nicht ausgeführt, da das Tool nicht installiert ist |
+| ESLint | 0 Fehler, 92 Warnungen |
+| Lighthouse 13.6, mobil | Performance 75, Accessibility 100, Best Practices 100; FCP/LCP 1,7 s, TBT 10 ms, CLS 0,921 (ein Layout-Shift von `body > main.shell`) |
 | Performance, synthetische 1-Jahres-Daten | 1.931 Aufgaben, 1.361 Sessions; `renderAll` Median 30,8 ms / Maximum 37 ms, Abhaken 58,7 ms, Speichern 7,8 ms, Storage 592 KiB, 1.989 DOM-Knoten |
 | Dunkelmodus | nicht vorhanden; `prefers-color-scheme: dark` ändert die Farben nicht |
 
@@ -41,8 +42,8 @@ Die App-Datei [app.js](../app.js) umfasst 2.134 Zeilen. Sie enthält DOM-Binding
 
 - PR #1 ([CI und Dependabot](https://github.com/TEMKENG/woche/pull/1)) ist offen; die GitHub-Actions-Prüfung ist erfolgreich. GitHub Secret Scanning ist im verwendeten privaten Repository-Tarif nicht verfügbar, daher läuft Secretlint lokal und im CI.
 - PR #2 ([Server-Härtung](https://github.com/TEMKENG/woche/pull/2)) ergänzt CSP und weitere Sicherheitsheader, eine exakte Host-Prüfung, Same-Origin-Schutz für `/__shutdown` sowie eine Asset-Allowlist. Seine Regressionstests decken erlaubten und abgewiesenen Shutdown, fremde Hosts und nicht freigegebene Projektdateien ab.
-- Auf Branch `feat/import-preview-backup` zeigt der Import eine Vorschau samt Gesamt-Ersetzungswarnung und validiert Exportversion sowie Aufgaben-/Sessionbezüge vor dem Überschreiben. Der Wochen-Reminder bietet direkt den Export an; Toast-Aktionen sind auch mit Maus und Touch erreichbar. Der vollständige Testlauf besteht mit 76/34/0; PR #3 wird separat erstellt.
-- Lighthouse bleibt offen. Der persönliche Export-Roundtrip ist mangels Exportpfad weiterhin nicht belegt.
+- Auf Branch `feat/import-preview-backup` zeigt der Import eine Vorschau samt Gesamt-Ersetzungswarnung und validiert Exportversion sowie Aufgaben-/Sessionbezüge vor dem Überschreiben. Der Wochen-Reminder bietet direkt den Export an; Toast-Aktionen sind auch mit Maus und Touch erreichbar. Der lokale Gesamttestlauf besteht mit 76/34/0; PR #3 ist offen.
+- Der Lighthouse-Lauf belegt einen hohen mobilen CLS von 0,921: ein Shift betrifft `body > main.shell`. Das passt zum bereits dokumentierten Startproblem B01, belegt aber noch keine genaue Ursache; während der späteren Tagesansicht-/Startkorrektur erneut messen.
 
 ## Befunde mit Reproduktion und Beleg
 
@@ -71,7 +72,7 @@ Schweregrade beziehen sich auf die tägliche lokale Nutzung. „Vermutung“ ken
 | B19 | Bedienung | Hoch | Aufgabe abhaken; „Rückgängig“ im Toast mit der Maus anklicken. | `test_undo_toast_is_clickable` schlägt bei 1440, 1280 und 390 px fehl: `.toast` hat `pointer-events: none`. Tastaturtest mit Enter besteht; das Toast verschwindet nach sechs Sekunden. |
 | B20 | Datenverlust | Mittel | `localStorage.setItem` blockieren und eine Aufgabe ändern. | `test_blocked_storage_warns`: die Speicherwarnung wird vom nachfolgenden Erfolgstoast überdeckt; Änderung überlebt keinen Reload. |
 | B21 | Barrierefreiheit | Mittel | axe auf Tag, Rückblick und Aufgaben-Dialog ausführen. | `tests/reports/axe.json`: zwei Fehler zur Überschriften-Reihenfolge und 14 Dialogelemente mit zu geringem Kontrast. |
-| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Pointer-Drag in einen anderen Tag ziehen. | `test_native_drag_and_drop_moves_task` ist reproduzierbar `xfail`; eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt dieselbe Aufgabe (`test_drag_and_drop_event_flow_moves_task`). Vermutung: Limitation der Pointer-Simulation; echtes Maus-/Touch-Dragging muss manuell bestätigt werden. |
+| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Pointer-Drag in einen anderen Tag ziehen. | `test_native_drag_and_drop_moves_task` und die synthetische Event-Sequenz bestehen lokal und auf CI. Physischer Touch bleibt unverifiziert. |
 
 ### Persistenz-FMEA
 
@@ -165,7 +166,7 @@ Die FMEA hat Vorrang vor dem reinen RICE-Rang: Ein wöchentlicher Backup-Ausfall
 ## Noch offen
 
 1. Pfad zum echten Export, um dessen Export-/Import-Roundtrip und Version/Format nachzuweisen.
-2. Echter Maus-/Touch-Drag in einem interaktiven Browser; Playwrights Drag-Helper verhält sich anders als die synthetische Event-Sequenz.
-3. Lighthouse-Audit, sobald das Tool verfügbar ist; ESLint ist inzwischen gelaufen.
+2. Physischer Touch-Drag auf einem realen Gerät; der native Maus-Drag besteht im CI-Browser.
+3. Ursache des mobilen CLS 0,921 weiter untersuchen und nach der Start-/Tagesansicht-Änderung erneut messen.
 
 **Freigabe:** Teil 2 wurde nach Abschluss des Audits freigegeben. Teil 3 bleibt bis zur gesonderten Freigabe des Desktop-/Handy-Entwurfs unangetastet.
