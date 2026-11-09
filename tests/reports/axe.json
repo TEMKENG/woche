@@ -1,0 +1,33 @@
+{
+  "day": [
+    {
+      "id": "heading-order",
+      "impact": "moderate",
+      "help": "Heading levels should only increase by one",
+      "nodes": 1,
+      "beispiel": [
+        "#dayFocusTaskTitle"
+      ]
+    }
+  ],
+  "week": [],
+  "review": [
+    {
+      "id": "heading-order",
+      "impact": "moderate",
+      "help": "Heading levels should only increase by one",
+      "nodes": 1,
+      "beispiel": [
+        "#chartTitle"
+      ]
+    }
+  ],
+  "dialog": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodes": 14
+    }
+  ]
+}

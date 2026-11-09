@@ -1,0 +1,129 @@
+"""Gemeinsame Fixtures für die woche.-Testsuite.
+
+Startet serve.ps1 einmal pro Testlauf auf einem eigenen Port und liefert
+für jeden Test einen frischen Browser-Kontext (eigener localStorage,
+Zeitzone Europe/Berlin, Sprache de-DE).
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Browser, Page, sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+PORT = int(os.environ.get("WOCHE_TEST_PORT", "4321"))
+BASE = f"http://127.0.0.1:{PORT}"
+STORAGE_KEY = "woche.tracker.v1"
+CHANNEL = os.environ.get("WOCHE_BROWSER", "msedge")  # msedge | chrome | chromium
+
+
+def start_server(port: int) -> subprocess.Popen:
+    proc = subprocess.Popen(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+         "-File", str(ROOT / "serve.ps1"), "-Port", str(port), "-NoBrowser"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    return proc
+
+
+def wait_health(base: str, timeout: float = 15.0) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"{base}/__health", timeout=1) as r:
+                if r.status == 200:
+                    return
+        except Exception:
+            time.sleep(0.2)
+    raise RuntimeError(f"Server unter {base} antwortet nicht")
+
+
+def stop_server(base: str, proc: subprocess.Popen | None = None) -> None:
+    try:
+        req = urllib.request.Request(f"{base}/__shutdown", method="POST",
+                                     headers={"X-Woche-Shutdown": "1"})
+        urllib.request.urlopen(req, timeout=2)
+    except Exception:
+        pass
+    if proc is not None:
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+@pytest.fixture(scope="session")
+def server():
+    proc = start_server(PORT)
+    wait_health(BASE)
+    yield BASE
+    stop_server(BASE, proc)
+
+
+@pytest.fixture(scope="session")
+def browser() -> Browser:
+    with sync_playwright() as pw:
+        kwargs = {} if CHANNEL == "chromium" else {"channel": CHANNEL}
+        b = pw.chromium.launch(**kwargs)
+        yield b
+        b.close()
+
+
+@pytest.fixture()
+def context(browser, server):
+    ctx = browser.new_context(timezone_id="Europe/Berlin", locale="de-DE",
+                              viewport={"width": 1440, "height": 1000})
+    yield ctx
+    ctx.close()
+
+
+@pytest.fixture()
+def page(context) -> Page:
+    pg = context.new_page()
+    pg.errors = []  # type: ignore[attr-defined]
+    pg.on("pageerror", lambda e: pg.errors.append(str(e)))  # type: ignore[attr-defined]
+    return pg
+
+
+def open_app(page: Page, state: dict | None = None, raw: str | None = None,
+             query: str = "") -> Page:
+    """Öffnet die App; optional mit vorbelegtem localStorage."""
+    page.goto(f"{BASE}/{query}")
+    if state is not None or raw is not None:
+        value = raw if raw is not None else json.dumps(state)
+        page.evaluate("([k, v]) => localStorage.setItem(k, v)", [STORAGE_KEY, value])
+        page.reload()
+    page.wait_for_function("typeof renderAll === 'function'")
+    return page
+
+
+def show_view(page: Page, view: str) -> None:
+    page.click(f".view-tab[data-view='{view}']")
+    page.wait_for_timeout(150)
+
+
+def task(id: str, day: str, **kw) -> dict:
+    base = {"id": id, "title": f"Aufgabe {id}", "notes": "", "day": day,
+            "category": "arbeit", "priority": "normal", "estimate": 30,
+            "spent": 0, "done": False, "completedAt": None,
+            "createdAt": 1_700_000_000_000}
+    base.update(kw)
+    return base
+
+
+def make_state(tasks: list[dict], sessions: list[dict] | None = None, **kw) -> dict:
+    s = {"version": 1, "tasks": tasks, "sessions": sessions or [],
+         "focusTaskId": None, "activeTimer": None, "isDemo": False}
+    s.update(kw)
+    return s
+
+
+def stored(page: Page) -> dict | None:
+    raw = page.evaluate("k => localStorage.getItem(k)", STORAGE_KEY)
+    return json.loads(raw) if raw else None

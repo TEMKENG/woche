@@ -1,0 +1,379 @@
+"""Abläufe in der laufenden App (Playwright, Edge).
+
+xfail(strict=True) = belegter Befund. Die Nummern verweisen auf den Bericht
+tests/BERICHT.md.
+"""
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from conftest import BASE, make_state, open_app, show_view, stored, task
+
+BERLIN = ZoneInfo("Europe/Berlin")
+MON = "2026-11-09"
+TUE = "2026-11-10"
+WED = "2026-11-11"
+
+
+def week_state(**kw):
+    return make_state([
+        task("a", MON, title="Offen Montag"),
+        task("b", MON, title="Erledigt Montag", done=True, completedAt=1_762_700_000_000, spent=600),
+        task("c", TUE, title="Offen Dienstag"),
+    ], sessions=[{"id": "s1", "taskId": "b", "date": MON, "seconds": 600,
+                  "endedAt": "2026-11-09T09:00:00Z"}], **kw)
+
+
+def at(page, iso: str):
+    page.clock.install(time=datetime.fromisoformat(iso).replace(tzinfo=BERLIN))
+
+
+# --- Start und Tagesansicht ------------------------------------------------
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B01: beim Start sind alle drei Ansichten ausgeblendet")
+def test_first_start_shows_a_view(page):
+    open_app(page)
+    hidden = page.evaluate("['dayView','weekView','reviewView'].map(id => document.getElementById(id).hidden)")
+    assert hidden.count(False) == 1
+
+
+def test_first_start_all_views_hidden(page):
+    """Ist-Verhalten zu B01."""
+    open_app(page)
+    assert page.evaluate("['dayView','weekView','reviewView'].every(id => document.getElementById(id).hidden)")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: 'Aufgabe hinzufügen' in der Tagesansicht hat keinen Handler")
+def test_day_add_button_opens_dialog(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayAddBtn")
+    assert page.evaluate("dom.taskDialog.open")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Tag vor/zurück hat keinen Handler")
+def test_day_navigation_buttons(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    before = page.evaluate("isoDate(ui.anchor)")
+    page.click("#nextDay")
+    assert page.evaluate("isoDate(ui.anchor)") != before
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Tagesleiste hat keinen Handler")
+def test_day_strip_selects_day(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click(f"[data-day-strip='{TUE}']")
+    assert page.evaluate("isoDate(ui.anchor)") == TUE
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Abhaken in der Tagesansicht hat keinen Handler")
+def test_day_check_marks_done(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("[data-day-check-id='a']")
+    assert page.evaluate("taskById('a').done")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: 'Wieder öffnen' in der Tagesansicht hat keinen Handler")
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_day_reopen(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayView [data-reopen-id='b']")
+    assert page.evaluate("taskById('b').done") is False
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02/B04: Duplizieren in der Tagesansicht hat keinen Handler")
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_day_clone(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayView [data-clone-id='a']")
+    assert page.evaluate("ui.cloneMode && dom.taskDialog.open")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Fokus starten in der Tagesansicht hat keinen Handler")
+def test_day_focus_toggle(page):
+    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayFocusToggle")
+    assert page.evaluate("state.activeTimer !== null")
+
+
+# --- Rückblick und Duplizieren ---------------------------------------------
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B03: 'Wieder öffnen' im Rückblick hat keinen Handler")
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_review_reopen(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "review")
+    page.click("#completedList [data-reopen-id='b']")
+    assert page.evaluate("taskById('b').done") is False
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: Duplizieren-Knopf auf der Karte öffnet 'Bearbeiten'")
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_board_clone_button_opens_copy_dialog(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.locator("#board [data-clone-id='a']").click(force=True)
+    assert page.evaluate("ui.cloneMode")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: 'Duplizieren' im Dialog hat keinen Handler")
+def test_dialog_duplicate_button(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.evaluate("openTaskDialog('a')")
+    page.click("#duplicateTaskBtn")
+    assert page.evaluate("ui.cloneMode")
+
+
+def test_clone_function_itself_works(page):
+    """Die Logik ist da, nur nicht verdrahtet: direkter Aufruf erzeugt eine Kopie."""
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.evaluate("openTaskDialog('a', null, { clone: true })")
+    page.click("#saveTaskBtn")
+    titles = [t["title"] for t in stored(page)["tasks"]]
+    assert titles.count("Offen Montag") == 2
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B14: Kopie kann nur in die angezeigte Woche gelegt werden")
+def test_clone_can_target_next_week(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    page.evaluate("openTaskDialog('a', null, { clone: true })")
+    days = page.eval_on_selector_all("#dayPicker [data-modal-day]", "els => els.map(e => e.dataset.modalDay)")
+    assert "2026-11-16" in days or page.locator("#taskDialog input[type=date]").count() > 0
+
+
+# --- Was heute funktioniert -------------------------------------------------
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B19: 'Rückgängig' im Toast ist nicht anklickbar (pointer-events: none)")
+@pytest.mark.parametrize("size", [(1440, 1000), (1280, 720), (390, 844)])
+def test_undo_toast_is_clickable(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#board [data-check-id='a']")
+    page.wait_for_timeout(400)
+    hit = page.evaluate("""() => { const btn = document.querySelector('.toast-action');
+        const r = btn.getBoundingClientRect();
+        const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return el === btn || btn.contains(el); }""")
+    assert hit
+
+
+def test_undo_logic_works_when_triggered(page):
+    """Die Rückgängig-Logik selbst funktioniert, nur der Klick kommt nicht an (B19)."""
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#board [data-check-id='a']")
+    assert page.evaluate("taskById('a').done")
+    page.evaluate("document.querySelector('.toast-action').click()")
+    assert page.evaluate("taskById('a').done") is False
+
+
+def test_board_check_on_done_card_reopens(page):
+    """Der einzige funktionierende Weg zum Wiederöffnen: Häkchen auf der Wochenkarte."""
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    check = page.locator("#board [data-check-id='b']")
+    assert check.get_attribute("aria-label") == "Als offen markieren"
+    check.focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("taskById('b').done") is False
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: Karten-Duplizieren ist auch per Tastatur nicht verdrahtet")
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_board_clone_button_keyboard(size, page):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    clone = page.locator("#board [data-clone-id='a']")
+    assert clone.is_visible()
+    assert clone.get_attribute("aria-label") == "Aufgabe duplizieren"
+    clone.focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("ui.cloneMode")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02/B03: Wieder-öffnen-Buttons in Tag und Rückblick haben keinen Handler")
+@pytest.mark.parametrize("view, selector", [
+    ("day", "#dayView [data-reopen-id='b']"),
+    ("review", "#completedList [data-reopen-id='b']"),
+])
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_reopen_button_keyboard(view, selector, page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, view)
+    reopen = page.locator(selector)
+    assert reopen.is_visible()
+    assert "Wieder öffnen" in (reopen.text_content() or reopen.get_attribute("title") or "")
+    reopen.focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("taskById('b').done") is False
+
+
+@pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
+def test_undo_toast_keyboard(page, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#board [data-check-id='a']")
+    action = page.locator(".toast-action")
+    action.focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("taskById('a').done") is False
+
+
+def test_drag_and_drop_moves_task(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.drag_and_drop("#board [data-task-id='a']", f"#board .day-col[data-day='{WED}']")
+    assert page.evaluate("taskById('a').day") == WED
+
+
+def test_timer_survives_reload(page):
+    at(page, f"{MON}T10:00:00")
+    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#focusToggle")
+    page.clock.fast_forward("10:00")
+    page.reload()
+    page.wait_for_function("typeof renderAll === 'function'")
+    page.clock.fast_forward("05:00")
+    show_view(page, "week")
+    page.click("#focusToggle")
+    s = stored(page)
+    a = next(t for t in s["tasks"] if t["id"] == "a")
+    assert 14 * 60 <= a["spent"] <= 16 * 60
+
+
+def test_timer_over_midnight_session_uses_task_day(page):
+    at(page, f"{MON}T23:59:00")
+    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#focusToggle")
+    page.clock.fast_forward("02:00")
+    page.click("#focusToggle")
+    sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
+    assert sessions[-1]["date"] == MON
+    assert sessions[-1]["seconds"] == 120
+
+
+def test_moving_task_while_timer_runs_keeps_timer_and_uses_new_task_day(page):
+    at(page, f"{MON}T10:00:00")
+    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#focusToggle")
+    started_at = page.evaluate("state.activeTimer.startedAt")
+    page.evaluate("moveTask('a', '2026-11-10')")
+    assert page.evaluate("state.activeTimer.taskId") == "a"
+    assert page.evaluate("state.activeTimer.startedAt") == started_at
+    page.clock.fast_forward("02:00")
+    page.click("#focusToggle")
+    sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
+    assert sessions[-1]["date"] == TUE
+    assert sessions[-1]["seconds"] == 120
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B09: Session wird auf den geplanten Tag gebucht, nicht auf den Arbeitstag")
+def test_session_is_dated_on_the_day_worked(page):
+    at(page, f"{WED}T10:00:00")
+    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#focusToggle")
+    page.clock.fast_forward("10:00")
+    page.click("#focusToggle")
+    sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
+    assert sessions and sessions[-1]["date"] == WED
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B10: Tagesansicht bleibt nach Mitternacht auf dem alten Tag")
+def test_day_view_follows_midnight(page):
+    at(page, f"{MON}T23:59:00")
+    open_app(page, week_state())
+    show_view(page, "day")
+    page.clock.fast_forward("02:00")
+    page.wait_for_timeout(100)
+    assert page.evaluate("isoDate(ui.anchor)") == TUE
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B11: Pfeiltasten springen in der Tagesansicht eine ganze Woche")
+def test_arrow_key_in_day_view_moves_one_day(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("isoDate(ui.anchor)") == TUE
+
+
+# --- Mehrere Tabs und blockierter Speicher -----------------------------------
+
+def test_second_tab_receives_changes(context):
+    a = context.new_page()
+    open_app(a, week_state(), query=f"?week={MON}")
+    b = context.new_page()
+    b.goto(f"{BASE}/?week={MON}")
+    show_view(a, "week")
+    a.click("#board [data-check-id='a']")
+    b.wait_for_function("taskById('a') && taskById('a').done", timeout=3000)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B16: Speichern in Tab B legt eine in Tab A gelöschte Aufgabe neu an")
+def test_edit_after_delete_in_other_tab(context):
+    a = context.new_page()
+    open_app(a, week_state(), query=f"?week={MON}")
+    b = context.new_page()
+    b.goto(f"{BASE}/?week={MON}")
+    b.wait_for_function("typeof renderAll === 'function'")
+    b.evaluate("openTaskDialog('a')")
+    a.evaluate("state.tasks = state.tasks.filter(t => t.id !== 'a'); saveState();")
+    b.wait_for_timeout(300)
+    b.click("#saveTaskBtn")
+    titles = [t["title"] for t in stored(b)["tasks"]]
+    assert "Offen Montag" not in titles
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B20: Speicherwarnung wird sofort vom nächsten Toast überschrieben")
+def test_blocked_storage_warns(page):
+    page.add_init_script("Storage.prototype.setItem = function () { throw new Error('blocked'); };")
+    open_app(page, query=f"?week={MON}")
+    show_view(page, "week")
+    page.locator("#board [data-check-id]").first.click()
+    page.wait_for_timeout(200)
+    assert "blockiert" in (page.text_content("#toast") or "")
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B15: Löschen hat kein Rückgängig und entfernt auch die Sessions")
+def test_delete_offers_undo(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.on("dialog", lambda d: d.accept())
+    page.evaluate("openTaskDialog('b')")
+    page.click("#deleteTaskBtn")
+    page.wait_for_timeout(200)
+    assert page.locator(".toast button").count() == 1
+
+
+# --- Handybreite -------------------------------------------------------------
+
+@pytest.mark.parametrize("view", ["day", "week", "review"])
+def test_no_horizontal_scroll_on_phone(browser, server, view):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                              has_touch=True, timezone_id="Europe/Berlin", locale="de-DE")
+    pg = ctx.new_page()
+    open_app(pg, week_state(), query=f"?week={MON}")
+    show_view(pg, view)
+    width = pg.evaluate("document.documentElement.scrollWidth")
+    ctx.close()
+    assert width <= 390

@@ -1,0 +1,164 @@
+# woche. – Audit Teil 1
+
+**Stand:** 9. November 2026
+**Umfang:** Quellcode, temporär gestartete lokale App, Edge/Playwright, Testdaten und synthetischer Jahresbestand. Es wurden keine Dateien in `app.js`, `index.html`, `styles.css` oder `serve.ps1` geändert.
+
+## Kurzfazit
+
+Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsfähig:
+
+- **Duplizieren:** Der Kartenknopf ist sichtbar und heißt „Aufgabe duplizieren“, öffnet aber den Bearbeiten-Dialog statt einer Kopie. Der gleichnamige Knopf im Dialog ist nicht verdrahtet. Die Kopierlogik selbst funktioniert bei direktem Aufruf.
+- **Wieder öffnen:** Das Häkchen auf einer erledigten Wochenkarte öffnet die Aufgabe wieder und funktioniert auch mit der Tastatur. Die beschrifteten „Wieder öffnen“-Knöpfe in Tag und Rückblick tun nichts.
+- **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
+- **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
+
+**Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (als `xfail` markierte Befunde), 1 unerwarteter Fehler. Der unerwartete Fehler betrifft Playwrights Drag-and-Drop-Simulation: Sie verschiebt die Aufgabe nicht. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt sie dagegen. Damit ist der Event-Pfad belegt, echtes Ziehen mit Maus/Touch aber nicht abschließend verifiziert.
+
+Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
+
+## Qualitätsnachweise
+
+| Prüfung | Ergebnis |
+|---|---|
+| Playwright und pytest | 58 passed, 40 xfailed, 1 failed; Fehler beim nativen `drag_and_drop`-Helper |
+| Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
+| Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
+| `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
+| Zwei Tabs | einfache Synchronisierung bestanden; ein veralteter Dialog kann eine anderswo gelöschte Aufgabe wieder anlegen |
+| Import | syntaktisch kaputte Datei lässt bestehenden Zustand unangetastet; gültiger Import ersetzt alle Wochen |
+| Escaping | XSS-Test mit Titel und Notiz in Tag, Woche und Rückblick bestanden |
+| Path Traversal | sieben Varianten abgewiesen |
+| Shutdown | POST plus `X-Woche-Shutdown` nötig; fremder Origin wird durch den CORS-Preflight blockiert |
+| axe-core | Woche: 0 Verstöße; Tag und Rückblick je 1 mittlerer Fehler bei Überschriften-Reihenfolge; Dialog: 14 schwere Farbkontrast-Verstöße |
+| PSScriptAnalyzer | 13 Warnungen in `serve.ps1`: 8 `Write-Host`, 5 leere `catch`-Blöcke |
+| ESLint / Lighthouse | nicht ausgeführt: Node.js/npm und ESLint/Lighthouse sind in der Umgebung nicht installiert |
+| Performance, synthetische 1-Jahres-Daten | 1.931 Aufgaben, 1.361 Sessions; `renderAll` Median 30,8 ms / Maximum 37 ms, Abhaken 58,7 ms, Speichern 7,8 ms, Storage 592 KiB, 1.989 DOM-Knoten |
+| Dunkelmodus | nicht vorhanden; `prefers-color-scheme: dark` ändert die Farben nicht |
+
+Die App-Datei [app.js](../app.js) umfasst 2.134 Zeilen. Sie enthält DOM-Bindings, State-Normalisierung, Persistenz, Timer, drei Ansichten, Dialoge, Import/Export und Event-Handler in einem globalen Script. Das ist für ein kleines Vanilla-JS-Projekt noch überschaubar, aber Änderungen an Views, Datenmodell oder Events sind stark gekoppelt. Die gewünschte spätere Aufteilung in native ES-Module ist sinnvoll; die Messung zeigt keinen Grund für eine Performance-Optimierung.
+
+## Befunde mit Reproduktion und Beleg
+
+Schweregrade beziehen sich auf die tägliche lokale Nutzung. „Vermutung“ kennzeichnet eine plausible, nicht durch einen Test belegte Folge.
+
+| ID | Klasse | Schweregrad | Reproduktion | Beleg |
+|---|---|---|---|---|
+| B01 | Bedienung / Korrektheit | Hoch | Frischen Browserkontext ohne gespeicherte Ansicht öffnen; kein View ist sichtbar, bis ein Reiter angeklickt wird. | `test_first_start_all_views_hidden`; Init setzt `weekView`/`reviewView`, nicht `dayView`. |
+| B02 | Bedienung / Korrektheit | Hoch | Tag öffnen; „Aufgabe“, Tagespfeile, Tagesleiste, Abhaken oder Fokus starten anklicken. | `test_day_*`; in `app.js` fehlen Listener für die Tagesansicht. Die meisten Tagesansicht-Klassen haben keine CSS-Regeln. |
+| B03 | Bedienung | Hoch | Im Tag oder Rückblick bei erledigter Aufgabe „Wieder öffnen“ klicken oder fokussieren und Enter drücken. | `test_day_reopen`, `test_review_reopen`, `test_reopen_button_keyboard` schlagen auf 1440 und 390 px fehl. |
+| B04 | Bedienung / Korrektheit | Hoch | Wochenkarte mit „Aufgabe duplizieren“ anklicken bzw. per Enter auslösen; anschließend den Knopf im Bearbeiten-Dialog probieren. | `test_board_clone_button_opens_copy_dialog`, `test_dialog_duplicate_button`, `test_board_clone_button_keyboard`; direkter Aufruf der Kopierlogik besteht (`test_clone_function_itself_works`). |
+| B05 | Datenverlust | Hoch | Import einer Datei mit Aufgaben aus mehreren Wochen bestätigen. | `test_import_replaces_all_weeks`: alle Wochen werden ersetzt. Die Bestätigung sagt nur „aktuelle Woche“ und verschleiert den Umfang. |
+| B06 | Datenverlust | Hoch | Beschädigte `localStorage`-Daten laden und danach eine Aufgabe ändern. | `test_corrupted_storage_is_replaced_by_demo_week`; beim nächsten Speichern wird der Originalinhalt ohne Sicherung ersetzt. |
+| B07 | Korrektheit | Niedrig | Zustand mit `completedAt: null` exportieren und normalisieren/importieren. | `test_export_import_roundtrip_is_identical` schlägt fehl: `Number(null)` wird `0`; bei `createdAt: null` wird ein neuer Zeitstempel erzeugt. |
+| B08 | Datenverlust | Niedrig | App mit einem mehr als sieben Tage alten aktiven Timer laden. | `test_old_running_timer_is_not_lost`: Timer wird verworfen, ohne Session oder Zeit zu buchen. |
+| B09 | Korrektheit | Mittel | Aufgabe für Montag planen, Timer an einem anderen Tag starten und stoppen. | `test_session_is_dated_on_the_day_worked` schlägt fehl: Sessiondatum ist `task.day`, nicht der tatsächliche Arbeitstag. |
+| B10 | Bedienung | Mittel | Tagesansicht vor Mitternacht öffnen und über Mitternacht offen lassen. | `test_day_view_follows_midnight` schlägt fehl; der sichtbare Ankertag wird nicht auf heute gesetzt. |
+| B11 | Bedienung | Niedrig | In der Tagesansicht Pfeil rechts drücken. | `test_arrow_key_in_day_view_moves_one_day`: globale Tastatursteuerung verschiebt eine Woche. |
+| B12 | Datenverlust | Hoch | Port 4173 belegen und App starten. | `test_port_fallback_changes_origin`: Server nimmt einen anderen Port. Ein anderer Port ist ein anderer `localStorage`-Origin; die App zeigt keinen sichtbaren Hinweis. |
+| B13 | Sicherheit | Mittel | Header prüfen und Request mit fremdem `Host` senden. | `test_security_headers` und `test_foreign_host_header_rejected` schlagen fehl: keine CSP/Frame-Schutzheader und keine Host-Prüfung. DNS-Rebinding ist bei loopback-only-Bindung ein Restrisiko, kein bestätigter Fernzugriff. |
+| B14 | Bedienung | Niedrig | Aufgabe kopieren und ein Zieldatum außerhalb der angezeigten Woche wählen. | `test_clone_can_target_next_week`: Datumswahl ist auf die angezeigte Woche begrenzt. |
+| B15 | Datenverlust | Mittel | Aufgabe löschen und nach einer Rückgängig-Option suchen. | `test_delete_offers_undo`: kein Rückgängig; zugehörige Sessions werden mit entfernt. |
+| B16 | Korrektheit | Niedrig | Aufgabe in Tab B bearbeiten, in Tab A löschen, dann Tab B speichern. | `test_edit_after_delete_in_other_tab`: veralteter Tab legt die gelöschte Aufgabe wieder an. |
+| B17 | Sicherheit | Mittel | `/serve.ps1` oder `/tests/conftest.py` über den lokalen Server abrufen. | `test_internal_files_not_served` schlägt fehl: der Server liefert Dateien aus dem Projektordner ohne Whitelist aus. Der Server bindet an Loopback; externe Erreichbarkeit wurde nicht festgestellt. |
+| B18 | Robustheit | Niedrig | Verbindung öffnen, Request unvollständig lassen und parallel `/__health` abrufen. | `test_stalled_client_does_not_block`: der synchrone Server wird bis zum 5-Sekunden-Timeout blockiert. |
+| B19 | Bedienung | Hoch | Aufgabe abhaken; „Rückgängig“ im Toast mit der Maus anklicken. | `test_undo_toast_is_clickable` schlägt bei 1440, 1280 und 390 px fehl: `.toast` hat `pointer-events: none`. Tastaturtest mit Enter besteht; das Toast verschwindet nach sechs Sekunden. |
+| B20 | Datenverlust | Mittel | `localStorage.setItem` blockieren und eine Aufgabe ändern. | `test_blocked_storage_warns`: die Speicherwarnung wird vom nachfolgenden Erfolgstoast überdeckt; Änderung überlebt keinen Reload. |
+| B21 | Barrierefreiheit | Mittel | axe auf Tag, Rückblick und Aufgaben-Dialog ausführen. | `tests/reports/axe.json`: zwei Fehler zur Überschriften-Reihenfolge und 14 Dialogelemente mit zu geringem Kontrast. |
+| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Drag-and-Drop in einen anderen Tag ziehen. | `test_drag_and_drop_moves_task` scheitert reproduzierbar. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt dieselbe Aufgabe. Vermutung: Limitation der Pointer-Simulation; echtes Maus-/Touch-Dragging muss manuell bestätigt werden. |
+
+### Persistenz-FMEA
+
+Bewertung `S` (Schwere), `A` (Auftreten) und `E` (schwer erkennbar) jeweils 1–10; `RPZ = S × A × E`. Auftreten und Erkennbarkeit sind mangels Nutzungs-/Browsertelemetrie Schätzwerte.
+
+| Fehlerart | Ursache / Beleg | S | A | E | RPZ |
+|---|---|---:|---:|---:|---:|
+| Alle Änderungen seit letztem Export weg | Browserdaten gelöscht oder Profil gewechselt; Daten liegen nur in `localStorage`. Bei wöchentlichem Export bis zu einer Woche Arbeit betroffen. | 10 | 3 | 9 | **270** |
+| App startet mit leerem Datenbestand | Port belegt, Fallback-Port hat anderen Origin (`B12`). | 8 | 3 | 8 | **192** |
+| Änderungen nur im aktuellen Tab | Speicher blockiert; Warnung wird überdeckt (`B20`). | 9 | 2 | 9 | **162** |
+| Originalzustand durch Beispielwoche ersetzt | beschädigter lokaler JSON-Inhalt wird beim Laden durch Seed-State ersetzt und später gespeichert (`B06`). | 9 | 2 | 8 | **144** |
+| Daten anderer Wochen überschrieben | Import bestätigt einen vollständigen State-Ersatz, bezeichnet ihn aber als Wochenimport (`B05`). | 8 | 2 | 6 | **96** |
+| Gelöschte Aufgabe taucht wieder auf | konkurrierendes Speichern eines veralteten Tabs (`B16`). | 4 | 2 | 8 | **64** |
+| Zeit einer Aufgabe fehlt | Timer älter als sieben Tage wird verworfen (`B08`). | 3 | 2 | 8 | **48** |
+
+**Importbestätigung:** Ja, der Browser zeigt vor dem Zustandswechsel eine Bestätigung. Sie erscheint nach dem Lesen/Normalisieren der Datei und sagt fälschlich, die aktuelle Woche werde ersetzt. Eine Vorschau, die Anzahl der betroffenen Wochen und ein Vorab-Snapshot fehlen. Syntaktisch ungültige Dateien verändern den bestehenden Zustand nicht.
+
+**Wochen-Backup-Erinnerung:** Im Code gibt es nur manuellen Export; keine Erinnerung und keinen gespeicherten Zeitpunkt des letzten Exports. Ein Datenverlust nach dem letzten wöchentlichen Export ist daher möglich.
+**Echter Export-Roundtrip:** offen, bis der Pfad zur persönlichen JSON-Datei vorliegt. Die lokale `normalizeState`-Roundtrip-Prüfung belegt unabhängig davon eine `null`-Abweichung.
+
+## Tagesansicht: visuelle Prüfung
+
+Screenshots in [tests/reports/screenshots/](./reports/screenshots/):
+
+- [Desktop, hell](./reports/screenshots/heute-desktop-light.png) · [Desktop, dunkel emuliert](./reports/screenshots/heute-desktop-dark.png)
+- [390 px, hell](./reports/screenshots/heute-handy-light.png) · [390 px, dunkel emuliert](./reports/screenshots/heute-handy-dark.png)
+
+Der Dunkelmodus ist nicht implementiert; die dunkle Emulation bleibt hell. In der Ansicht fallen konkret auf:
+
+1. **Hierarchie:** Die Fokus-/Timerfläche dominiert den Tag, obwohl daneben die eigentliche Agenda beginnt. Die Tageszahlen oben und die spätere „Tagesbalance“ wiederholen Fortschritt und Zeit.
+2. **Abstände und Dichte:** Der Timerblock ist sehr hoch und enthält große Leerflächen. Danach folgen Tagesleiste, offene Aufgaben, erledigte Aufgaben, Balance und Kategorien in einer langen, ungewichteten Folge.
+3. **Ausrichtung und Karten:** Tagesansicht-Aufgaben und Wiederöffnen-Schaltflächen haben weitgehend Browser-Standarddarstellung statt der Kartenoptik der Wochenansicht. Das wirkt wie ein unfertiger Prototyp.
+4. **Mobil:** Die Tagesleiste bricht auf zwei Reihen um; die Fokuskarte bleibt dominant und schiebt die Agenda nach unten. Die View-Navigation verliert Textlabels. Seitliches Seiten-Scrolling wurde bei 390 px nicht festgestellt.
+5. **Zustände:** Leere/erledigte Zustände und Beschriftungen sind vorhanden, aber die Aktionen reagieren nicht. Es gibt keinen echten Dark Mode; die emulierten Dark-Screenshots sind deshalb keine dunkle Gestaltung.
+
+Für den späteren Kanban-Entwurf gilt der separat gewünschte Freigabeschritt: zuerst ein Mockup für Desktop und Handy, keine Umsetzung ohne Freigabe.
+
+## Kano, RICE und Umfang
+
+RICE ist eine relative Schätzung, keine Telemetrie: `Reach` = betroffene Nutzungen pro Woche (tägliche Nutzung angesetzt; Backup einmal pro Woche), `Impact` 1–3, `Confidence` 0–1, `Effort` in Personentagen. `RICE = Reach × Impact × Confidence ÷ Effort`.
+
+| Priorität | Feature | Kano | Reach | Impact | Confidence | Aufwand | RICE |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1 | Duplizieren, Wiederöffnen und Rückgängig verlässlich erreichbar | Basis | 5 | 2 | 0,9 | 0,5 | **18,0** |
+| 2 | Tagesansicht als kompaktes Kanban-Board | Leistung | 5 | 3 | 0,8 | 3 | **4,0** |
+| 3 | Importvorschau und wöchentliche Backup-Erinnerung | Basis | 1 | 3 | 0,9 | 1 | **2,7** |
+| 4 | Port-/Tab-Konflikte sichtbar machen und Datenverlust verhindern | Basis | 1 | 3 | 0,8 | 2 | **1,2** |
+| 5 | CSP, Host-Prüfung und restriktive Dateiauslieferung | Basis / Qualität | 0,25 | 2 | 0,8 | 1 | **0,4** |
+
+Die FMEA hat Vorrang vor dem reinen RICE-Rang: Ein wöchentlicher Backup-Ausfall ist selten, kann aber die ganze Woche betreffen. Deshalb sollten Importwarnung und Backup-Erinnerung vor Komfortfunktionen umgesetzt werden. Performance-Optimierung ist bei den Messwerten nicht angezeigt.
+
+**Kann entfallen oder vereinfacht werden:** In der Tagesansicht sind Balance-Ring, Kategorienverteilung und doppelte Fokusfläche gegenüber Aufgabenliste und Fortschritt redundant; für das Kanban kann mindestens die Kategorienverteilung entfallen. Die Wochen- und Rückblickansichten sind dadurch nicht entbehrlich. Für Funktionen wie wiederkehrende Aufgaben oder Dunkelmodus gibt es aus dieser Analyse keine belegte Nachfrage; jetzt nicht priorisieren.
+
+## Umsetzungsvorschläge
+
+### V1 – Erst Datensicherheit beim wöchentlichen Backup
+- **Problem:** Import ersetzt alle Wochen trotz irreführender Bestätigung; es gibt keine wöchentliche Erinnerung.
+- **Lösung:** JSON vor dem Ersetzen vollständig validieren, Vorschau mit Aufgaben-/Wochenanzahl zeigen, explizit „alle Daten“ bestätigen lassen und vorher einen wiederherstellbaren Snapshot anlegen. Beim Start nach sieben Tagen ohne Export erinnern; manueller Export bleibt der externe Backup-Schritt.
+- **Aufwand:** etwa 1 Personentag.
+- **Risiko:** Mittel – Snapshot und Import müssen bei ungültigen Daten atomar bleiben; lokaler Snapshot hilft nicht gegen gelöschte Website-Daten.
+- **Messgröße:** Import einer kaputten Datei ändert nichts; Abbruch lässt State unverändert; Bestätigung nennt die Zahl aller betroffenen Wochen; Erinnerung erscheint nach sieben Tagen.
+
+### V2 – Klonen, Wiederöffnen und Undo reparieren
+- **Problem:** Sichtbare Beschriftungen versprechen Aktionen, die nicht oder anders funktionieren.
+- **Lösung:** Kartenknopf explizit in den Klonmodus verdrahten; Dialogaktion korrekt verdrahten; Wiederöffnen in Tag und Rückblick anschließen; Undo-Button anklickbar machen. Einheitliche Labels und Tastaturtests beibehalten.
+- **Aufwand:** 0,5–1 Personentag.
+- **Risiko:** Niedrig – vorhandene Statuslogik wiederverwenden.
+- **Messgröße:** Jede Aktion mit Maus und Tastatur auf 1440 und 390 px erfolgreich; Klonen und Wiederöffnen jeweils höchstens ein Klick von der Karte.
+
+### V3 – Tagesansicht als freizugebendes Kanban-Design
+- **Problem:** Startzustand leer, geringe Übersicht, ungestaltete Aufgaben und überdimensionierte Fokusfläche.
+- **Lösung:** Erst Desktop-/Handy-Mockup zur Freigabe. Danach drei Spalten, kompakte Karten, klare Counts und Fortschrittsanzeige nach Anzahl. `status`/Version 2 erst nach Migrationsplan und echtem Export-Test; Timer-/Drag-/Tastaturregeln in Tests festschreiben.
+- **Aufwand:** 3–4 Personentage einschließlich Migration und QA.
+- **Risiko:** Hoch – Datenmigration und Drag-/Tastaturbedienung; vor Umsetzung Freigabe und echter Export erforderlich.
+- **Messgröße:** Keine leere Startansicht, keine horizontale Seitenverschiebung bei 390 px, alle Spaltenaktionen mit Tastatur, axe ohne schwere Verstöße.
+
+### V4 – Port- und Tab-Konflikte sichtbar behandeln
+- **Problem:** Portwechsel erzeugt einen getrennten Datenbestand; ein veralteter Tab kann Löschungen rückgängig machen.
+- **Lösung:** Kein stiller Wechsel des Origins: klarer Hinweis/Startabbruch oder eine sichtbare Bestätigung am alternativen Port; bei Konflikten externe Änderungen vor dem Speichern erkennen und eine Entscheidung anbieten.
+- **Aufwand:** 1–2 Personentage.
+- **Risiko:** Mittel – Autostart und bestehende Nutzerabläufe dürfen nicht versehentlich blockieren.
+- **Messgröße:** Belegter Port kann keinen unbemerkten leeren Datenbestand erzeugen; konkurrierendes Löschen wird nicht still wiederhergestellt.
+
+### V5 – Lokalen Server härten und `app.js` modularisieren
+- **Problem:** fehlende Sicherheitsheader/Host-Prüfung, Projektdateien werden ausgeliefert; 2.134 Zeilen erschweren isolierte Änderungen.
+- **Lösung:** CSP und Frame-Schutz, Host-/Origin-Schutz für Shutdown, Whitelist nur benötigter Assets, begrenzte Request-Lesezeit. Danach native ES-Module ohne Build-Schritt in kleinen, verhaltensneutralen Schritten.
+- **Aufwand:** etwa 2 Personentage.
+- **Risiko:** Mittel – CSP kann Inline-Stile oder Browser-Features brechen; jede Änderung mit lokalem Playwright absichern.
+- **Messgröße:** Security-Tests grün, keine internen Dateien abrufbar, keine Verhaltensänderung in den bestehenden Flows.
+
+## Noch offen
+
+1. Pfad zum echten Export, um dessen Export-/Import-Roundtrip und Version/Format nachzuweisen.
+2. Echter Maus-/Touch-Drag in einem interaktiven Browser; Playwrights Drag-Helper verhält sich anders als die synthetische Event-Sequenz.
+3. ESLint und Lighthouse nach Verfügbarkeit von Node.js/npm.
+
+**Stopp nach Teil 1:** Es wurden keine App-Änderungen umgesetzt. Für Teil 2 und den späteren Kanban-Entwurf ist eine ausdrückliche Freigabe erforderlich.

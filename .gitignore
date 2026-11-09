@@ -1,0 +1,38 @@
+# User data and backups
+/exports/
+/backups/
+/woche-*.json
+**/woche-*.json
+/*.json
+*.export.json
+*.personal.json
+*.local.json
+*.sqlite
+*.db
+
+# Local credentials and certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python and browser-test artifacts
+__pycache__/
+.pytest_cache/
+.playwright/
+test-results/
+playwright-report/
+
+# Stale environment-specific audit output
+/tests/reports/eslint.txt
+/tests/reports/lighthouse.json
+/tests/reports/psscriptanalyzer.txt
+/tests/reports/pytest-summary.txt
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+desktop.ini
