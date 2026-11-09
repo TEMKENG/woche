@@ -4,6 +4,9 @@
 /woche-*.json
 **/woche-*.json
 /*.json
+!/package.json
+!/package-lock.json
+!/.secretlintrc.json
 *.export.json
 *.personal.json
 *.local.json
@@ -20,6 +23,7 @@
 *.pfx
 
 # Python and browser-test artifacts
+node_modules/
 __pycache__/
 .pytest_cache/
 .playwright/

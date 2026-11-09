@@ -12,7 +12,7 @@ Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsf
 - **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
 - **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
 
-**Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (als `xfail` markierte Befunde), 1 unerwarteter Fehler. Der unerwartete Fehler betrifft Playwrights Drag-and-Drop-Simulation: Sie verschiebt die Aufgabe nicht. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt sie dagegen. Damit ist der Event-Pfad belegt, echtes Ziehen mit Maus/Touch aber nicht abschließend verifiziert.
+**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf:** 59 bestanden, 41 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
 
 Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
 
@@ -20,7 +20,7 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 
 | Prüfung | Ergebnis |
 |---|---|
-| Playwright und pytest | 58 passed, 40 xfailed, 1 failed; Fehler beim nativen `drag_and_drop`-Helper |
+| Playwright und pytest | aktuell 59 passed, 41 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
 | Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
 | Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
 | `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
@@ -64,7 +64,7 @@ Schweregrade beziehen sich auf die tägliche lokale Nutzung. „Vermutung“ ken
 | B19 | Bedienung | Hoch | Aufgabe abhaken; „Rückgängig“ im Toast mit der Maus anklicken. | `test_undo_toast_is_clickable` schlägt bei 1440, 1280 und 390 px fehl: `.toast` hat `pointer-events: none`. Tastaturtest mit Enter besteht; das Toast verschwindet nach sechs Sekunden. |
 | B20 | Datenverlust | Mittel | `localStorage.setItem` blockieren und eine Aufgabe ändern. | `test_blocked_storage_warns`: die Speicherwarnung wird vom nachfolgenden Erfolgstoast überdeckt; Änderung überlebt keinen Reload. |
 | B21 | Barrierefreiheit | Mittel | axe auf Tag, Rückblick und Aufgaben-Dialog ausführen. | `tests/reports/axe.json`: zwei Fehler zur Überschriften-Reihenfolge und 14 Dialogelemente mit zu geringem Kontrast. |
-| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Drag-and-Drop in einen anderen Tag ziehen. | `test_drag_and_drop_moves_task` scheitert reproduzierbar. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt dieselbe Aufgabe. Vermutung: Limitation der Pointer-Simulation; echtes Maus-/Touch-Dragging muss manuell bestätigt werden. |
+| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Pointer-Drag in einen anderen Tag ziehen. | `test_native_drag_and_drop_moves_task` ist reproduzierbar `xfail`; eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt dieselbe Aufgabe (`test_drag_and_drop_event_flow_moves_task`). Vermutung: Limitation der Pointer-Simulation; echtes Maus-/Touch-Dragging muss manuell bestätigt werden. |
 
 ### Persistenz-FMEA
 

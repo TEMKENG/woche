@@ -1,0 +1,58 @@
+name: Quality checks
+
+on:
+  pull_request:
+    paths:
+      - app.js
+      - index.html
+      - styles.css
+      - serve.ps1
+      - autostart.ps1
+      - package.json
+      - package-lock.json
+      - .secretlintrc.json
+      - tests/**/*.py
+      - tests/requirements.txt
+      - tests/pytest.ini
+      - tests/eslint.config.mjs
+      - .github/workflows/quality.yml
+      - .github/dependabot.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      WOCHE_BROWSER: msedge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Node tools
+        run: npm ci
+      - name: Lint JavaScript
+        run: npm run lint
+      - name: Scan tracked source for secrets
+        run: npm run secret-scan
+      - name: Install Python test dependencies
+        run: python -m pip install -r tests/requirements.txt
+      - name: Check PowerShell script
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit
+      - name: Run unit and Playwright tests
+        run: python -m pytest tests -q

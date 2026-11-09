@@ -486,7 +486,7 @@ function normalizeState(raw) {
 }
 
 function loadState() {
-  let raw = null;
+  let raw;
   try {
     raw = window.localStorage.getItem(STORAGE_KEY);
   } catch (error) {

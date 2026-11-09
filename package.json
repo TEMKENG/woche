@@ -1,0 +1,16 @@
+{
+  "name": "woche",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint -c tests/eslint.config.mjs app.js",
+    "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "eslint": "^10.14.0",
+    "globals": "^17.14.0",
+    "secretlint": "^13.1.0"
+  }
+}
