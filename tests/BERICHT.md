@@ -12,7 +12,7 @@ Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsf
 - **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
 - **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
 
-**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf nach den Server-Härtungsänderungen:** 63 bestanden, 38 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Die Härtungsänderungen sind noch nicht gemergt. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
+**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Zur CI-Einrichtung wurde der Pointer-Drag als offener Automatisierungsfall markiert und ein separater Test für die synthetischen HTML5-Drag-Events ergänzt. **Aktueller Gesamtlauf auf dem Import-/Backup-Branch:** 76 bestanden, 34 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Die Teil-2-Änderungen sind noch nicht gemergt. Echtes Ziehen mit Maus/Touch bleibt unverifiziert.
 
 Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
 
@@ -20,7 +20,7 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 
 | Prüfung | Ergebnis |
 |---|---|
-| Playwright und pytest | 63 passed, 38 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
+| Playwright und pytest | 76 passed, 34 xfailed, 0 failed; nativer Pointer-Drag bleibt als Automatisierungsfall `xfail` |
 | Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
 | Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
 | `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
@@ -31,7 +31,7 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 | Shutdown / Host-Prüfung | Host muss exakt `127.0.0.1:<Port>` sein; Shutdown braucht POST, `X-Woche-Shutdown`, passenden Origin und optional `Sec-Fetch-Site: same-origin` |
 | axe-core | Woche: 0 Verstöße; Tag und Rückblick je 1 mittlerer Fehler bei Überschriften-Reihenfolge; Dialog: 14 schwere Farbkontrast-Verstöße |
 | PSScriptAnalyzer | 13 Warnungen in `serve.ps1`: 8 `Write-Host`, 5 leere `catch`-Blöcke |
-| ESLint / Lighthouse | ESLint im CI-PR: 0 Fehler, 89 Warnungen; Lighthouse weiterhin nicht ausgeführt, da das Tool nicht installiert ist |
+| ESLint / Lighthouse | ESLint: 0 Fehler, 92 Warnungen; Lighthouse weiterhin nicht ausgeführt, da das Tool nicht installiert ist |
 | Performance, synthetische 1-Jahres-Daten | 1.931 Aufgaben, 1.361 Sessions; `renderAll` Median 30,8 ms / Maximum 37 ms, Abhaken 58,7 ms, Speichern 7,8 ms, Storage 592 KiB, 1.989 DOM-Knoten |
 | Dunkelmodus | nicht vorhanden; `prefers-color-scheme: dark` ändert die Farben nicht |
 
@@ -40,7 +40,8 @@ Die App-Datei [app.js](../app.js) umfasst 2.134 Zeilen. Sie enthält DOM-Binding
 ## Umsetzung nach Freigabe von Teil 2
 
 - PR #1 ([CI und Dependabot](https://github.com/TEMKENG/woche/pull/1)) ist offen; die GitHub-Actions-Prüfung ist erfolgreich. GitHub Secret Scanning ist im verwendeten privaten Repository-Tarif nicht verfügbar, daher läuft Secretlint lokal und im CI.
-- Auf Branch `fix/server-hardening` sind CSP und weitere Sicherheitsheader, eine exakte Host-Prüfung, Same-Origin-Schutz für `/__shutdown` sowie eine Asset-Allowlist umgesetzt. Regressionstests decken erlaubten und abgewiesenen Shutdown, fremde Hosts und nicht freigegebene Projektdateien ab. Der vollständige Testlauf besteht mit 63/38/0; die Änderungen sind noch nicht gemergt.
+- PR #2 ([Server-Härtung](https://github.com/TEMKENG/woche/pull/2)) ergänzt CSP und weitere Sicherheitsheader, eine exakte Host-Prüfung, Same-Origin-Schutz für `/__shutdown` sowie eine Asset-Allowlist. Seine Regressionstests decken erlaubten und abgewiesenen Shutdown, fremde Hosts und nicht freigegebene Projektdateien ab.
+- Auf Branch `feat/import-preview-backup` zeigt der Import eine Vorschau samt Gesamt-Ersetzungswarnung und validiert Exportversion sowie Aufgaben-/Sessionbezüge vor dem Überschreiben. Der Wochen-Reminder bietet direkt den Export an; Toast-Aktionen sind auch mit Maus und Touch erreichbar. Der vollständige Testlauf besteht mit 76/34/0; PR #3 wird separat erstellt.
 - Lighthouse bleibt offen. Der persönliche Export-Roundtrip ist mangels Exportpfad weiterhin nicht belegt.
 
 ## Befunde mit Reproduktion und Beleg

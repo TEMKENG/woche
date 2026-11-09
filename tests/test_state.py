@@ -59,17 +59,22 @@ def test_old_running_timer_is_not_lost(page):
     assert recorded
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B05: Hinweis sagt 'aktuelle Woche', ersetzt werden aber alle Daten")
 def test_import_warning_names_full_replacement(page, tmp_path):
-    open_app(page)
+    original = make_state([task("vorher", "2026-11-09")])
+    open_app(page, original)
     file = tmp_path / "import.json"
-    file.write_text(json.dumps(make_state([task("neu", "2026-11-10")])), encoding="utf-8")
-    messages = []
-    page.on("dialog", lambda d: (messages.append(d.message), d.accept()))
+    imported = make_state([task("neu", "2026-11-10")],
+                          sessions=[{"id": "s1", "taskId": "neu", "date": "2026-11-10",
+                                     "seconds": 120, "endedAt": "2026-11-10T10:00:00Z"}])
+    file.write_text(json.dumps(imported), encoding="utf-8")
     page.set_input_files("#importInput", str(file))
-    page.wait_for_timeout(400)
-    assert page.evaluate("state.tasks.length") == 1  # alles ersetzt
-    assert messages and "alle" in messages[0].lower(), messages
+    page.locator("#importPreviewDialog").wait_for(state="visible")
+    assert "alle Aufgaben und Zeiterfassungen" in page.text_content("#importPreviewNotice")
+    assert page.text_content("#importTaskCount") == "1"
+    assert page.text_content("#importSessionCount") == "1"
+    assert [t["id"] for t in stored(page)["tasks"]] == ["vorher"]
+    page.locator("#importConfirmBtn").click()
+    assert [t["id"] for t in stored(page)["tasks"]] == ["neu"]
 
 
 def test_import_replaces_all_weeks(page, tmp_path):
@@ -78,9 +83,9 @@ def test_import_replaces_all_weeks(page, tmp_path):
     open_app(page, s)
     file = tmp_path / "import.json"
     file.write_text(json.dumps(make_state([task("neu", "2026-11-10")])), encoding="utf-8")
-    page.on("dialog", lambda d: d.accept())
     page.set_input_files("#importInput", str(file))
-    page.wait_for_timeout(400)
+    page.locator("#importPreviewDialog").wait_for(state="visible")
+    page.locator("#importConfirmBtn").click()
     assert [t["id"] for t in stored(page)["tasks"]] == ["neu"]
 
 
@@ -92,6 +97,77 @@ def test_import_of_broken_file_keeps_data(page, tmp_path):
     page.set_input_files("#importInput", str(file))
     page.wait_for_timeout(400)
     assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
+
+
+@pytest.mark.parametrize("payload, message", [
+    ({"app": "other", "version": 1, "tasks": []}, "stammt nicht aus woche"),
+    ({"app": "woche", "version": 99, "tasks": []}, "Exportversion"),
+    ({"app": "woche", "version": 1, "tasks": [{"title": "Fehler", "day": "2026-02-30"}]}, "gültigen Titel oder Tag"),
+    ({"app": "woche", "version": 1, "tasks": [{"id": "t", "title": "OK", "day": "2026-11-09"}],
+      "sessions": [{"id": "s", "taskId": "fremd", "seconds": 10}]}, "Zeiterfassung"),
+])
+def test_invalid_import_is_rejected_without_overwriting(page, tmp_path, payload, message):
+    open_app(page, make_state([task("a", "2026-11-09")]))
+    file = tmp_path / "invalid.json"
+    file.write_text(json.dumps(payload), encoding="utf-8")
+    page.set_input_files("#importInput", str(file))
+    page.wait_for_function("(text) => document.querySelector('#toast').textContent.includes(text)", arg=message)
+    assert page.locator("#importPreviewDialog").is_hidden()
+    assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
+
+
+def test_import_rejects_stale_running_timer(page, tmp_path):
+    open_app(page, make_state([task("a", "2026-11-09")]))
+    payload = make_state([task("a", "2026-11-09")],
+                         activeTimer={"taskId": "a", "startedAt": int((time.time() - 8 * 86400) * 1000)})
+    file = tmp_path / "stale-timer.json"
+    file.write_text(json.dumps(payload), encoding="utf-8")
+    page.set_input_files("#importInput", str(file))
+    page.wait_for_function(
+        "() => document.querySelector('#toast').textContent.includes('zu alten laufenden Timer')"
+    )
+    assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
+
+
+def test_cancel_import_preview_keeps_all_weeks(page, tmp_path):
+    open_app(page, make_state([task("a", "2026-10-05"), task("b", "2026-11-09")]))
+    file = tmp_path / "import.json"
+    file.write_text(json.dumps(make_state([task("neu", "2026-11-10")])), encoding="utf-8")
+    page.set_input_files("#importInput", str(file))
+    page.locator("#importPreviewDialog").wait_for(state="visible")
+    page.locator("#importPreviewCancel").click()
+    assert [t["id"] for t in stored(page)["tasks"]] == ["a", "b"]
+
+
+def test_blocked_storage_does_not_report_import_success(page, tmp_path):
+    open_app(page, make_state([task("alt", "2026-11-09")]))
+    file = tmp_path / "import.json"
+    file.write_text(json.dumps(make_state([task("neu", "2026-11-10")])), encoding="utf-8")
+    page.evaluate("() => { Storage.prototype.setItem = function () { throw new Error('blocked'); }; }")
+    page.set_input_files("#importInput", str(file))
+    page.locator("#importPreviewDialog").wait_for(state="visible")
+    page.locator("#importConfirmBtn").click()
+    assert "blockiert" in (page.text_content("#toast") or "")
+    assert page.evaluate("taskById('alt') !== null && taskById('neu') === null")
+
+
+def test_weekly_backup_reminder_offers_export(page):
+    open_app(page, make_state([task("a", "2026-11-09")]))
+    page.wait_for_function("document.querySelector('#toast').textContent.includes('Wochen-Backup')")
+    with page.expect_download() as download_info:
+        page.locator(".toast-action").click()
+    assert download_info.value.suggested_filename.startswith("woche-")
+    assert int(page.evaluate("localStorage.getItem('woche.backup.exportedAt.v1')")) > 0
+    assert page.evaluate("localStorage.getItem('woche.backup.reminderAt.v1')") is None
+
+
+def test_weekly_backup_reminder_waits_seven_days(page):
+    open_app(page, make_state([task("a", "2026-11-09")]))
+    page.evaluate("""() => localStorage.setItem(
+        'woche.backup.reminderAt.v1', String(Date.now() - 24 * 60 * 60 * 1000))""")
+    page.reload()
+    page.wait_for_timeout(300)
+    assert "Wochen-Backup" not in (page.text_content("#toast") or "")
 
 
 def test_xss_in_title_and_notes_is_escaped(page):

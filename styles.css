@@ -2268,6 +2268,10 @@ kbd {
   transform: translate(-50%, 0);
 }
 
+.toast.has-action {
+  pointer-events: auto;
+}
+
 /* --------------------------------------------------------------------------
    Modal
    -------------------------------------------------------------------------- */
@@ -2342,6 +2346,47 @@ kbd {
 .modal-close .icon {
   width: 15px;
   height: 15px;
+}
+
+.import-preview-notice {
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border: 1px solid rgba(189, 149, 81, 0.28);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  background: rgba(189, 149, 81, 0.09);
+}
+
+.import-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 0 20px;
+}
+
+.import-preview-grid > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.import-preview-grid dt {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.import-preview-grid dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .field {

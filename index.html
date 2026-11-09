@@ -564,6 +564,35 @@
     </form>
   </dialog>
 
+  <dialog class="modal" id="importPreviewDialog" aria-labelledby="importPreviewHeading" aria-describedby="importPreviewNotice">
+    <form class="modal-card" id="importPreviewForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Datenimport</p>
+          <h2 id="importPreviewHeading">Sicherung prüfen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="importPreviewClose" aria-label="Import abbrechen">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="import-preview-notice" id="importPreviewNotice">
+        Der Import ersetzt alle Aufgaben und Zeiterfassungen, nicht nur die angezeigte Woche.
+        Deine bisherigen Daten bleiben bis zur Bestätigung unverändert.
+      </p>
+      <dl class="import-preview-grid">
+        <div><dt>Aufgaben</dt><dd id="importTaskCount">0</dd></div>
+        <div><dt>Erledigt</dt><dd id="importCompletedCount">0</dd></div>
+        <div><dt>Zeiteinträge</dt><dd id="importSessionCount">0</dd></div>
+        <div><dt>Zeitraum</dt><dd id="importDateRange">–</dd></div>
+      </dl>
+      <div class="modal-actions">
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" id="importPreviewCancel">Abbrechen</button>
+        <button type="submit" class="btn btn-primary" id="importConfirmBtn">Alle Daten ersetzen</button>
+      </div>
+    </form>
+  </dialog>
+
   <input type="file" id="importInput" accept="application/json,.json" hidden>
 
   <script src="app.js" defer></script>

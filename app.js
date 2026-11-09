@@ -7,6 +7,9 @@
 
 const STORAGE_KEY = "woche.tracker.v1";
 const VIEW_STORAGE_KEY = "woche.view.v1";
+const BACKUP_EXPORTED_AT_KEY = "woche.backup.exportedAt.v1";
+const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
+const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const CATEGORIES = {
   arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
@@ -145,6 +148,14 @@ const dom = {
   saveTaskBtn: document.getElementById("saveTaskBtn"),
   closeDialogButtons: Array.from(document.querySelectorAll("[data-close-dialog]")),
   importInput: document.getElementById("importInput"),
+  importPreviewDialog: document.getElementById("importPreviewDialog"),
+  importPreviewForm: document.getElementById("importPreviewForm"),
+  importPreviewClose: document.getElementById("importPreviewClose"),
+  importPreviewCancel: document.getElementById("importPreviewCancel"),
+  importTaskCount: document.getElementById("importTaskCount"),
+  importCompletedCount: document.getElementById("importCompletedCount"),
+  importSessionCount: document.getElementById("importSessionCount"),
+  importDateRange: document.getElementById("importDateRange"),
 };
 
 const rememberedView = (() => {
@@ -178,6 +189,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let toastTimer = null;
 let freshlySeeded = false;
 let lastKnownDay = isoDate(new Date());
+let pendingImport = null;
 let state = loadState();
 
 /* --------------------------------------------------------------------------
@@ -510,11 +522,13 @@ function loadState() {
 function saveState() {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch (error) {
     if (!ui.storageWarned) {
       ui.storageWarned = true;
       showToast("Der Browser blockiert lokales Speichern. Deine Änderungen bleiben nur in dieser Sitzung.");
     }
+    return false;
   }
 }
 
@@ -1756,7 +1770,43 @@ function exportData() {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    window.localStorage.setItem(BACKUP_EXPORTED_AT_KEY, String(Date.now()));
+    window.localStorage.removeItem(BACKUP_REMINDER_AT_KEY);
+  } catch (error) {
+    console.warn("woche: Backup-Zeitpunkt konnte nicht gespeichert werden.", error);
+  }
   showToast("Daten als JSON exportiert.");
+}
+
+function maybeShowBackupReminder() {
+  if (!state.tasks.length || state.isDemo) return;
+
+  const now = Date.now();
+  let lastExportedAt;
+  let lastReminderAt;
+  try {
+    lastExportedAt = Number(window.localStorage.getItem(BACKUP_EXPORTED_AT_KEY)) || 0;
+    lastReminderAt = Number(window.localStorage.getItem(BACKUP_REMINDER_AT_KEY)) || 0;
+  } catch (error) {
+    console.warn("woche: Backup-Erinnerung konnte nicht geprüft werden.", error);
+    return;
+  }
+
+  if (now - Math.max(lastExportedAt, lastReminderAt) < BACKUP_REMINDER_INTERVAL_MS) return;
+
+  try {
+    window.localStorage.setItem(BACKUP_REMINDER_AT_KEY, String(now));
+  } catch (error) {
+    console.warn("woche: Zeitpunkt der Backup-Erinnerung konnte nicht gespeichert werden.", error);
+    return;
+  }
+
+  showToast("Zeit für dein Wochen-Backup.", {
+    label: "Jetzt exportieren",
+    duration: 8000,
+    action: exportData,
+  });
 }
 
 function showShutdownScreen() {
@@ -1807,25 +1857,90 @@ async function quitApp() {
   showShutdownScreen();
 }
 
+function prepareImport(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("Die Datei enthält kein woche.-Datenobjekt.");
+  }
+  if (payload.app !== undefined && payload.app !== "woche") {
+    throw new Error("Diese Datei stammt nicht aus woche.");
+  }
+
+  const source = payload.state && typeof payload.state === "object" ? payload.state : payload;
+  const version = payload.version ?? source.version;
+  if (version !== undefined && Number(version) !== 1) {
+    throw new Error("Diese Exportversion wird nicht unterstützt.");
+  }
+  if (!Array.isArray(source.tasks)) {
+    throw new Error("Der Export enthält keine gültige Aufgabenliste.");
+  }
+  if (source.sessions !== undefined && !Array.isArray(source.sessions)) {
+    throw new Error("Der Export enthält keine gültige Zeiterfassungsliste.");
+  }
+
+  const taskIds = new Set();
+  for (const task of source.tasks) {
+    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
+      throw new Error("Mindestens eine Aufgabe hat keinen gültigen Titel oder Tag.");
+    }
+    if (typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)) {
+      if (taskIds.has(task.id)) throw new Error("Der Export enthält doppelte Aufgaben-IDs.");
+      taskIds.add(task.id);
+    }
+  }
+
+  for (const session of source.sessions || []) {
+    if (!session || !taskIds.has(session.taskId) || !Number.isFinite(Number(session.seconds)) || Number(session.seconds) <= 0) {
+      throw new Error("Mindestens eine Zeiterfassung ist unvollständig oder gehört zu keiner Aufgabe.");
+    }
+  }
+
+  if (source.activeTimer) {
+    const activeTask = source.tasks.find((task) => task.id === source.activeTimer.taskId);
+    const startedAt = Number(source.activeTimer.startedAt);
+    const now = Date.now();
+    if (!taskIds.has(source.activeTimer.taskId) || !activeTask || activeTask.done || !Number.isFinite(startedAt)
+      || startedAt > now + 60000 || startedAt < now - 7 * 86400000) {
+      throw new Error("Der Export enthält einen ungültigen oder zu alten laufenden Timer.");
+    }
+  }
+
+  return normalizeState(payload);
+}
+
+function openImportPreview(imported) {
+  pendingImport = imported;
+  const days = imported.tasks.map((task) => task.day).sort();
+  dom.importTaskCount.textContent = String(imported.tasks.length);
+  dom.importCompletedCount.textContent = String(imported.tasks.filter((task) => task.done).length);
+  dom.importSessionCount.textContent = String(imported.sessions.length);
+  dom.importDateRange.textContent = days.length ? `${days[0]} – ${days[days.length - 1]}` : "Keine Aufgaben";
+  dom.importPreviewDialog.showModal();
+  document.body.classList.add("modal-open");
+  dom.importPreviewCancel.focus();
+}
+
+function closeImportPreview() {
+  if (dom.importPreviewDialog.open) dom.importPreviewDialog.close();
+}
+
 function importData(file) {
   const reader = new FileReader();
   reader.onload = () => {
+    let payload;
     try {
-      const imported = normalizeState(JSON.parse(String(reader.result)));
-      if (!window.confirm("Der Import ersetzt deine aktuelle Woche. Fortfahren?")) {
-        dom.importInput.value = "";
-        return;
-      }
-      state = imported;
-      state.isDemo = false;
-      state.focusTaskId = state.focusTaskId || (state.tasks.find((task) => !task.done) || {}).id || null;
-      saveState();
-      renderAll();
-      showToast("Daten erfolgreich importiert.");
+      payload = JSON.parse(String(reader.result));
     } catch (error) {
-      console.warn(error);
-      showToast("Diese Datei konnte nicht gelesen werden.");
-    } finally {
+      console.warn("woche: Importdatei ist kein gültiges JSON.", error);
+      showToast("Die Datei enthält kein gültiges JSON.");
+      dom.importInput.value = "";
+      return;
+    }
+
+    try {
+      openImportPreview(prepareImport(payload));
+    } catch (error) {
+      console.warn("woche: Importdatei ist ungültig.", error);
+      showToast(error instanceof Error ? error.message : "Diese Datei konnte nicht gelesen werden.");
       dom.importInput.value = "";
     }
   };
@@ -1835,6 +1950,39 @@ function importData(file) {
   };
   reader.readAsText(file);
 }
+
+dom.importPreviewForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!pendingImport) {
+    showToast("Es liegt kein geprüfter Import vor.");
+    closeImportPreview();
+    return;
+  }
+
+  const previousState = state;
+  state = pendingImport;
+  pendingImport = null;
+  state.isDemo = false;
+  state.focusTaskId = state.focusTaskId || (state.tasks.find((task) => !task.done) || {}).id || null;
+  if (!saveState()) {
+    state = previousState;
+    renderAll();
+    closeImportPreview();
+    return;
+  }
+
+  closeImportPreview();
+  renderAll();
+  showToast("Daten erfolgreich importiert.");
+});
+
+dom.importPreviewDialog.addEventListener("close", () => {
+  pendingImport = null;
+  dom.importInput.value = "";
+  document.body.classList.remove("modal-open");
+});
+dom.importPreviewClose.addEventListener("click", closeImportPreview);
+dom.importPreviewCancel.addEventListener("click", closeImportPreview);
 
 /* --------------------------------------------------------------------------
    Events
@@ -2063,7 +2211,7 @@ document.addEventListener("keydown", (event) => {
   const isTyping = target instanceof HTMLElement
     && (target.matches("input, textarea, select") || target.isContentEditable);
 
-  if (dom.taskDialog.open || isTyping) return;
+  if (dom.taskDialog.open || dom.importPreviewDialog.open || isTyping) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
 
   if (event.key.toLowerCase() === "n") {
@@ -2093,11 +2241,15 @@ window.addEventListener("storage", (event) => {
 });
 
 window.addEventListener("focus", () => {
+  maybeShowBackupReminder();
   if (state.activeTimer) updateLiveUI();
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && state.activeTimer) updateLiveUI();
+  if (!document.hidden) {
+    maybeShowBackupReminder();
+    if (state.activeTimer) updateLiveUI();
+  }
 });
 
 window.setInterval(() => {
@@ -2126,6 +2278,7 @@ if (!isLocalServer && dom.quitAppMenuItem) {
 
 renderAll();
 if (state.activeTimer) updateLiveUI();
+maybeShowBackupReminder();
 
 if (freshlySeeded) {
   window.setTimeout(() => {

@@ -156,7 +156,6 @@ def test_clone_can_target_next_week(page):
 
 # --- Was heute funktioniert -------------------------------------------------
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B19: 'Rückgängig' im Toast ist nicht anklickbar (pointer-events: none)")
 @pytest.mark.parametrize("size", [(1440, 1000), (1280, 720), (390, 844)])
 def test_undo_toast_is_clickable(page, size):
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -169,6 +168,8 @@ def test_undo_toast_is_clickable(page, size):
         const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return el === btn || btn.contains(el); }""")
     assert hit
+    page.locator(".toast-action").click()
+    assert page.evaluate("taskById('a').done") is False
 
 
 def test_undo_logic_works_when_triggered(page):
