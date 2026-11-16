@@ -70,6 +70,13 @@
             <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
           </button>
           <div class="menu" id="dataMenu" role="menu" hidden>
+            <div class="menu-label" id="themeLabel">Darstellung</div>
+            <div class="menu-theme" role="radiogroup" aria-labelledby="themeLabel">
+              <button type="button" role="radio" aria-checked="true" data-theme-choice="system">System</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-choice="light">Hell</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-choice="dark">Dunkel</button>
+            </div>
+            <div class="menu-sep"></div>
             <div class="menu-label">Deine Daten</div>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
@@ -177,7 +184,7 @@
 
           <div class="day-focus-task">
             <span class="focus-select-label">Ausgewählte Aufgabe</span>
-            <h3 id="dayFocusTaskTitle">Noch keine Aufgabe</h3>
+            <p class="day-focus-title" id="dayFocusTaskTitle">Noch keine Aufgabe</p>
             <p id="dayFocusTaskMeta">Wähle unten eine Aufgabe für den Fokus.</p>
           </div>
 
@@ -271,7 +278,7 @@
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero-copy">
           <div class="hero-topline">
-            <p class="hello"><span class="status-dot" aria-hidden="true"></span>Hallo</p>
+            <p class="hello"><span class="status-dot" aria-hidden="true"></span><span id="weekEdition">Ausgabe</span></p>
             <nav class="week-nav" aria-label="Woche wechseln">
               <button type="button" class="week-arrow" id="prevWeek" aria-label="Vorherige Woche">
                 <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
@@ -455,7 +462,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Verlauf</p>
-              <h3 id="chartTitle">Fokuszeit pro Tag</h3>
+              <h2 id="chartTitle">Fokuszeit pro Tag</h2>
             </div>
             <div class="legend" aria-label="Legende">
               <span><i class="legend-dot is-plan"></i>geplant</span>
@@ -469,7 +476,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Verteilung</p>
-              <h3 id="categoryTitle">Kategorien</h3>
+              <h2 id="categoryTitle">Kategorien</h2>
             </div>
           </div>
           <div class="category-list" id="categoryList"></div>
@@ -479,7 +486,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Haken dran</p>
-              <h3 id="completedTitle">Erledigte Aufgaben</h3>
+              <h2 id="completedTitle">Erledigte Aufgaben</h2>
             </div>
             <span class="panel-count" id="completedCount">0</span>
           </div>
@@ -490,7 +497,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Zeitprotokoll</p>
-              <h3 id="logTitle">Fokussessions</h3>
+              <h2 id="logTitle">Fokussessions</h2>
             </div>
             <span class="panel-count" id="sessionCount">0</span>
           </div>
@@ -501,10 +508,9 @@
 
     <footer class="app-footer">
       <span class="save-state"><i class="save-dot" aria-hidden="true"></i>Lokal in deinem Browser gespeichert</span>
-      <span class="keyboard-hints">
+      <span class="keyboard-hints" id="keyboardHints" aria-label="Tastaturkürzel">
         <span><kbd>N</kbd> Neue Aufgabe</span>
         <span><kbd>←</kbd><kbd>→</kbd> Woche</span>
-        <span><kbd>Esc</kbd> schließen</span>
       </span>
       <span class="footer-mark">woche<span>.</span></span>
     </footer>

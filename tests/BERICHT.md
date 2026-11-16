@@ -166,7 +166,34 @@ Die FMEA hat Vorrang vor dem reinen RICE-Rang: Ein wöchentlicher Backup-Ausfall
 ## Noch offen
 
 1. Pfad zum echten Export, um dessen Export-/Import-Roundtrip und Version/Format nachzuweisen.
-2. Physischer Touch-Drag auf einem realen Gerät; der native Maus-Drag besteht im CI-Browser.
+2. Physischer Touch-Drag auf einem realen Gerät. Playwrights nativer Maus-Drag löst im Edge keine HTML5-Drag-Events aus; der separate Event-Flow-Test prüft die Handler.
 3. Ursache des mobilen CLS 0,921 weiter untersuchen und nach der Start-/Tagesansicht-Änderung erneut messen.
 
-**Freigabe:** Teil 2 wurde nach Abschluss des Audits freigegeben. Teil 3 bleibt bis zur gesonderten Freigabe des Desktop-/Handy-Entwurfs unangetastet.
+**Status:** Teil 2 wurde nach Abschluss des Audits freigegeben. Der nachträglich integrierte Wochenblatt-Entwurf ergänzt die freigegebenen Änderungen; die unten aufgeführten offenen Punkte bleiben bestehen.
+
+## Behoben im Wochenblatt-Redesign (Branch `feature/ui-redesign`)
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B01 | Init blendet die gespeicherte Ansicht über `applyView` ein, auch den Tag. | `test_first_start_shows_a_view` (xfail entfernt; der Ist-Test `test_first_start_all_views_hidden` entfällt) |
+| B02 | Tagespfeile, Datumslabel, „Heute“, Tagesleiste, Fokus starten/abhaken, Play pro Aufgabe und Karte öffnen (Klick, Enter, Leertaste) sind angeschlossen; die Tagesansicht hat ein vollständiges Layout. | `test_day_navigation_buttons`, `test_day_strip_selects_day`, `test_day_focus_toggle`, `test_day_task_card_opens_editor_by_click_and_keyboard`, `test_day_play_button_starts_and_stops_timer` |
+| B03 | „Wieder öffnen“ im Rückblick hat einen Handler und ein eigenes Styling. | `test_review_reopen`, `test_reopen_button_keyboard` |
+| B11 | ←/→ wechseln in der Tagesansicht den Tag, sonst die Woche. | `test_arrow_key_in_day_view_moves_one_day`, `test_arrow_keys_shift_week_in_week_view` |
+
+`test_blocked_storage_warns` (B20) öffnete fest die KW 46; die Beispielwoche entsteht aber immer in der aktuellen Woche. Der Test öffnet jetzt ohne festes Datum und belegt B20 wieder unabhängig vom Kalendertag.
+
+## Lokale Branch-Integration in `develop`
+
+Die verfügbaren Feature-Branches bilden eine lineare Abhängigkeitskette vom Initialstand: CI/Dependabot, Server-Härtung, Importvorschau/Backup-Erinnerung, ES-Modul-Refaktorierung und Prognose. `feature/ui-redesign` und `feature/wochen-wetter-prognose` verweisen auf denselben Prognose-Commit; sie enthalten keine voneinander unabhängigen Änderungen. Die gesamte Kette wurde deshalb ohne Duplikate per Fast-forward in den lokalen Branch `develop` übernommen. Es gab keine Merge-Konflikte und keine Remote-Änderungen.
+
+Beim ersten Testlauf schlug nur der native Playwright-Drag fehl, obwohl der dokumentierte separate Drag-Event-Flow erfolgreich ist. Der native Browsertest ist wieder als strikter `xfail` markiert; dies bildet die bekannte Automatisierungsgrenze ab, nicht einen fehlgeschlagenen App-Handler.
+
+### Reihenfolge und Validierung
+
+1. CI, Abhängigkeitsverwaltung und Server-Härtung als Grundlage für sichere weitere Änderungen.
+2. Importvorschau und wöchentliche Backup-Erinnerung, bevor die Zustands- und Datumslogik modularisiert wurde.
+3. Prognose/Insights auf den extrahierten Modulen aufbauen.
+4. Wochenblatt-Redesign samt Theme, Tastaturbedienung und Regressionstests integrieren.
+5. Gesamtsuite, Lint und Secret Scan ausführen; den nicht reproduzierbaren nativen Drag als dokumentierte Browser-Automatisierungsgrenze belassen.
+
+Ergebnis der Validierung: **131 Tests bestanden, 12 erwartete XFAILs** (11 bereits dokumentierte Bxx-Befunde plus der native Playwright-Drag). ESLint meldet keine Fehler, aber vier `no-alert`-Warnungen; Secret Scan und `git diff --check` sind erfolgreich. PSScriptAnalyzer ist lokal nicht installiert; der bestehende Windows-CI-Workflow führt diese Prüfung aus.

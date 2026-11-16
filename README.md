@@ -42,7 +42,8 @@ Wichtig: `Ctrl+C` beendet den Server, nicht den Browser-Tab. Der bereits geladen
 - **Wochen-Wetter**: woche. lernt aus deinen gemessenen Aufgaben, wie lange Dinge bei dir wirklich dauern (persönlicher Zeitfaktor je Kategorie), simuliert die offenen Aufgaben der Woche und zeigt, wie wahrscheinlich dein Plan aufgeht und welcher Tag überbucht ist. Liegengebliebenes holst du mit einem Klick auf heute; beim Planen zeigt der Aufgabendialog die realistische Dauer. Die Prognose startet nach 5 erledigten Aufgaben mit Fokus-Timer und rechnet nur lokal.
 - **Aufgaben verschieben** per Drag & Drop auf einen anderen Tag
 - **Lokal gespeichert** via `localStorage`; Export und Import als JSON über das Menü `…`
-- Tastatur: `N` neue Aufgabe, `←` / `→` Woche wechseln, `T` heute, `Esc` schließen
+- Tastatur: `N` neue Aufgabe, `←` / `→` Tag bzw. Woche wechseln, `1` / `2` / `3` Tag, Woche, Rückblick, `T` heute, `Esc` schließen
+- **Darstellung**: „Wochenblatt“-Gestaltung mit hellem Papier und dunkler „Nachtausgabe“; folgt dem System oder wird über `…` → **Darstellung** fest auf Hell oder Dunkel gestellt
 
 ### Kategorien
 

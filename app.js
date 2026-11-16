@@ -127,6 +127,10 @@ const dom = {
   forecastLeftoverText: document.getElementById("forecastLeftoverText"),
   forecastCarryBtn: document.getElementById("forecastCarryBtn"),
   estimateHint: document.getElementById("estimateHint"),
+  keyboardHints: document.getElementById("keyboardHints"),
+  weekEdition: document.getElementById("weekEdition"),
+  themeChoices: Array.from(document.querySelectorAll("[data-theme-choice]")),
+  themeColorMeta: document.querySelector('meta[name="theme-color"]'),
   focusPanel: document.getElementById("focusPanel"),
   focusDayLabel: document.getElementById("focusDayLabel"),
   focusClock: document.getElementById("focusClock"),
@@ -211,7 +215,36 @@ const ui = {
   dragOverCol: null,
   suppressClick: false,
   storageWarned: false,
+  justDoneId: null,
+  justMovedId: null,
+  overtimeNotifiedFor: null,
 };
+
+const THEME_STORAGE_KEY = "woche.theme.v1";
+const THEME_COLORS = { light: "#f3efe6", dark: "#16150f" };
+const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+function storedTheme() {
+  try {
+    const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return ["light", "dark"].includes(value) ? value : "system";
+  } catch (error) {
+    return "system";
+  }
+}
+
+function applyTheme(choice) {
+  const root = document.documentElement;
+  if (choice === "light" || choice === "dark") root.dataset.theme = choice;
+  else delete root.dataset.theme;
+  const effective = choice === "system" ? (darkScheme.matches ? "dark" : "light") : choice;
+  if (dom.themeColorMeta) dom.themeColorMeta.setAttribute("content", THEME_COLORS[effective]);
+  dom.themeChoices.forEach((button) => {
+    button.setAttribute("aria-checked", String(button.dataset.themeChoice === choice));
+  });
+}
+
+applyTheme(storedTheme());
 
 const initialParams = new URLSearchParams(window.location.search);
 const requestedView = initialParams.get("view");
@@ -408,6 +441,7 @@ function renderWeekChrome() {
   const current = isCurrentWeek();
 
   dom.kwLabel.textContent = weekNumber;
+  if (dom.weekEdition) dom.weekEdition.textContent = `Ausgabe ${weekNumber}`;
   dom.weekRange.textContent = range;
   dom.reviewKwLabel.textContent = weekNumber;
   dom.reviewWeekRange.textContent = range;
@@ -535,6 +569,7 @@ function renderDayFocus(tasks) {
   const percent = target > 0 ? (seconds / target) * 100 : 0;
 
   dom.dayFocusPanel.classList.toggle("is-running", Boolean(state.activeTimer));
+  dom.dayFocusPanel.classList.toggle("is-overtime", isActive && percent >= 100);
   dom.dayFocusClock.textContent = formatClock(seconds);
   dom.dayFocusProgressText.textContent = task ? `${Math.floor(seconds / 60)} von ${task.estimate} Min` : "0 von 0 Min";
   dom.dayFocusProgressPct.textContent = `${Math.round(percent)} %`;
@@ -731,6 +766,7 @@ function renderFocus() {
   const isRunning = Boolean(state.activeTimer);
 
   dom.focusPanel.classList.toggle("is-running", isRunning);
+  dom.focusPanel.classList.toggle("is-overtime", isRunning && rawPercent >= 100);
   dom.focusClock.textContent = formatClock(seconds);
   dom.focusProgressText.textContent = selected
     ? `${Math.floor(seconds / 60)} von ${selected.estimate} Min`
@@ -747,7 +783,7 @@ function renderFocus() {
   let toggleLabel = "Fokus starten";
   if (isRunning) toggleLabel = "Stoppen";
   else if (selected && selected.spent > 0) toggleLabel = "Weiter";
-  else if (!selected) toggleLabel = "Kein Task";
+  else if (!selected) toggleLabel = "Keine Aufgabe";
 
   dom.focusToggleLabel.textContent = toggleLabel;
   dom.focusToggle.disabled = !selected;
@@ -784,7 +820,7 @@ function taskCardMarkup(task, index) {
 
   return `
     <article
-      class="task-card ${task.done ? "is-done" : ""}"
+      class="task-card ${task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
@@ -1357,11 +1393,24 @@ function updateLiveUI() {
   const seconds = getTaskSeconds(task);
   const percent = task.estimate > 0 ? (seconds / (task.estimate * 60)) * 100 : 0;
   dom.focusPanel.classList.add("is-running");
+  syncOvertime(task, percent);
   dom.focusClock.textContent = formatClock(seconds);
   dom.focusProgressText.textContent = `${Math.floor(seconds / 60)} von ${task.estimate} Min`;
   dom.focusProgressPct.textContent = `${Math.round(percent)} %`;
   dom.focusProgressFill.style.width = `${clamp(percent, 0, 100)}%`;
   dom.focusMetric.textContent = formatDuration(weekFocusSeconds(), "short");
+
+  // The day view's focus panel and list tick as well.
+  const dayTask = dom.dayView.hidden ? null : getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  if (dayTask && dayTask.id === task.id) {
+    dom.dayFocusClock.textContent = formatClock(seconds);
+    dom.dayFocusProgressText.textContent = `${Math.floor(seconds / 60)} von ${task.estimate} Min`;
+    dom.dayFocusProgressPct.textContent = `${Math.round(percent)} %`;
+    dom.dayFocusProgressFill.style.width = `${clamp(percent, 0, 100)}%`;
+  }
+  dom.dayTaskList.querySelectorAll("[data-day-elapsed]").forEach((element) => {
+    if (element.getAttribute("data-day-elapsed") === task.id) element.textContent = formatTracked(seconds);
+  });
 
   const liveElapsed = dom.board.querySelectorAll("[data-task-elapsed]");
   liveElapsed.forEach((element) => {
@@ -1372,6 +1421,31 @@ function updateLiveUI() {
   });
 
   document.title = `${formatClock(seconds)} · ${task.title} — woche.`;
+}
+
+/** Marks both focus panels once the running task exceeds its estimate. Display only. */
+function syncOvertime(task, percent) {
+  const overtime = Boolean(task && state.activeTimer && state.activeTimer.taskId === task.id && percent >= 100);
+  dom.focusPanel.classList.toggle("is-overtime", overtime);
+  dom.dayFocusPanel.classList.toggle("is-overtime", overtime);
+  if (!task || !state.activeTimer) {
+    ui.overtimeNotifiedFor = null;
+    return;
+  }
+  // Only announce a crossing witnessed in this session, never on reload.
+  if (!overtime) {
+    ui.overtimeNotifiedFor = `below:${task.id}`;
+  } else if (ui.overtimeNotifiedFor === `below:${task.id}`) {
+    ui.overtimeNotifiedFor = task.id;
+    showToast(`Geschätzte Zeit für „${task.title}“ erreicht.`, {
+      label: "Erledigt",
+      duration: 8000,
+      action: () => {
+        const current = taskById(task.id);
+        if (current && !current.done) setTaskDone(current, true);
+      },
+    });
+  }
 }
 
 function showToast(message, options = {}) {
@@ -1396,11 +1470,16 @@ function showToast(message, options = {}) {
     dom.toast.appendChild(action);
   }
 
+  const duration = options.duration || (options.action ? 6000 : 2800);
+  dom.toast.style.setProperty("--toast-duration", `${duration}ms`);
+  // Restart the draining undo line for every new toast.
+  dom.toast.classList.remove("has-action");
+  void dom.toast.offsetWidth;
   dom.toast.classList.toggle("has-action", Boolean(options.action));
   dom.toast.classList.add("is-visible");
   toastTimer = window.setTimeout(() => {
     dom.toast.classList.remove("is-visible");
-  }, options.duration || (options.action ? 6000 : 2800));
+  }, duration);
 }
 
 function celebrateAt(event, task) {
@@ -1459,37 +1538,98 @@ function syncViewTabs() {
   });
 }
 
-function switchView(view) {
-  if (!["day", "week", "review"].includes(view)) return;
-  ui.view = view;
+const VIEW_ORDER = ["day", "week", "review"];
+const KEYBOARD_HINTS = {
+  day: [["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+  week: [["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+};
+
+/**
+ * Updates synchronously, then lets the visible view slide in from the
+ * direction of time. A plain CSS animation is used on purpose: the View
+ * Transitions API routes clicks to the root while it runs, which would
+ * swallow quick follow-up clicks.
+ */
+function withTransition(direction, update) {
+  update();
+  if (reducedMotion.matches) return;
+  const view = [dom.dayView, dom.weekView, dom.reviewView].find((element) => !element.hidden);
+  if (!view) return;
+  view.classList.remove("is-entering-next", "is-entering-prev");
+  void view.offsetWidth;
+  view.classList.add(`is-entering-${direction}`);
+  view.addEventListener("animationend", () => {
+    view.classList.remove("is-entering-next", "is-entering-prev");
+  }, { once: true });
+}
+
+function renderKeyboardHints() {
+  if (!dom.keyboardHints) return;
+  dom.keyboardHints.innerHTML = (KEYBOARD_HINTS[ui.view] || KEYBOARD_HINTS.week)
+    .map(([keys, label]) => `<span>${keys.split(" ").map((key) => `<kbd>${escapeHtml(key)}</kbd>`).join("")} ${escapeHtml(label)}</span>`)
+    .join("");
+}
+
+function applyView(view) {
   dom.dayView.hidden = view !== "day";
   dom.weekView.hidden = view !== "week";
   dom.reviewView.hidden = view !== "review";
   syncViewTabs();
+  renderKeyboardHints();
   updateDocumentTitle();
   if (view === "day") renderDayView();
   if (view === "review") renderReview();
+}
+
+function switchView(view) {
+  if (!VIEW_ORDER.includes(view) || view === ui.view) {
+    if (view === ui.view) window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+    return;
+  }
+  const direction = VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(ui.view) ? "next" : "prev";
+  ui.view = view;
+  withTransition(direction, () => applyView(view));
   if (view !== "review") {
     try { window.localStorage.setItem(VIEW_STORAGE_KEY, view); } catch (error) { /* local storage may be blocked */ }
   }
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function shiftWeek(amount) {
   ui.anchor = addDays(ui.anchor, amount * 7);
-  renderAll();
-  dom.board.scrollLeft = 0;
+  withTransition(amount > 0 ? "next" : "prev", () => {
+    renderAll();
+    dom.board.scrollLeft = 0;
+  });
 }
 
 function shiftDay(amount) {
   ui.anchor = addDays(ui.anchor, amount);
-  renderAll();
+  withTransition(amount > 0 ? "next" : "prev", renderAll);
+}
+
+/** Arrow navigation follows the current view: one day in the day view, one week elsewhere. */
+function shiftPeriod(amount) {
+  if (ui.view === "day") shiftDay(amount);
+  else shiftWeek(amount);
 }
 
 function goToToday() {
+  const before = isoDate(ui.anchor);
   ui.anchor = new Date();
-  renderAll();
-  dom.board.scrollLeft = 0;
+  const after = isoDate(ui.anchor);
+  withTransition(after >= before ? "next" : "prev", () => {
+    renderAll();
+    dom.board.scrollLeft = 0;
+  });
+}
+
+function selectDay(dayKey) {
+  if (!isISODate(dayKey)) return;
+  const before = isoDate(ui.anchor);
+  ui.anchor = parseISODate(dayKey);
+  withTransition(dayKey >= before ? "next" : "prev", renderAll);
 }
 
 /* --------------------------------------------------------------------------
@@ -1515,7 +1655,9 @@ function setTaskDone(task, done, event) {
 
   state.isDemo = false;
   saveState();
+  ui.justDoneId = done ? task.id : null;
   renderAll();
+  ui.justDoneId = null;
 
   if (done) {
     celebrateAt(event, task);
@@ -1535,7 +1677,9 @@ function moveTask(taskId, day) {
   task.day = day;
   state.isDemo = false;
   saveState();
+  ui.justMovedId = task.id;
   renderAll();
+  ui.justMovedId = null;
   showToast(`Nach ${formatDayLong(parseISODate(day))} verschoben.`);
 }
 
@@ -2186,7 +2330,54 @@ dom.board.addEventListener("click", (event) => {
   if (card) openTaskDialog(card.dataset.taskId);
 });
 
+dom.prevDay.addEventListener("click", () => shiftDay(-1));
+dom.nextDay.addEventListener("click", () => shiftDay(1));
+dom.dayLabelBtn.addEventListener("click", goToToday);
+dom.dayTodayBtn.addEventListener("click", goToToday);
+
+dom.dayStrip.addEventListener("click", (event) => {
+  const item = event.target.closest("[data-day-strip]");
+  if (item) selectDay(item.dataset.dayStrip);
+});
+
+dom.dayFocusToggle.addEventListener("click", () => {
+  if (state.activeTimer) {
+    stopTimer();
+    return;
+  }
+  const task = getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  if (task) activateFocusTask(task);
+});
+
+dom.dayFocusDone.addEventListener("click", (event) => {
+  const task = getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  if (task) setTaskDone(task, true, event);
+});
+
+dom.reviewView.addEventListener("click", (event) => {
+  const reopenButton = event.target.closest("[data-reopen-id]");
+  if (!reopenButton) return;
+  const task = taskById(reopenButton.dataset.reopenId);
+  if (task) setTaskDone(task, false);
+});
+
+dom.dayView.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.target.closest("button")) return;
+  const card = event.target.closest("[data-day-task-id]");
+  if (!card) return;
+  event.preventDefault();
+  openTaskDialog(card.dataset.dayTaskId);
+});
+
 dom.dayView.addEventListener("click", (event) => {
+  const focusButton = event.target.closest("[data-day-focus-id]");
+  if (focusButton) {
+    const task = taskById(focusButton.dataset.dayFocusId);
+    if (task) activateFocusTask(task);
+    return;
+  }
+
   const checkButton = event.target.closest("[data-day-check-id]");
   if (checkButton) {
     const task = taskById(checkButton.dataset.dayCheckId);
@@ -2215,7 +2406,11 @@ dom.dayView.addEventListener("click", (event) => {
 
   if (event.target.closest("#dayAddBtn, [data-day-empty-add]")) {
     openTaskDialog(null, isoDate(ui.anchor));
+    return;
   }
+
+  const card = event.target.closest("[data-day-task-id]");
+  if (card && !event.target.closest("button")) openTaskDialog(card.dataset.dayTaskId);
 });
 
 dom.board.addEventListener("keydown", (event) => {
@@ -2352,6 +2547,17 @@ dom.menuBtn.addEventListener("click", () => {
 });
 
 dom.dataMenu.addEventListener("click", (event) => {
+  const themeButton = event.target.closest("[data-theme-choice]");
+  if (themeButton) {
+    const choice = themeButton.dataset.themeChoice;
+    try {
+      if (choice === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
+      else window.localStorage.setItem(THEME_STORAGE_KEY, choice);
+    } catch (error) { /* local storage may be blocked */ }
+    applyTheme(choice);
+    return;
+  }
+
   const item = event.target.closest("[data-action]");
   if (!item) return;
   const action = item.dataset.action;
@@ -2413,13 +2619,16 @@ document.addEventListener("keydown", (event) => {
     openTaskDialog();
   } else if (event.key === "ArrowLeft") {
     event.preventDefault();
-    shiftWeek(-1);
+    shiftPeriod(-1);
   } else if (event.key === "ArrowRight") {
     event.preventDefault();
-    shiftWeek(1);
+    shiftPeriod(1);
   } else if (event.key.toLowerCase() === "t") {
     event.preventDefault();
     goToToday();
+  } else if (["1", "2", "3"].includes(event.key)) {
+    event.preventDefault();
+    switchView(VIEW_ORDER[Number(event.key) - 1]);
   }
 });
 
@@ -2460,9 +2669,8 @@ window.setInterval(() => {
    -------------------------------------------------------------------------- */
 
 populateCategorySelect();
-dom.weekView.hidden = ui.view !== "week";
-dom.reviewView.hidden = ui.view !== "review";
-syncViewTabs();
+applyView(ui.view);
+darkScheme.addEventListener("change", () => applyTheme(storedTheme()));
 
 const isLocalServer = window.location.protocol === "http:"
   && (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost");
@@ -2473,6 +2681,8 @@ if (!isLocalServer && dom.quitAppMenuItem) {
 renderAll();
 if (state.activeTimer) updateLiveUI();
 maybeShowBackupReminder();
+// After the first paint the entrance stagger is done; re-renders stay still.
+window.setTimeout(() => document.body.classList.add("is-booted"), 900);
 
 Object.defineProperties(window, {
   state: { configurable: true, get: () => state, set: (value) => { state = value; } },
