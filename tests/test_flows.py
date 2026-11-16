@@ -44,7 +44,6 @@ def test_first_start_all_views_hidden(page):
     assert page.evaluate("['dayView','weekView','reviewView'].every(id => document.getElementById(id).hidden)")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: 'Aufgabe hinzufügen' in der Tagesansicht hat keinen Handler")
 def test_day_add_button_opens_dialog(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "day")
@@ -69,7 +68,6 @@ def test_day_strip_selects_day(page):
     assert page.evaluate("isoDate(ui.anchor)") == TUE
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Abhaken in der Tagesansicht hat keinen Handler")
 def test_day_check_marks_done(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "day")
@@ -77,7 +75,73 @@ def test_day_check_marks_done(page):
     assert page.evaluate("taskById('a').done")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: 'Wieder öffnen' in der Tagesansicht hat keinen Handler")
+def test_task_card_dialog_can_mark_task_done(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#board [data-task-id='a']")
+    page.click("#completeTaskBtn")
+    assert page.evaluate("taskById('a').done")
+
+
+def test_task_duration_presets_and_custom_minutes(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "week")
+    page.click("#newTaskBtn")
+    assert page.locator("#taskEstimate option[value='5']").count() == 1
+    assert page.locator("#taskEstimate option[value='10']").count() == 1
+    page.fill("#taskTitle", "Kurzer Anruf")
+    page.select_option("#taskEstimate", "custom")
+    page.fill("#taskEstimateCustom", "7")
+    page.click("#saveTaskBtn")
+    assert page.evaluate("state.tasks.find(task => task.title === 'Kurzer Anruf').estimate") == 7
+
+
+def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayAddBtn")
+    page.fill("#taskTitle", "Mutter anrufen")
+    page.select_option("#taskEstimate", "10")
+    page.check("#taskRepeatDaily")
+    assert page.input_value("#repeatWindowStart") == "06:00"
+    assert page.input_value("#repeatWindowEnd") == "12:00"
+    page.click("#saveTaskBtn")
+
+    series = page.evaluate("state.tasks.find(task => task.title === 'Mutter anrufen')")
+    assert series["repeat"]["frequency"] == "daily"
+    assert series["repeat"]["windowStart"] == "06:00"
+    assert series["repeat"]["windowEnd"] == "12:00"
+    assert page.locator(f"#board [data-task-id^='{series['id']}~']").count() == 7
+    assert page.evaluate("state.tasks.filter(task => task.title === 'Mutter anrufen').length") == 1
+
+    show_view(page, "week")
+    monday_instance = f"{series['id']}~{MON}"
+    page.click(f"#board [data-check-id='{monday_instance}']")
+    assert page.evaluate(
+        "id => state.tasks.find(task => task.id === id).repeat.occurrences['2026-11-09'].done",
+        series["id"],
+    )
+    assert page.evaluate("id => taskById(id).done", f"{series['id']}~{TUE}") is False
+
+    page.evaluate("""id => {
+        state.focusTaskId = `${id}~2026-11-10`;
+        state.activeTimer = { taskId: `${id}~2026-11-10`, startedAt: Date.now() - 65000 };
+        saveState();
+    }""", series["id"])
+    page.reload()
+    page.click("#focusToggle")
+    saved = stored(page)
+    instance_id = f"{series['id']}~{TUE}"
+    saved_series = next(task for task in saved["tasks"] if task["id"] == series["id"])
+    assert saved_series["repeat"]["occurrences"][TUE]["spent"] >= 60
+    assert saved["sessions"][-1]["taskId"] == instance_id
+    assert saved["sessions"][-1]["date"] == TUE
+    roundtrip = page.evaluate("data => normalizeState(data)", saved)
+    roundtrip_series = next(task for task in roundtrip["tasks"] if task["id"] == series["id"])
+    assert roundtrip["sessions"][-1]["taskId"] == instance_id
+    assert roundtrip_series["repeat"]["occurrences"][TUE]["spent"] >= 60
+
+
 @pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
 def test_day_reopen(page, size):
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -87,7 +151,6 @@ def test_day_reopen(page, size):
     assert page.evaluate("taskById('b').done") is False
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02/B04: Duplizieren in der Tagesansicht hat keinen Handler")
 @pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
 def test_day_clone(page, size):
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -95,6 +158,15 @@ def test_day_clone(page, size):
     show_view(page, "day")
     page.click("#dayView [data-clone-id='a']")
     assert page.evaluate("ui.cloneMode && dom.taskDialog.open")
+
+
+def test_day_tasks_are_grouped_by_status(page):
+    open_app(page, week_state(), query=f"?week={MON}")
+    show_view(page, "day")
+    assert page.locator("#dayTaskList [data-day-task-id='a']").count() == 1
+    assert page.locator("#dayTaskDone [data-reopen-id='b']").count() == 1
+    assert page.locator("#dayOpenCount").inner_text() == "1"
+    assert page.locator("#dayDoneCount").inner_text() == "1"
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02: Fokus starten in der Tagesansicht hat keinen Handler")
@@ -117,7 +189,6 @@ def test_review_reopen(page, size):
     assert page.evaluate("taskById('b').done") is False
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: Duplizieren-Knopf auf der Karte öffnet 'Bearbeiten'")
 @pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
 def test_board_clone_button_opens_copy_dialog(page, size):
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -127,7 +198,6 @@ def test_board_clone_button_opens_copy_dialog(page, size):
     assert page.evaluate("ui.cloneMode")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: 'Duplizieren' im Dialog hat keinen Handler")
 def test_dialog_duplicate_button(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
@@ -137,13 +207,21 @@ def test_dialog_duplicate_button(page):
 
 
 def test_clone_function_itself_works(page):
-    """Die Logik ist da, nur nicht verdrahtet: direkter Aufruf erzeugt eine Kopie."""
-    open_app(page, week_state(), query=f"?week={MON}")
-    show_view(page, "week")
-    page.evaluate("openTaskDialog('a', null, { clone: true })")
+    """Beim Kopieren bleiben erfasste Zeit und Sessions ausschließlich am Original."""
+    state = make_state(
+        [task("a", MON, title="Zeitbehaftete Aufgabe", spent=900)],
+        sessions=[{"id": "session-a", "taskId": "a", "date": MON, "seconds": 900,
+                   "endedAt": "2026-11-09T09:00:00Z"}],
+    )
+    open_app(page, state, query=f"?week={MON}")
+    show_view(page, "day")
+    page.click("#dayView [data-clone-id='a']")
     page.click("#saveTaskBtn")
-    titles = [t["title"] for t in stored(page)["tasks"]]
-    assert titles.count("Offen Montag") == 2
+    saved = stored(page)
+    copy = next(t for t in saved["tasks"] if t["id"] != "a")
+    assert copy["spent"] == 0
+    assert copy["done"] is False
+    assert [s["taskId"] for s in saved["sessions"]] == ["a"]
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B14: Kopie kann nur in die angezeigte Woche gelegt werden")
@@ -193,7 +271,6 @@ def test_board_check_on_done_card_reopens(page):
     assert page.evaluate("taskById('b').done") is False
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B04: Karten-Duplizieren ist auch per Tastatur nicht verdrahtet")
 @pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
 def test_board_clone_button_keyboard(size, page):
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -207,10 +284,13 @@ def test_board_clone_button_keyboard(size, page):
     assert page.evaluate("ui.cloneMode")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B02/B03: Wieder-öffnen-Buttons in Tag und Rückblick haben keinen Handler")
 @pytest.mark.parametrize("view, selector", [
     ("day", "#dayView [data-reopen-id='b']"),
-    ("review", "#completedList [data-reopen-id='b']"),
+    pytest.param(
+        "review",
+        "#completedList [data-reopen-id='b']",
+        marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason="B03: 'Wieder öffnen' im Rückblick hat keinen Handler"),
+    ),
 ])
 @pytest.mark.parametrize("size", [(1440, 1000), (390, 844)])
 def test_reopen_button_keyboard(view, selector, page, size):

@@ -34,6 +34,9 @@
     <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.6 6.4a8 8 0 1 0 10.8 0"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.1 4.5 4.5 0 0 0 7 15Z"/><path d="m12 15-2 4h3l-2 4"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.4 2.6 6.5 7 6.5Z"/><path d="M12 14c0-3.4 2.3-5.5 7-5.5 0 3.6-2.6 5.5-7 5.5Z"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
   </svg>
 
@@ -205,17 +208,25 @@
               Aufgabe
             </button>
           </div>
-          <div class="day-task-list" id="dayTaskList"></div>
-
-          <div class="day-completed-block">
-            <div class="day-completed-head">
-              <div>
-                <p class="section-kicker">Abgehakt</p>
-                <h3>Erledigt</h3>
+          <div class="day-kanban" aria-label="Aufgaben nach Status">
+            <section class="day-kanban-column" aria-labelledby="dayOpenTitle">
+              <div class="day-kanban-head">
+                <h3 id="dayOpenTitle">Offen</h3>
+                <span class="panel-count" id="dayOpenCount">0</span>
               </div>
-              <span class="panel-count" id="dayDoneCount">0</span>
-            </div>
-            <div class="day-done-list" id="dayTaskDone"></div>
+              <div class="day-task-list" id="dayTaskList"></div>
+            </section>
+
+            <section class="day-kanban-column is-completed" aria-labelledby="dayDoneTitle">
+              <div class="day-kanban-head">
+                <div>
+                  <p class="section-kicker">Abgehakt</p>
+                  <h3 id="dayDoneTitle">Erledigt</h3>
+                </div>
+                <span class="panel-count" id="dayDoneCount">0</span>
+              </div>
+              <div class="day-done-list" id="dayTaskDone"></div>
+            </section>
           </div>
         </section>
 
@@ -345,6 +356,25 @@
             <p class="focus-hint" id="focusHint">Der Timer läuft auch beim Neuladen weiter.</p>
           </div>
         </aside>
+      </section>
+
+      <section class="forecast" id="forecastPanel" data-weather="none" aria-labelledby="forecastTitle">
+        <div class="forecast-main">
+          <span class="forecast-glyph" aria-hidden="true"><svg class="icon"><use id="forecastGlyphUse" href="#i-sprout"/></svg></span>
+          <div class="forecast-copy">
+            <p class="section-kicker">Wochen-Wetter</p>
+            <h2 id="forecastTitle">Prognose lernt noch.</h2>
+            <p class="forecast-text" id="forecastText"></p>
+          </div>
+        </div>
+        <ol class="forecast-days" id="forecastDays" aria-label="Prognose pro Tag"></ol>
+        <div class="forecast-side">
+          <div class="forecast-factors" id="forecastFactors"></div>
+          <div class="forecast-leftover" id="forecastLeftover" hidden>
+            <span id="forecastLeftoverText"></span>
+            <button type="button" class="btn btn-secondary" id="forecastCarryBtn">Auf heute holen</button>
+          </div>
+        </div>
       </section>
 
       <section class="week-section" aria-labelledby="boardTitle">
@@ -516,6 +546,8 @@
           <span>Dauer</span>
           <span class="select-wrap">
             <select id="taskEstimate" name="estimate">
+              <option value="5">5 Min</option>
+              <option value="10">10 Min</option>
               <option value="15">15 Min</option>
               <option value="25">25 Min</option>
               <option value="30">30 Min</option>
@@ -526,9 +558,11 @@
               <option value="120">2 Std</option>
               <option value="180">3 Std</option>
               <option value="240">4 Std</option>
+              <option value="custom">Andere Dauer</option>
             </select>
             <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
           </span>
+          <input type="number" id="taskEstimateCustom" name="estimateCustom" min="1" max="600" step="1" placeholder="Minuten" aria-label="Dauer in Minuten" hidden>
         </label>
         <label class="field">
           <span>Priorität</span>
@@ -543,6 +577,23 @@
         </label>
       </div>
 
+      <p class="estimate-hint" id="estimateHint" aria-live="polite" hidden></p>
+
+      <fieldset class="field repeat-field">
+        <legend>Wiederholung</legend>
+        <label class="repeat-toggle" for="taskRepeatDaily">
+          <input type="checkbox" id="taskRepeatDaily" name="repeatDaily">
+          <span>Jeden Tag wiederholen</span>
+        </label>
+        <div class="repeat-window" id="repeatWindow" hidden>
+          <span class="repeat-window-label">Erledigen zwischen</span>
+          <input type="time" id="repeatWindowStart" name="repeatWindowStart" value="06:00" aria-label="Früheste Uhrzeit">
+          <span>und</span>
+          <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" value="12:00" aria-label="Späteste Uhrzeit">
+        </div>
+        <p class="repeat-note" id="repeatNote" hidden>Jeder Tag wird separat abgehakt und zeitlich erfasst.</p>
+      </fieldset>
+
       <label class="field">
         <span>Notiz <em>optional</em></span>
         <textarea id="taskNotes" name="notes" rows="3" maxlength="500" placeholder="Ein Gedanke, ein Link, ein Detail …"></textarea>
@@ -551,12 +602,13 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost-danger" id="deleteTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
-          Löschen
+          <span id="deleteTaskLabel">Löschen</span>
         </button>
         <button type="button" class="btn btn-secondary" id="duplicateTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
           Duplizieren
         </button>
+        <button type="button" class="btn btn-secondary" id="completeTaskBtn" hidden></button>
         <span class="modal-spacer"></span>
         <button type="button" class="btn btn-secondary" data-close-dialog>Abbrechen</button>
         <button type="submit" class="btn btn-primary" id="saveTaskBtn">Aufgabe speichern</button>

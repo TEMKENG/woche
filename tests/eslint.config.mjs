@@ -6,7 +6,7 @@ import globals from "globals";
 export default [
   js.configs.recommended,
   {
-    files: ["app.js", "date-utils.js", "state-model.js", "utils.js"],
+    files: ["app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",

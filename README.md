@@ -39,6 +39,7 @@ Wichtig: `Ctrl+C` beendet den Server, nicht den Browser-Tab. Der bereits geladen
 - **Wochenboard** von Montag bis Sonntag mit Aufgaben, Kategorien, Dauer und Priorität
 - **Fokus-Timer**, der auch nach einem Neuladen weiterläuft – inklusive Zeitprotokoll
 - **Wochenrückblick** mit Erledigungsquote, Fokuszeit pro Tag, Kategorien und allen Sessions
+- **Wochen-Wetter**: woche. lernt aus deinen gemessenen Aufgaben, wie lange Dinge bei dir wirklich dauern (persönlicher Zeitfaktor je Kategorie), simuliert die offenen Aufgaben der Woche und zeigt, wie wahrscheinlich dein Plan aufgeht und welcher Tag überbucht ist. Liegengebliebenes holst du mit einem Klick auf heute; beim Planen zeigt der Aufgabendialog die realistische Dauer. Die Prognose startet nach 5 erledigten Aufgaben mit Fokus-Timer und rechnet nur lokal.
 - **Aufgaben verschieben** per Drag & Drop auf einen anderen Tag
 - **Lokal gespeichert** via `localStorage`; Export und Import als JSON über das Menü `…`
 - Tastatur: `N` neue Aufgabe, `←` / `→` Woche wechseln, `T` heute, `Esc` schließen
@@ -67,6 +68,7 @@ Der Kern sind drei Dateien – ohne Build-Schritte und ohne Framework:
 index.html              Oberfläche & SVG-Icons
 styles.css              Layout, Typografie, responsive Ansichten
 app.js                  Datenmodell, Rendering, Timer, Persistenz
+insights.js             Zeitfaktor, Tageskapazität, Wochenprognose (reine Funktionen)
 serve.ps1               lokaler Static-Server, Shutdown- und Health-Endpunkt
 start.bat               sichtbarer Starter
 start-hidden.vbs        unsichtbarer Starter für den Autostart

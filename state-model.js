@@ -18,6 +18,53 @@ export const CATEGORIES = {
 
 export const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
 
+function validClockTime(value) {
+  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function normalizeRepeat(rawRepeat, day) {
+  if (!rawRepeat || rawRepeat.frequency !== "daily"
+    || !validClockTime(rawRepeat.windowStart)
+    || !validClockTime(rawRepeat.windowEnd)
+    || rawRepeat.windowStart >= rawRepeat.windowEnd) {
+    return null;
+  }
+
+  const occurrences = {};
+  if (rawRepeat.occurrences && typeof rawRepeat.occurrences === "object" && !Array.isArray(rawRepeat.occurrences)) {
+    Object.entries(rawRepeat.occurrences).forEach(([date, rawOccurrence]) => {
+      if (!isISODate(date) || date < day || !rawOccurrence || typeof rawOccurrence !== "object") return;
+      const done = Boolean(rawOccurrence.done);
+      const spent = clamp(Math.round(Number(rawOccurrence.spent) || 0), 0, 31622400);
+      if (!done && spent === 0) return;
+      const completedAt = Number(rawOccurrence.completedAt);
+      occurrences[date] = {
+        done,
+        completedAt: Number.isFinite(completedAt) ? completedAt : (done ? Date.now() : null),
+        spent,
+      };
+    });
+  }
+
+  return {
+    frequency: "daily",
+    windowStart: rawRepeat.windowStart,
+    windowEnd: rawRepeat.windowEnd,
+    occurrences,
+  };
+}
+
+function occurrenceReference(taskId, taskMap) {
+  if (typeof taskId !== "string") return null;
+  const separator = taskId.lastIndexOf("~");
+  if (separator <= 0) return null;
+  const seriesId = taskId.slice(0, separator);
+  const day = taskId.slice(separator + 1);
+  const series = taskMap.get(seriesId);
+  if (!series || !series.repeat || !isISODate(day) || day < series.day) return null;
+  return { task: series, day };
+}
+
 export function createSeedState() {
   const monday = startOfWeek(new Date());
   const now = Date.now();
@@ -53,6 +100,7 @@ export function createSeedState() {
     done: Boolean(seed.done),
     completedAt: seed.done ? now - ((seeds.length - index) * 12 * 60 * 1000) : null,
     createdAt: now - ((seeds.length - index) * 60000),
+    repeat: null,
   }));
 
   const sessions = tasks
@@ -104,7 +152,7 @@ export function normalizeState(raw) {
     while (usedIds.has(id)) id = uid("task");
     usedIds.add(id);
 
-    const estimate = clamp(Math.round(Number(task.estimate) || 30), 5, 600);
+    const estimate = clamp(Math.round(Number(task.estimate) || 30), 1, 600);
     const spent = clamp(Math.round(Number(task.spent) || 0), 0, 31622400);
     const createdAt = Number(task.createdAt);
     const completedAt = Number(task.completedAt);
@@ -123,38 +171,58 @@ export function normalizeState(raw) {
       done: Boolean(task.done),
       completedAt: Number.isFinite(completedAt) ? completedAt : (task.done ? Date.now() : null),
       createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
+      repeat: normalizeRepeat(task.repeat, task.day),
     };
   }).filter(Boolean);
 
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
   const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
-    .filter((session) => session && taskMap.has(session.taskId) && Number(session.seconds) > 0)
+    .filter((session) => session && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap))
+      && Number(session.seconds) > 0)
     .map((session) => {
-      const task = taskMap.get(session.taskId);
+      const reference = occurrenceReference(session.taskId, taskMap);
+      const task = taskMap.get(session.taskId) || reference.task;
       const endedAt = Date.parse(session.endedAt);
       return {
         id: typeof session.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(session.id) ? session.id : uid("session"),
         taskId: session.taskId,
-        date: isISODate(session.date) ? session.date : task.day,
+        date: isISODate(session.date) ? session.date : (reference ? reference.day : task.day),
         seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
         endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
       };
     });
 
   let activeTimer = null;
-  if (source.activeTimer && taskMap.has(source.activeTimer.taskId)) {
-    const activeTask = taskMap.get(source.activeTimer.taskId);
+  if (source.activeTimer && (taskMap.has(source.activeTimer.taskId) || occurrenceReference(source.activeTimer.taskId, taskMap))) {
+    const directTask = taskMap.get(source.activeTimer.taskId);
+    const reference = occurrenceReference(source.activeTimer.taskId, taskMap)
+      || (directTask && directTask.repeat ? { task: directTask, day: directTask.day } : null);
+    const activeTask = directTask || reference.task;
+    const activeDone = reference
+      ? Boolean(activeTask.repeat.occurrences[reference.day] && activeTask.repeat.occurrences[reference.day].done)
+      : activeTask.done;
     const startedAt = Number(source.activeTimer.startedAt);
     const now = Date.now();
-    if (!activeTask.done && Number.isFinite(startedAt) && startedAt <= now + 60000 && startedAt >= now - 7 * 86400000) {
-      activeTimer = { taskId: source.activeTimer.taskId, startedAt };
+    if (!activeDone && Number.isFinite(startedAt) && startedAt <= now + 60000 && startedAt >= now - 7 * 86400000) {
+      activeTimer = {
+        taskId: reference && directTask ? `${activeTask.id}~${reference.day}` : source.activeTimer.taskId,
+        startedAt,
+      };
     }
   }
 
   let focusTaskId = null;
   if (typeof source.focusTaskId === "string") {
-    const focusTask = taskMap.get(source.focusTaskId);
-    if (focusTask && !focusTask.done) focusTaskId = focusTask.id;
+    const directTask = taskMap.get(source.focusTaskId);
+    const reference = occurrenceReference(source.focusTaskId, taskMap)
+      || (directTask && directTask.repeat ? { task: directTask, day: directTask.day } : null);
+    const focusTask = directTask || (reference && reference.task);
+    const focusDone = reference
+      ? Boolean(focusTask.repeat.occurrences[reference.day] && focusTask.repeat.occurrences[reference.day].done)
+      : (focusTask && focusTask.done);
+    if (focusTask && !focusDone) {
+      focusTaskId = reference && directTask ? `${focusTask.id}~${reference.day}` : source.focusTaskId;
+    }
   }
 
   return {

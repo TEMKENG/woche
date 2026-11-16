@@ -30,6 +30,12 @@ import {
   normalizeState,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
+import {
+  buildCalibration,
+  dailyCapacity,
+  factorFor,
+  forecastWeek,
+} from "./insights.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -85,6 +91,7 @@ const dom = {
   dayStrip: document.getElementById("dayStrip"),
   dayAddBtn: document.getElementById("dayAddBtn"),
   dayTaskList: document.getElementById("dayTaskList"),
+  dayOpenCount: document.getElementById("dayOpenCount"),
   dayDoneCount: document.getElementById("dayDoneCount"),
   dayTaskDone: document.getElementById("dayTaskDone"),
   dayBalanceRing: document.getElementById("dayBalanceRing"),
@@ -110,6 +117,16 @@ const dom = {
   addTodayBtn: document.getElementById("addTodayBtn"),
   addTodayLabel: document.getElementById("addTodayLabel"),
   board: document.getElementById("board"),
+  forecastPanel: document.getElementById("forecastPanel"),
+  forecastGlyphUse: document.getElementById("forecastGlyphUse"),
+  forecastTitle: document.getElementById("forecastTitle"),
+  forecastText: document.getElementById("forecastText"),
+  forecastDays: document.getElementById("forecastDays"),
+  forecastFactors: document.getElementById("forecastFactors"),
+  forecastLeftover: document.getElementById("forecastLeftover"),
+  forecastLeftoverText: document.getElementById("forecastLeftoverText"),
+  forecastCarryBtn: document.getElementById("forecastCarryBtn"),
+  estimateHint: document.getElementById("estimateHint"),
   focusPanel: document.getElementById("focusPanel"),
   focusDayLabel: document.getElementById("focusDayLabel"),
   focusClock: document.getElementById("focusClock"),
@@ -150,11 +167,19 @@ const dom = {
   taskTitle: document.getElementById("taskTitle"),
   taskCategory: document.getElementById("taskCategory"),
   taskEstimate: document.getElementById("taskEstimate"),
+  taskEstimateCustom: document.getElementById("taskEstimateCustom"),
   taskPriority: document.getElementById("taskPriority"),
   taskNotes: document.getElementById("taskNotes"),
+  taskRepeatDaily: document.getElementById("taskRepeatDaily"),
+  repeatWindow: document.getElementById("repeatWindow"),
+  repeatWindowStart: document.getElementById("repeatWindowStart"),
+  repeatWindowEnd: document.getElementById("repeatWindowEnd"),
+  repeatNote: document.getElementById("repeatNote"),
   dayPicker: document.getElementById("dayPicker"),
   deleteTaskBtn: document.getElementById("deleteTaskBtn"),
+  deleteTaskLabel: document.getElementById("deleteTaskLabel"),
   duplicateTaskBtn: document.getElementById("duplicateTaskBtn"),
+  completeTaskBtn: document.getElementById("completeTaskBtn"),
   saveTaskBtn: document.getElementById("saveTaskBtn"),
   closeDialogButtons: Array.from(document.querySelectorAll("[data-close-dialog]")),
   importInput: document.getElementById("importInput"),
@@ -201,6 +226,10 @@ let freshlySeeded = false;
 let lastKnownDay = isoDate(new Date());
 let pendingImport = null;
 let state = loadState();
+let tasksByDate = new Map();
+let tasksByWeek = [];
+
+const TASK_PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
 
 function weekDays(anchor = ui.anchor) {
   return getWeekDays(anchor);
@@ -254,26 +283,88 @@ function saveState() {
    -------------------------------------------------------------------------- */
 
 function weekTasks() {
-  const days = weekDays();
-  const start = isoDate(days[0]);
-  const end = isoDate(days[6]);
-  return state.tasks.filter((task) => task.day >= start && task.day <= end);
+  return tasksByWeek;
 }
 
-function tasksForDay(day) {
-  const rank = { high: 0, normal: 1, low: 2 };
-  return state.tasks
-    .filter((task) => task.day === day)
-    .sort((a, b) => {
+function prepareTaskIndex() {
+  const days = weekDays().map(isoDate);
+  tasksByDate = new Map(days.map((day) => [day, []]));
+
+  state.tasks.forEach((task) => {
+    if (task.repeat) {
+      days.forEach((day) => {
+        if (day >= task.day) tasksByDate.get(day).push(createTaskOccurrence(task, day));
+      });
+    } else if (tasksByDate.has(task.day)) {
+      tasksByDate.get(task.day).push(task);
+    }
+  });
+
+  tasksByDate.forEach((tasks) => {
+    tasks.sort((a, b) => {
       if (a.done !== b.done) return Number(a.done) - Number(b.done);
-      const priorityDiff = (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1);
+      const priorityDiff = (TASK_PRIORITY_RANK[a.priority] ?? 1) - (TASK_PRIORITY_RANK[b.priority] ?? 1);
       if (priorityDiff !== 0) return priorityDiff;
       return (a.createdAt || 0) - (b.createdAt || 0);
     });
+  });
+  tasksByWeek = Array.from(tasksByDate.values()).flat();
+}
+
+function tasksForDay(day) {
+  return tasksByDate.get(day) || [];
+}
+
+function createTaskOccurrence(series, day) {
+  const id = `${series.id}~${day}`;
+  const getOccurrence = () => series.repeat.occurrences[day];
+  const setOccurrenceValue = (key, value) => {
+    let occurrence = getOccurrence();
+    if (!occurrence) {
+      if ((key === "done" && !value) || (key === "spent" && !value) || (key === "completedAt" && value === null)) return;
+      occurrence = { done: false, completedAt: null, spent: 0 };
+      series.repeat.occurrences[day] = occurrence;
+    }
+    occurrence[key] = value;
+    if (!occurrence.done && occurrence.spent === 0) delete series.repeat.occurrences[day];
+  };
+  return {
+    id,
+    seriesId: series.id,
+    title: series.title,
+    notes: series.notes,
+    day,
+    category: series.category,
+    priority: series.priority,
+    estimate: series.estimate,
+    createdAt: series.createdAt,
+    repeat: series.repeat,
+    get done() { return Boolean(getOccurrence() && getOccurrence().done); },
+    set done(value) { setOccurrenceValue("done", Boolean(value)); },
+    get completedAt() { return (getOccurrence() && getOccurrence().completedAt) || null; },
+    set completedAt(value) { setOccurrenceValue("completedAt", value); },
+    get spent() { return (getOccurrence() && getOccurrence().spent) || 0; },
+    set spent(value) { setOccurrenceValue("spent", Number(value) || 0); },
+  };
 }
 
 function taskById(id) {
-  return state.tasks.find((task) => task.id === id) || null;
+  const task = state.tasks.find((item) => item.id === id);
+  if (task) return task;
+
+  if (typeof id !== "string") return null;
+  const separator = id.lastIndexOf("~");
+  if (separator <= 0) return null;
+  const series = state.tasks.find((item) => item.id === id.slice(0, separator) && item.repeat);
+  const day = id.slice(separator + 1);
+  if (!series || !isISODate(day) || day < series.day) return null;
+  return createTaskOccurrence(series, day);
+}
+
+function taskSeries(task) {
+  return task && task.seriesId
+    ? state.tasks.find((item) => item.id === task.seriesId) || null
+    : task;
 }
 
 function getTaskSeconds(task) {
@@ -299,11 +390,13 @@ function getFocusTask() {
    -------------------------------------------------------------------------- */
 
 function renderAll() {
+  prepareTaskIndex();
   renderWeekChrome();
   renderDayView();
   renderHero();
   renderFocus();
   renderBoard();
+  renderForecast();
   renderReview();
   updateDocumentTitle();
 }
@@ -390,7 +483,7 @@ function renderDayView() {
 
   renderDayStrip(day);
   renderDayFocus(tasks);
-  renderDayTasks(openTasks, doneTasks, dayKey);
+  renderDayTasks(openTasks, doneTasks);
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
 }
 
@@ -485,6 +578,7 @@ function dayTaskMarkup(task) {
         <div class="day-task-kicker">
           <span class="task-cat" style="--cat:${category.color}"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
+          ${task.seriesId ? `<span class="repeat-badge">Täglich ${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
         </div>
         <h3>${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
@@ -508,7 +602,8 @@ function dayTaskMarkup(task) {
   `;
 }
 
-function renderDayTasks(openTasks, doneTasks, dayKey) {
+function renderDayTasks(openTasks, doneTasks) {
+  dom.dayOpenCount.textContent = String(openTasks.length);
   if (openTasks.length) {
     dom.dayTaskList.innerHTML = openTasks.map(dayTaskMarkup).join("");
   } else {
@@ -693,7 +788,7 @@ function taskCardMarkup(task, index) {
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
-      draggable="true"
+      draggable="${!task.seriesId}"
       aria-label="${escapeHtml(task.title)} – ${task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
     >
       <div class="task-top">
@@ -708,6 +803,7 @@ function taskCardMarkup(task, index) {
           <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
         </button>
         <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
+        ${task.seriesId ? `<span class="repeat-badge" title="Täglich wiederholen" aria-label="Täglich wiederholen zwischen ${escapeHtml(task.repeat.windowStart)} und ${escapeHtml(task.repeat.windowEnd)}">${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
@@ -769,6 +865,241 @@ function renderBoard() {
   }).join("");
 
   dom.board.scrollLeft = previousScroll;
+}
+
+/* --------------------------------------------------------------------------
+   Render: Wochen-Wetter (forecast from the personal estimation factor)
+   -------------------------------------------------------------------------- */
+
+const FORECAST_GLYPHS = {
+  clear: "#i-sun",
+  mixed: "#i-cloud",
+  storm: "#i-storm",
+  learning: "#i-sprout",
+  plain: "#i-cloud",
+  free: "#i-sun",
+  past: "#i-chart",
+};
+
+const FORECAST_WEATHER_LABELS = { clear: "Heiter", mixed: "Wechselhaft", storm: "Stürmisch" };
+const FORECAST_DAY_LABELS = { past: "—", free: "frei", ok: "passt", tight: "knapp", over: "voll" };
+const FORECAST_DAY_DESCRIPTIONS = {
+  past: "vorbei",
+  free: "nichts offen",
+  ok: "passt in einen guten Tag",
+  tight: "wird knapp",
+  over: "überbucht",
+  unknown: "noch keine Kapazität bekannt",
+};
+const LEFTOVER_LOOKBACK_DAYS = 13;
+
+function formatFactor(factor) {
+  return `×${factor.toFixed(1).replace(".", ",")}`;
+}
+
+function formatRange(low, high) {
+  const lowText = formatDuration(low, "long");
+  const highText = formatDuration(high, "long");
+  return lowText === highText ? lowText : `${lowText} bis ${highText}`;
+}
+
+function leftoverTasks() {
+  if (!isCurrentWeek()) return [];
+  const today = isoDate(new Date());
+  const earliest = isoDate(addDays(new Date(), -LEFTOVER_LOOKBACK_DAYS));
+  return state.tasks
+    .filter((task) => !task.repeat && !task.done && task.day < today && task.day >= earliest)
+    .sort((a, b) => a.day.localeCompare(b.day) || (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+function currentForecast() {
+  const days = weekDays().map(isoDate);
+  const todayKey = isoDate(new Date());
+  const calibration = buildCalibration(state.tasks);
+  const capacity = dailyCapacity(state.tasks, todayKey);
+  const openByDay = {};
+  days.forEach((day) => {
+    openByDay[day] = tasksForDay(day)
+      .filter((task) => !task.done)
+      .map((task) => ({ id: task.id, category: task.category, estimate: task.estimate, spent: Number(task.spent) || 0 }));
+  });
+  return { calibration, capacity, forecast: forecastWeek({ days, openByDay, todayKey, calibration, capacity }) };
+}
+
+function forecastHeadline(forecast, calibration, capacity) {
+  const planned = formatDuration(forecast.plannedSeconds, "long");
+  if (forecast.status === "past") {
+    return {
+      glyph: "past",
+      title: "Woche vorbei.",
+      text: calibration.ready
+        ? `Im Schnitt brauchst du ${formatFactor(calibration.globalFactor)} deiner Schätzung – gelernt aus ${calibration.sampleCount} erledigten Aufgaben mit Fokuszeit.`
+        : "Für eine Prognose sammelt woche. noch erfasste Fokuszeiten.",
+    };
+  }
+  if (forecast.status === "empty") {
+    return { glyph: "free", title: "Freie Bahn.", text: "Für den Rest dieser Woche ist nichts mehr offen." };
+  }
+  if (forecast.status === "learning") {
+    const missing = Math.max(1, forecast.minSamples - forecast.sampleCount);
+    return {
+      glyph: "learning",
+      title: "Prognose lernt noch.",
+      text: `Offen sind ${planned} geplant. Noch ${missing} ${plural(missing, "erledigte Aufgabe", "erledigte Aufgaben")} mit Fokus-Timer, dann kennt woche. dein Zeitgefühl.`,
+    };
+  }
+
+  const realistic = formatRange(forecast.p50, forecast.p85);
+  if (forecast.probability === null) {
+    return {
+      glyph: "plain",
+      title: `Realistisch: ${formatDuration(forecast.p50, "long")}.`,
+      text: `Geplant sind ${planned}, nach deinem Zeitgefühl eher ${realistic}. Für eine Wahrscheinlichkeit braucht woche. noch ein paar abgeschlossene Tage.`,
+    };
+  }
+
+  // A forecast from a handful of personal samples is never certain: cap the wording.
+  const rawPercent = Math.round(forecast.probability * 100);
+  let percent = `${rawPercent} %`;
+  if (rawPercent > 95) percent = "über 95 %";
+  else if (rawPercent < 5) percent = "unter 5 %";
+  const overDays = forecast.days.filter((item) => item.state === "over")
+    .map((item) => WEEKDAYS_LONG[(parseISODate(item.day).getDay() + 6) % 7]);
+  const overText = overDays.length
+    ? ` ${overDays.join(" und ")} ${plural(overDays.length, "ist", "sind")} überbucht.`
+    : "";
+  return {
+    glyph: forecast.weather,
+    title: `${FORECAST_WEATHER_LABELS[forecast.weather]} – ${percent}.`,
+    text: `${percent.charAt(0).toUpperCase()}${percent.slice(1)} Chance, dass dein Plan aufgeht: ${planned} geplant, realistisch eher ${realistic}. An guten Tagen schaffst du ~${formatDuration(capacity.seconds, "long")}.${overText}`,
+  };
+}
+
+function renderForecastDays(forecast) {
+  const scale = Math.max(
+    forecast.capacitySeconds || 0,
+    ...forecast.days.map((item) => item.p85),
+    1,
+  );
+  dom.forecastDays.innerHTML = forecast.days.map((item, index) => {
+    const date = parseISODate(item.day);
+    const load = item.state === "past" ? 0 : clamp((item.p50 / scale) * 100, item.count ? 6 : 0, 100);
+    const label = item.state === "unknown" ? formatDuration(item.p50, "short") : FORECAST_DAY_LABELS[item.state];
+    const detail = item.count
+      ? `${item.count} offen, realistisch ${formatRange(item.p50, item.p85)}`
+      : FORECAST_DAY_DESCRIPTIONS[item.state];
+    return `
+      <li class="forecast-day is-${item.state}" data-forecast-day="${item.day}" data-state="${item.state}" title="${escapeHtml(`${formatDayLong(date)}: ${detail}`)}">
+        <span class="forecast-day-name">${WEEKDAYS_SHORT[index]}</span>
+        <span class="forecast-day-track" aria-hidden="true"><i style="height:${load}%"></i></span>
+        <small>${escapeHtml(label)}</small>
+        <span class="sr-only">${escapeHtml(`${formatDayLong(date)}: ${FORECAST_DAY_DESCRIPTIONS[item.state]}${item.count ? `, ${detail}` : ""}`)}</span>
+      </li>
+    `;
+  }).join("");
+}
+
+function renderForecastFactors(calibration) {
+  if (!calibration.ready) {
+    const share = clamp((calibration.sampleCount / calibration.minSamples) * 100, 0, 100);
+    dom.forecastFactors.innerHTML = `
+      <p class="forecast-side-label">Dein Zeitfaktor</p>
+      <p class="forecast-learning"><strong>${calibration.sampleCount} / ${calibration.minSamples}</strong> Aufgaben mit Fokuszeit</p>
+      <span class="forecast-learning-track" aria-hidden="true"><i style="width:${share}%"></i></span>
+    `;
+    return;
+  }
+
+  const rows = Object.entries(calibration.categories)
+    .map(([key, value]) => ({ key, ...value }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+  const rowMarkup = rows.length
+    ? rows.map((row) => {
+      const category = CATEGORIES[row.key] || CATEGORIES.sonstiges;
+      return `<li style="--cat:${category.color}"><span><i aria-hidden="true"></i>${category.label}</span><strong>${formatFactor(row.factor)}</strong></li>`;
+    }).join("")
+    : "";
+  dom.forecastFactors.innerHTML = `
+    <p class="forecast-side-label">Dein Zeitfaktor</p>
+    <ul class="forecast-factor-list">
+      <li class="is-global"><span>Insgesamt</span><strong>${formatFactor(calibration.globalFactor)}</strong></li>
+      ${rowMarkup}
+    </ul>
+  `;
+}
+
+function renderForecast() {
+  if (!dom.forecastPanel) return;
+  const { calibration, capacity, forecast } = currentForecast();
+  ui.calibration = calibration;
+  ui.forecast = forecast;
+
+  const headline = forecastHeadline(forecast, calibration, capacity);
+  dom.forecastPanel.dataset.weather = forecast.weather || forecast.status;
+  dom.forecastGlyphUse.setAttribute("href", FORECAST_GLYPHS[headline.glyph] || FORECAST_GLYPHS.plain);
+  dom.forecastTitle.textContent = headline.title;
+  dom.forecastText.textContent = headline.text;
+  renderForecastDays(forecast);
+  renderForecastFactors(calibration);
+
+  const leftovers = leftoverTasks();
+  dom.forecastLeftover.hidden = leftovers.length === 0;
+  if (leftovers.length) {
+    const titles = leftovers.slice(0, 2).map((task) => `„${task.title}“`).join(", ");
+    const more = leftovers.length > 2 ? ` und ${leftovers.length - 2} weitere` : "";
+    dom.forecastLeftoverText.textContent = `${leftovers.length} ${plural(leftovers.length, "Aufgabe", "Aufgaben")} von vergangenen Tagen noch offen: ${titles}${more}.`;
+  }
+}
+
+function carryOverLeftovers() {
+  const tasks = leftoverTasks();
+  if (!tasks.length) return;
+  const today = isoDate(new Date());
+  const previous = tasks.map((task) => ({ id: task.id, day: task.day }));
+  tasks.forEach((task) => { task.day = today; });
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`${tasks.length} ${plural(tasks.length, "Aufgabe", "Aufgaben")} auf heute geholt.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      previous.forEach(({ id, day }) => {
+        const task = state.tasks.find((item) => item.id === id);
+        if (task && !task.done && task.day === today) task.day = day;
+      });
+      saveState();
+      renderAll();
+      showToast("Aufgaben liegen wieder an ihrem alten Tag.");
+    },
+  });
+}
+
+function selectedEstimateMinutes() {
+  return dom.taskEstimate.value === "custom"
+    ? Number(dom.taskEstimateCustom.value)
+    : Number(dom.taskEstimate.value);
+}
+
+function updateEstimateHint() {
+  if (!dom.estimateHint) return;
+  const calibration = ui.calibration || buildCalibration(state.tasks);
+  const minutes = selectedEstimateMinutes();
+  const info = factorFor(calibration, dom.taskCategory.value);
+  if (!info || !Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+    dom.estimateHint.hidden = true;
+    dom.estimateHint.textContent = "";
+    return;
+  }
+
+  const category = CATEGORIES[dom.taskCategory.value] || CATEGORIES.sonstiges;
+  const subject = info.scope === "category" ? `${category.label}: Du brauchst meist` : "Du brauchst meist";
+  const realistic = Math.max(1, Math.round(minutes * info.factor));
+  dom.estimateHint.textContent = Math.abs(info.factor - 1) < 0.1
+    ? `${info.scope === "category" ? `${category.label}: Deine` : "Deine"} Schätzungen treffen meist genau.`
+    : `${subject} ${formatFactor(info.factor)} deiner Schätzung – realistisch ≈ ${formatDuration(realistic * 60, "short")}.`;
+  dom.estimateHint.hidden = false;
 }
 
 /* --------------------------------------------------------------------------
@@ -1200,7 +1531,7 @@ function setTaskDone(task, done, event) {
 
 function moveTask(taskId, day) {
   const task = taskById(taskId);
-  if (!task || !isISODate(day) || task.day === day) return;
+  if (!task || task.seriesId || !isISODate(day) || task.day === day) return;
   task.day = day;
   state.isDemo = false;
   saveState();
@@ -1298,17 +1629,6 @@ function populateCategorySelect() {
     .join("");
 }
 
-function setSelectValue(select, value, suffix = "") {
-  const stringValue = String(value);
-  if (!Array.from(select.options).some((option) => option.value === stringValue)) {
-    const option = document.createElement("option");
-    option.value = stringValue;
-    option.textContent = `${value}${suffix}`;
-    select.appendChild(option);
-  }
-  select.value = stringValue;
-}
-
 function defaultDayForNewTask() {
   if (ui.view === "day") return isoDate(ui.anchor);
   const days = weekDays();
@@ -1341,25 +1661,48 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   if (taskId && !task) return;
 
   const cloning = Boolean(options.clone && task);
+  const series = taskSeries(task);
   ui.editingId = cloning ? null : (task ? task.id : null);
   ui.cloneMode = cloning;
-  ui.modalDay = day || (task ? task.day : defaultDayForNewTask());
+  ui.modalDay = day || (cloning ? task.day : (series ? series.day : defaultDayForNewTask()));
   dom.taskForm.reset();
   dom.taskTitle.setCustomValidity("");
   dom.taskTitle.classList.remove("is-invalid");
+  dom.taskEstimateCustom.setCustomValidity("");
+  dom.repeatWindowEnd.setCustomValidity("");
 
-  dom.taskDialogKicker.textContent = cloning ? "Aufgabe duplizieren" : (task ? "Aufgabe bearbeiten" : "Neue Aufgabe");
-  dom.taskDialogHeading.textContent = cloning ? "Kopie anlegen" : (task ? "Aufgabe anpassen" : "Was steht an?");
+  const isSeries = Boolean(series && series.repeat && !cloning);
+  dom.taskDialogKicker.textContent = cloning ? "Aufgabe duplizieren" : (isSeries ? "Wiederkehrende Aufgabe" : (task ? "Aufgabe bearbeiten" : "Neue Aufgabe"));
+  dom.taskDialogHeading.textContent = cloning ? "Kopie anlegen" : (isSeries ? "Serie anpassen" : (task ? "Aufgabe anpassen" : "Was steht an?"));
   dom.saveTaskBtn.textContent = cloning ? "Kopie speichern" : (task ? "Änderungen speichern" : "Aufgabe speichern");
   dom.deleteTaskBtn.hidden = !task || cloning;
+  dom.deleteTaskLabel.textContent = isSeries ? "Serie löschen" : "Löschen";
   dom.duplicateTaskBtn.hidden = !task || cloning;
+  dom.completeTaskBtn.hidden = !task || cloning;
 
-  dom.taskTitle.value = task ? task.title : "";
-  dom.taskNotes.value = task ? task.notes : "";
-  dom.taskCategory.value = task ? task.category : "arbeit";
-  dom.taskPriority.value = task ? task.priority : "normal";
-  setSelectValue(dom.taskEstimate, task ? task.estimate : 30, " Min");
+  dom.taskTitle.value = series ? series.title : "";
+  dom.taskNotes.value = series ? series.notes : "";
+  dom.taskCategory.value = series ? series.category : "arbeit";
+  dom.taskPriority.value = series ? series.priority : "normal";
+  const estimate = series ? series.estimate : 30;
+  const hasPresetEstimate = Array.from(dom.taskEstimate.options)
+    .some((option) => option.value === String(estimate));
+  dom.taskEstimate.value = hasPresetEstimate ? String(estimate) : "custom";
+  dom.taskEstimateCustom.value = hasPresetEstimate ? "" : String(estimate);
+  dom.taskEstimateCustom.hidden = dom.taskEstimate.value !== "custom";
+  dom.taskEstimateCustom.required = dom.taskEstimate.value === "custom";
+  dom.completeTaskBtn.textContent = task && task.done ? "Wieder öffnen" : "Als erledigt markieren";
+  dom.taskRepeatDaily.checked = Boolean(!cloning && series && series.repeat);
+  dom.taskRepeatDaily.disabled = Boolean(!cloning && series && series.repeat);
+  dom.repeatWindowStart.value = (series && series.repeat && series.repeat.windowStart) || "06:00";
+  dom.repeatWindowEnd.value = (series && series.repeat && series.repeat.windowEnd) || "12:00";
+  dom.repeatWindow.hidden = !dom.taskRepeatDaily.checked;
+  dom.repeatNote.hidden = !dom.taskRepeatDaily.checked;
+  dom.repeatNote.textContent = series && series.repeat
+    ? "Wiederholung aktiv: Änderungen gelten für die gesamte Serie."
+    : "Jeder Tag wird separat abgehakt und zeitlich erfasst.";
   renderDayPicker(ui.modalDay);
+  updateEstimateHint();
 
   if (!dom.taskDialog.open) dom.taskDialog.showModal();
   document.body.classList.add("modal-open");
@@ -1378,6 +1721,11 @@ function enterCloneMode() {
   dom.saveTaskBtn.textContent = "Kopie speichern";
   dom.deleteTaskBtn.hidden = true;
   dom.duplicateTaskBtn.hidden = true;
+  dom.completeTaskBtn.hidden = true;
+  dom.taskRepeatDaily.checked = false;
+  dom.taskRepeatDaily.disabled = false;
+  dom.repeatWindow.hidden = true;
+  dom.repeatNote.hidden = true;
   dom.taskTitle.focus();
   dom.taskTitle.select();
 }
@@ -1406,17 +1754,47 @@ function saveTaskFromForm(event) {
   dom.taskTitle.classList.remove("is-invalid");
 
   const task = ui.editingId ? taskById(ui.editingId) : null;
+  const estimateValue = dom.taskEstimate.value === "custom"
+    ? Number(dom.taskEstimateCustom.value)
+    : Number(dom.taskEstimate.value);
+  if (!Number.isInteger(estimateValue) || estimateValue < 1 || estimateValue > 600) {
+    dom.taskEstimateCustom.setCustomValidity("Bitte gib eine Dauer zwischen 1 und 600 Minuten ein.");
+    dom.taskEstimateCustom.reportValidity();
+    dom.taskEstimateCustom.focus();
+    return;
+  }
+  dom.taskEstimateCustom.setCustomValidity("");
+
   const payload = {
     title,
     notes: dom.taskNotes.value.trim(),
     day: ui.modalDay,
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
-    estimate: clamp(Number(dom.taskEstimate.value) || 30, 5, 600),
+    estimate: clamp(estimateValue, 1, 600),
   };
+  if (dom.taskRepeatDaily.checked) {
+    if (!dom.repeatWindowStart.value || !dom.repeatWindowEnd.value
+      || dom.repeatWindowStart.value >= dom.repeatWindowEnd.value) {
+      dom.repeatWindowEnd.setCustomValidity("Das Ende muss nach dem Beginn liegen.");
+      dom.repeatWindowEnd.reportValidity();
+      dom.repeatWindowEnd.focus();
+      return;
+    }
+    dom.repeatWindowEnd.setCustomValidity("");
+    const existingSeries = taskSeries(task);
+    payload.repeat = {
+      frequency: "daily",
+      windowStart: dom.repeatWindowStart.value,
+      windowEnd: dom.repeatWindowEnd.value,
+      occurrences: (existingSeries && existingSeries.repeat && existingSeries.repeat.occurrences) || {},
+    };
+  } else {
+    payload.repeat = null;
+  }
 
   if (task) {
-    Object.assign(task, payload);
+    Object.assign(taskSeries(task), payload);
   } else {
     const newTask = {
       id: uid("task"),
@@ -1427,7 +1805,7 @@ function saveTaskFromForm(event) {
       createdAt: Date.now(),
     };
     state.tasks.push(newTask);
-    if (!state.focusTaskId) state.focusTaskId = newTask.id;
+    if (!state.focusTaskId) state.focusTaskId = newTask.repeat ? `${newTask.id}~${newTask.day}` : newTask.id;
   }
 
   state.isDemo = false;
@@ -1440,17 +1818,23 @@ function saveTaskFromForm(event) {
 function deleteEditingTask() {
   const task = ui.editingId ? taskById(ui.editingId) : null;
   if (!task) return;
+  const series = taskSeries(task);
+  const taskId = series.id;
 
-  const activeNote = state.activeTimer && state.activeTimer.taskId === task.id
+  const activeNote = state.activeTimer && (state.activeTimer.taskId === taskId
+    || state.activeTimer.taskId.startsWith(`${taskId}~`))
     ? " Der laufende Timer wird dabei verworfen."
     : "";
-  if (!window.confirm(`„${task.title}“ wirklich löschen?${activeNote}`)) return;
+  if (!window.confirm(`„${series.title}“ wirklich löschen?${activeNote}`)) return;
 
-  state.tasks = state.tasks.filter((item) => item.id !== task.id);
-  state.sessions = state.sessions.filter((session) => session.taskId !== task.id);
+  state.tasks = state.tasks.filter((item) => item.id !== taskId);
+  state.sessions = state.sessions.filter((session) => session.taskId !== taskId
+    && !session.taskId.startsWith(`${taskId}~`));
 
-  if (state.activeTimer && state.activeTimer.taskId === task.id) state.activeTimer = null;
-  if (state.focusTaskId === task.id) state.focusTaskId = null;
+  if (state.activeTimer && (state.activeTimer.taskId === taskId
+    || state.activeTimer.taskId.startsWith(`${taskId}~`))) state.activeTimer = null;
+  if (state.focusTaskId === task.id || state.focusTaskId === taskId
+    || (state.focusTaskId && state.focusTaskId.startsWith(`${taskId}~`))) state.focusTaskId = null;
 
   state.isDemo = false;
   saveState();
@@ -1605,17 +1989,42 @@ function prepareImport(payload) {
     }
   }
 
+  const taskMap = new Map(source.tasks.map((task) => [task.id, task]));
+  const findTaskReference = (taskId) => {
+    if (taskMap.has(taskId)) return { task: taskMap.get(taskId), day: taskMap.get(taskId).day, occurrence: false };
+    if (typeof taskId !== "string") return null;
+    const separator = taskId.lastIndexOf("~");
+    if (separator <= 0) return null;
+    const series = taskMap.get(taskId.slice(0, separator));
+    const day = taskId.slice(separator + 1);
+    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if (!series || !series.repeat || series.repeat.frequency !== "daily"
+      || !timePattern.test(series.repeat.windowStart) || !timePattern.test(series.repeat.windowEnd)
+      || series.repeat.windowStart >= series.repeat.windowEnd
+      || !isISODate(day) || day < series.day) return null;
+    return { task: series, day, occurrence: true };
+  };
+
   for (const session of source.sessions || []) {
-    if (!session || !taskIds.has(session.taskId) || !Number.isFinite(Number(session.seconds)) || Number(session.seconds) <= 0) {
+    if (!session || !findTaskReference(session.taskId)
+      || !Number.isFinite(Number(session.seconds)) || Number(session.seconds) <= 0) {
       throw new Error("Mindestens eine Zeiterfassung ist unvollständig oder gehört zu keiner Aufgabe.");
     }
   }
 
   if (source.activeTimer) {
-    const activeTask = source.tasks.find((task) => task.id === source.activeTimer.taskId);
+    const activeReference = findTaskReference(source.activeTimer.taskId);
+    const activeTask = activeReference && activeReference.task;
+    const activeDay = activeReference && activeReference.occurrence
+      ? activeReference.day
+      : (activeTask.repeat ? activeTask.day : null);
+    const occurrence = activeDay && activeTask.repeat
+      ? activeTask.repeat.occurrences && activeTask.repeat.occurrences[activeDay]
+      : null;
+    const activeDone = occurrence ? Boolean(occurrence.done) : Boolean(activeTask && activeTask.done);
     const startedAt = Number(source.activeTimer.startedAt);
     const now = Date.now();
-    if (!taskIds.has(source.activeTimer.taskId) || !activeTask || activeTask.done || !Number.isFinite(startedAt)
+    if (!activeReference || activeDone || !Number.isFinite(startedAt)
       || startedAt > now + 60000 || startedAt < now - 7 * 86400000) {
       throw new Error("Der Export enthält einen ungültigen oder zu alten laufenden Timer.");
     }
@@ -1680,7 +2089,10 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
   state = pendingImport;
   pendingImport = null;
   state.isDemo = false;
-  state.focusTaskId = state.focusTaskId || (state.tasks.find((task) => !task.done) || {}).id || null;
+  const firstOpenTask = state.tasks.find((task) => !task.done) || null;
+  state.focusTaskId = state.focusTaskId || (firstOpenTask
+    ? (firstOpenTask.repeat ? `${firstOpenTask.id}~${firstOpenTask.day}` : firstOpenTask.id)
+    : null);
   if (!saveState()) {
     state = previousState;
     renderAll();
@@ -1756,6 +2168,12 @@ dom.board.addEventListener("click", (event) => {
     return;
   }
 
+  const cloneButton = event.target.closest("[data-clone-id]");
+  if (cloneButton) {
+    openTaskDialog(cloneButton.dataset.cloneId, null, { clone: true });
+    return;
+  }
+
   const checkButton = event.target.closest("[data-check-id]");
   if (checkButton) {
     event.stopPropagation();
@@ -1766,6 +2184,38 @@ dom.board.addEventListener("click", (event) => {
 
   const card = event.target.closest("[data-task-id]");
   if (card) openTaskDialog(card.dataset.taskId);
+});
+
+dom.dayView.addEventListener("click", (event) => {
+  const checkButton = event.target.closest("[data-day-check-id]");
+  if (checkButton) {
+    const task = taskById(checkButton.dataset.dayCheckId);
+    if (task) setTaskDone(task, true, event);
+    return;
+  }
+
+  const reopenButton = event.target.closest("[data-reopen-id]");
+  if (reopenButton) {
+    const task = taskById(reopenButton.dataset.reopenId);
+    if (task) setTaskDone(task, false);
+    return;
+  }
+
+  const cloneButton = event.target.closest("[data-clone-id]");
+  if (cloneButton) {
+    openTaskDialog(cloneButton.dataset.cloneId, null, { clone: true });
+    return;
+  }
+
+  const editButton = event.target.closest("[data-day-edit-id]");
+  if (editButton) {
+    openTaskDialog(editButton.dataset.dayEditId);
+    return;
+  }
+
+  if (event.target.closest("#dayAddBtn, [data-day-empty-add]")) {
+    openTaskDialog(null, isoDate(ui.anchor));
+  }
 });
 
 dom.board.addEventListener("keydown", (event) => {
@@ -1847,6 +2297,33 @@ dom.taskTitle.addEventListener("input", () => {
 });
 
 dom.taskForm.addEventListener("submit", saveTaskFromForm);
+dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
+dom.taskRepeatDaily.addEventListener("change", () => {
+  const enabled = dom.taskRepeatDaily.checked;
+  dom.repeatWindow.hidden = !enabled;
+  dom.repeatNote.hidden = !enabled;
+  dom.repeatWindowEnd.setCustomValidity("");
+});
+dom.repeatWindowStart.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
+dom.repeatWindowEnd.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
+dom.taskEstimate.addEventListener("change", () => {
+  const isCustom = dom.taskEstimate.value === "custom";
+  dom.taskEstimateCustom.hidden = !isCustom;
+  dom.taskEstimateCustom.required = isCustom;
+  dom.taskEstimateCustom.setCustomValidity("");
+  if (isCustom) dom.taskEstimateCustom.focus();
+  updateEstimateHint();
+});
+dom.taskEstimateCustom.addEventListener("input", updateEstimateHint);
+dom.taskCategory.addEventListener("change", updateEstimateHint);
+dom.forecastCarryBtn.addEventListener("click", carryOverLeftovers);
+dom.completeTaskBtn.addEventListener("click", () => {
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  if (!task) return;
+  const done = !task.done;
+  closeTaskDialog();
+  setTaskDone(task, done);
+});
 dom.closeDialogButtons.forEach((button) => button.addEventListener("click", closeTaskDialog));
 
 dom.dayPicker.addEventListener("click", (event) => {
@@ -2004,6 +2481,11 @@ Object.defineProperties(window, {
 });
 Object.assign(window, {
   addDays,
+  buildCalibration,
+  carryOverLeftovers,
+  currentForecast,
+  dailyCapacity,
+  forecastWeek,
   daysBetween,
   formatDuration,
   formatWeekRange,
