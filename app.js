@@ -911,7 +911,7 @@ function taskCardMarkup(task, index) {
         <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
         ${task.seriesId ? `<span class="repeat-badge" title="Täglich wiederholen" aria-label="Täglich wiederholen zwischen ${escapeHtml(task.repeat.windowStart)} und ${escapeHtml(task.repeat.windowEnd)}">${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
-        ${wandererBadge(task)}
+        ${wandererBadge(task, true)}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
@@ -1177,10 +1177,11 @@ function carryOverLeftovers() {
    -------------------------------------------------------------------------- */
 
 /** Quiet trace on a card once a task has wandered forward at least three times. */
-function wandererBadge(task) {
+function wandererBadge(task, compact = false) {
   if (task.seriesId || !isWanderer(task)) return "";
   const text = `${task.deferrals}× gewandert`;
-  return `<span class="wander-badge" title="${text}: schon ${task.deferrals}-mal von einem vergangenen Tag weitergeschoben">${text}</span>`;
+  const detail = `${text}: schon ${task.deferrals}-mal von einem vergangenen Tag weitergeschoben`;
+  return `<span class="wander-badge" title="${detail}" aria-label="${detail}">${compact ? `${task.deferrals}×` : text}</span>`;
 }
 
 const TRIAGE_REASONS = {

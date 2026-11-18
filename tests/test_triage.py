@@ -257,7 +257,9 @@ def test_wanderer_hint_and_badge(page):
     # once planned again, the card itself keeps the trace
     assert "5× gewandert" in page.inner_text("#dayTaskList")
     page.click(".view-tab[data-view='week']")
-    assert "5× gewandert" in page.inner_text(f".day-col[data-day='{TODAY}']")
+    badge = page.locator(f".day-col[data-day='{TODAY}'] .wander-badge")
+    assert badge.inner_text() == "5×"
+    assert badge.get_attribute("aria-label").startswith("5× gewandert")
 
 
 def test_shrink_opens_editor_on_estimate(page):
