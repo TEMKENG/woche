@@ -209,3 +209,13 @@ Ursache: `stopTimer()` war der einzige Schreibpfad für erfasste Zeit. `task.spe
 | – | Handy: Die Regel für den runden Kopfzeilen-Button verkleinerte jeden primären Button (Dialog „Speichern“, Import „Alle Daten ersetzen“) auf 36 px. | `test_dialog_primary_button_keeps_its_label_on_phone` |
 
 Zwei Ist-Tests zur alten Plan-Tag-Buchung (`test_timer_over_midnight_session_uses_task_day`, `…_uses_new_task_day`) wurden auf das korrigierte Verhalten umgestellt. Der B14-Test sucht jetzt gezielt ein Datumsfeld im Tag-Feld, damit das neue Buchungsdatum ihn nicht fälschlich erfüllt.
+
+## Automatischer Tageswechsel (Branch `fix/automatic-day-transition`)
+
+Ursache: Der angezeigte Tag (`ui.anchor`) wurde nur beim Laden, über „Heute“ und über die Navigation gesetzt. Ein Sekunden-Intervall erkannte zwar den neuen Kalendertag und rief `renderAll()` auf, der Anker blieb aber auf dem Vortag – die Tagesansicht zeigte nach Mitternacht weiter den alten Tag (nur noch als „Tagesansicht“ statt „Heute“), die Woche blieb in der Nacht Sonntag → Montag in der alten KW. Beim Zurückkehren in einen Hintergrund-Tab wurde der Tag nicht geprüft; gedrosselte oder eingefrorene Timer verschoben die Aktualisierung beliebig.
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B10 | Neues Modul `day-clock.js`: ein Timeout auf die nächste lokale Mitternacht (aus dem lokalen Kalender berechnet, damit 23-/25-Stunden-Tage und jede Zeitzone stimmen), auf höchstens 1 Std begrenzt (Ruhezustand, eingefrorene Tabs, geänderte Zeitzone). `visibilitychange`, `focus` und `pageshow` prüfen sofort. Ansichten, die „heute“ zeigten, folgen dem neuen Tag; ein bewusst gewählter Tag oder eine andere Woche bleibt stehen, die Heute-Markierungen wandern mit. Dialoge, Entwürfe in der Schnellzeile und ein laufender Timer bleiben unberührt. | `test_day_view_follows_midnight` (xfail entfernt), `tests/test_day_transition.py` |
+| – | Der Sekunden-Takt läuft nur noch, solange ein Fokus-Timer aktiv ist, statt dauerhaft. | `test_no_rerender_without_day_change`, `test_running_timer_continues_over_midnight` |
+| – | CI-Pfadfilter enthielt `insights.js`, `time-entries.js` und `quick-entry.js` nicht; Änderungen daran lösten die Qualitätsprüfung nicht aus. | – |

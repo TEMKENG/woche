@@ -47,6 +47,7 @@ import {
   factorFor,
   forecastWeek,
 } from "./insights.js";
+import { createDayWatcher, followAnchor, msUntilNextLocalDay } from "./day-clock.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -281,7 +282,6 @@ if (initialParams.get("week") && isISODate(initialParams.get("week"))) {
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let toastTimer = null;
 let freshlySeeded = false;
-let lastKnownDay = isoDate(new Date());
 let pendingImport = null;
 let state = loadState();
 let tasksByDate = new Map();
@@ -482,6 +482,7 @@ function renderAll() {
   renderForecast();
   renderReview();
   updateDocumentTitle();
+  syncLiveTicker();
 }
 
 function renderWeekChrome() {
@@ -3153,14 +3154,40 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-window.setInterval(() => {
-  const today = isoDate(new Date());
-  if (today !== lastKnownDay) {
-    lastKnownDay = today;
-    renderAll();
+// The one-second tick only exists while a focus timer runs; day changes are
+// handled by the day watcher below. renderAll() runs after every state change
+// (start, stop, import, sync from another tab) and keeps the tick in step.
+let liveTicker = null;
+
+function syncLiveTicker() {
+  if (state.activeTimer && liveTicker === null) {
+    liveTicker = window.setInterval(() => {
+      if (state.activeTimer) updateLiveUI();
+      else syncLiveTicker();
+    }, 1000);
+  } else if (!state.activeTimer && liveTicker !== null) {
+    window.clearInterval(liveTicker);
+    liveTicker = null;
   }
+}
+
+/**
+ * A new calendar day began while the app was open. Views that showed today
+ * move on to the new today; a day or week picked on purpose stays, but every
+ * "today" marker, metric and the forecast are recomputed. Open dialogs,
+ * drafts in the quick entry and a running timer are left untouched.
+ */
+function handleDayChange(todayKey, previousKey) {
+  const anchor = followAnchor(ui.anchor, previousKey, ui.view, new Date());
+  if (anchor) ui.anchor = anchor;
+  dom.timeEntryDate.max = todayKey;
+  dom.dayPicker.querySelectorAll("[data-modal-day]").forEach((button) => {
+    button.classList.toggle("is-today", button.dataset.modalDay === todayKey);
+  });
+  renderAll();
+  quickEntries.forEach((entry) => renderQuickChips(entry));
   if (state.activeTimer) updateLiveUI();
-}, 1000);
+}
 
 /* --------------------------------------------------------------------------
    Init
@@ -3178,6 +3205,7 @@ if (!isLocalServer && dom.quitAppMenuItem) {
 
 renderAll();
 if (state.activeTimer) updateLiveUI();
+const dayWatcher = createDayWatcher({ onDayChange: handleDayChange });
 maybeShowBackupReminder();
 // After the first paint the entrance stagger is done; re-renders stay still.
 window.setTimeout(() => document.body.classList.add("is-booted"), 900);
@@ -3188,6 +3216,9 @@ Object.defineProperties(window, {
   dom: { configurable: true, get: () => dom },
 });
 Object.assign(window, {
+  dayWatcher,
+  followAnchor,
+  msUntilNextLocalDay,
   addDays,
   buildCategoryIndex,
   parseQuickEntry,

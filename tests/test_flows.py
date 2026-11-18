@@ -383,7 +383,6 @@ def test_session_is_dated_on_the_day_worked(page):
     assert sessions and sessions[-1]["date"] == WED
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B10: Tagesansicht bleibt nach Mitternacht auf dem alten Tag")
 def test_day_view_follows_midnight(page):
     at(page, f"{MON}T23:59:00")
     open_app(page, week_state())

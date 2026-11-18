@@ -7,6 +7,10 @@ on:
       - date-utils.js
       - state-model.js
       - utils.js
+      - insights.js
+      - time-entries.js
+      - quick-entry.js
+      - day-clock.js
       - index.html
       - styles.css
       - serve.ps1
