@@ -197,3 +197,15 @@ Beim ersten Testlauf schlug nur der native Playwright-Drag fehl, obwohl der doku
 5. Gesamtsuite, Lint und Secret Scan ausführen; den nicht reproduzierbaren nativen Drag als dokumentierte Browser-Automatisierungsgrenze belassen.
 
 Ergebnis der Validierung: **131 Tests bestanden, 12 erwartete XFAILs** (11 bereits dokumentierte Bxx-Befunde plus der native Playwright-Drag). ESLint meldet keine Fehler, aber vier `no-alert`-Warnungen; Secret Scan und `git diff --check` sind erfolgreich. PSScriptAnalyzer ist lokal nicht installiert; der bestehende Windows-CI-Workflow führt diese Prüfung aus.
+
+## Zeiterfassung unabhängig vom Timer (Branch `fix/flexible-zeiterfassung`)
+
+Ursache: `stopTimer()` war der einzige Schreibpfad für erfasste Zeit. `task.spent` und `sessions` waren zwei getrennt gepflegte Wahrheiten, Sessions wurden auf den Plan-Tag gebucht (B09), und Statistiken summierten über den Plan-Tag statt über den Arbeitstag. Ohne Timer erledigte Aufgaben hatten 0 Sekunden; der Rückblick zeigte stillschweigend die Schätzung als Dauer.
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B09 | Buchungen tragen den tatsächlichen Arbeitstag; ein Timer über Mitternacht wird an der lokalen Mitternacht geteilt (DST-sicher). | `test_session_is_dated_on_the_day_worked` (xfail entfernt), `test_timer_over_midnight_is_split_by_day`, `test_timer_booking_respects_berlin_midnight_and_dst` |
+| – | `sessions` sind die einzige Wahrheit; `spent` wird abgeleitet (`syncTrackedTime`). Manuelle Buchungen mit Datum und Notiz, Korrektur, Löschen mit Rückgängig, Schutz vor Doppelbuchungen und mehr als 24 Std pro Tag. Alte Daten werden ohne Summenänderung migriert. | `tests/test_time_tracking.py` |
+| – | Handy: Die Regel für den runden Kopfzeilen-Button verkleinerte jeden primären Button (Dialog „Speichern“, Import „Alle Daten ersetzen“) auf 36 px. | `test_dialog_primary_button_keeps_its_label_on_phone` |
+
+Zwei Ist-Tests zur alten Plan-Tag-Buchung (`test_timer_over_midnight_session_uses_task_day`, `…_uses_new_task_day`) wurden auf das korrigierte Verhalten umgestellt. Der B14-Test sucht jetzt gezielt ein Datumsfeld im Tag-Feld, damit das neue Buchungsdatum ihn nicht fälschlich erfüllt.

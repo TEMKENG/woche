@@ -126,7 +126,7 @@ def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
     saved_series = next(task for task in saved["tasks"] if task["id"] == series["id"])
     assert saved_series["repeat"]["occurrences"][TUE]["spent"] >= 60
     assert saved["sessions"][-1]["taskId"] == instance_id
-    assert saved["sessions"][-1]["date"] == TUE
+    assert saved["sessions"][-1]["date"] == page.evaluate("isoDate(new Date())")
     roundtrip = page.evaluate("data => normalizeState(data)", saved)
     roundtrip_series = next(task for task in roundtrip["tasks"] if task["id"] == series["id"])
     assert roundtrip["sessions"][-1]["taskId"] == instance_id
@@ -218,7 +218,7 @@ def test_clone_can_target_next_week(page):
     open_app(page, week_state(), query=f"?week={MON}")
     page.evaluate("openTaskDialog('a', null, { clone: true })")
     days = page.eval_on_selector_all("#dayPicker [data-modal-day]", "els => els.map(e => e.dataset.modalDay)")
-    assert "2026-11-16" in days or page.locator("#taskDialog input[type=date]").count() > 0
+    assert "2026-11-16" in days or page.locator("#taskDialog .day-field input[type=date]").count() > 0
 
 
 # --- Was heute funktioniert -------------------------------------------------
@@ -302,7 +302,6 @@ def test_undo_toast_keyboard(page, size):
     assert page.evaluate("taskById('a').done") is False
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="Playwrights Pointer-Drag löst im Browser keine HTML5-Drag-Events aus")
 def test_native_drag_and_drop_moves_task(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
@@ -342,7 +341,8 @@ def test_timer_survives_reload(page):
     assert 14 * 60 <= a["spent"] <= 16 * 60
 
 
-def test_timer_over_midnight_session_uses_task_day(page):
+def test_timer_over_midnight_is_split_by_day(page):
+    """Fixes B09: a session over midnight is booked on both days worked."""
     at(page, f"{MON}T23:59:00")
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
     show_view(page, "week")
@@ -350,11 +350,13 @@ def test_timer_over_midnight_session_uses_task_day(page):
     page.clock.fast_forward("02:00")
     page.click("#focusToggle")
     sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
-    assert sessions[-1]["date"] == MON
-    assert sessions[-1]["seconds"] == 120
+    assert [(x["date"], x["source"]) for x in sessions] == [(MON, "timer"), (TUE, "timer")]
+    total = sum(x["seconds"] for x in sessions)
+    assert abs(total - 120) <= 2 and all(abs(x["seconds"] - 60) <= 2 for x in sessions)
+    assert next(t for t in stored(page)["tasks"] if t["id"] == "a")["spent"] == total
 
 
-def test_moving_task_while_timer_runs_keeps_timer_and_uses_new_task_day(page):
+def test_moving_task_while_timer_runs_keeps_timer_and_books_day_worked(page):
     at(page, f"{MON}T10:00:00")
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
     show_view(page, "week")
@@ -366,11 +368,10 @@ def test_moving_task_while_timer_runs_keeps_timer_and_uses_new_task_day(page):
     page.clock.fast_forward("02:00")
     page.click("#focusToggle")
     sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
-    assert sessions[-1]["date"] == TUE
+    assert sessions[-1]["date"] == MON  # worked on Monday, even though the task now sits on Tuesday
     assert sessions[-1]["seconds"] == 120
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B09: Session wird auf den geplanten Tag gebucht, nicht auf den Arbeitstag")
 def test_session_is_dated_on_the_day_worked(page):
     at(page, f"{WED}T10:00:00")
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")

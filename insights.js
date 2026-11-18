@@ -104,15 +104,25 @@ function ratioPool(calibration, category) {
  * Realistic daily capacity: what a good day (75th percentile) of completed
  * work looked like during the last eight weeks before today.
  */
-export function dailyCapacity(tasks, todayKey) {
+export function dailyCapacity(tasks, todayKey, sessions) {
   if (!isISODate(todayKey)) return null;
   const earliest = isoDate(addDays(parseISODate(todayKey), -CAPACITY_LOOKBACK_DAYS));
   const perDay = new Map();
-  completedEntries(tasks).forEach((entry) => {
-    if (entry.day >= todayKey || entry.day < earliest) return;
-    const workload = entry.spent > 0 ? entry.spent : entry.estimate * 60;
-    perDay.set(entry.day, (perDay.get(entry.day) || 0) + workload);
-  });
+  const add = (day, seconds) => {
+    if (day >= todayKey || day < earliest || !(seconds > 0)) return;
+    perDay.set(day, (perDay.get(day) || 0) + seconds);
+  };
+  if (Array.isArray(sessions)) {
+    // Bookings carry the day the work really happened (timer or manual).
+    sessions.forEach((entry) => add(entry.date, Number(entry.seconds) || 0));
+    completedEntries(tasks).forEach((entry) => {
+      if (entry.spent === 0) add(entry.day, entry.estimate * 60);
+    });
+  } else {
+    completedEntries(tasks).forEach((entry) => {
+      add(entry.day, entry.spent > 0 ? entry.spent : entry.estimate * 60);
+    });
+  }
   const values = Array.from(perDay.values()).filter((value) => value > 0);
   if (values.length < MIN_CAPACITY_DAYS) return null;
   return { seconds: percentile(values, CAPACITY_PERCENTILE), days: values.length };
