@@ -136,3 +136,14 @@ def test_review_panels_use_h2_below_h1(page):
         .map((h) => Number(h.tagName[1]))""")
     assert levels[0] == 1
     assert all(b - a <= 1 for a, b in zip(levels, levels[1:]))
+
+
+def test_dialog_primary_button_keeps_its_label_on_phone(page):
+    """Regression: the phone rule for the round top-bar button shrank every primary button."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    open_app(page, state(), query=f"?week={MON}")
+    page.evaluate("openTaskDialog('a')")
+    box = page.locator("#saveTaskBtn").bounding_box()
+    assert box["width"] > 120
+    top_bar = page.locator("#newTaskBtn").bounding_box()
+    assert top_bar["width"] <= 44

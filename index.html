@@ -37,6 +37,7 @@
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18Z"/></symbol>
     <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.1 4.5 4.5 0 0 0 7 15Z"/><path d="m12 15-2 4h3l-2 4"/></symbol>
     <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.4 2.6 6.5 7 6.5Z"/><path d="M12 14c0-3.4 2.3-5.5 7-5.5 0 3.6-2.6 5.5-7 5.5Z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
   </svg>
 
@@ -214,6 +215,16 @@
               <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
               Aufgabe
             </button>
+          </div>
+<div class="quick-entry" data-quick-entry="day">
+            <label class="quick-entry-field" for="quickEntryDay">
+              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+              <span class="sr-only">Schnellzeile: Aufgabe in einem Satz planen</span>
+              <input type="text" id="quickEntryDay" class="quick-entry-input" autocomplete="off" spellcheck="false" enterkeyhint="done" autocapitalize="sentences" maxlength="200" placeholder="Steuer morgen 1,5h #finanzen !" aria-describedby="quickEntryDayChips quickEntryDayHelp">
+              <kbd aria-hidden="true">S</kbd>
+            </label>
+            <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
+            <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
           </div>
           <div class="day-kanban" aria-label="Aufgaben nach Status">
             <section class="day-kanban-column" aria-labelledby="dayOpenTitle">
@@ -401,6 +412,16 @@
             </button>
           </div>
         </div>
+  <div class="quick-entry" data-quick-entry="week">
+          <label class="quick-entry-field" for="quickEntryWeek">
+            <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+            <span class="sr-only">Schnellzeile: Aufgabe in einem Satz planen</span>
+            <input type="text" id="quickEntryWeek" class="quick-entry-input" autocomplete="off" spellcheck="false" enterkeyhint="done" autocapitalize="sentences" maxlength="200" placeholder="z. B. Bericht schreiben freitag 45min #arbeit" aria-describedby="quickEntryWeekChips quickEntryWeekHelp">
+            <kbd aria-hidden="true">S</kbd>
+          </label>
+          <div class="quick-entry-chips" id="quickEntryWeekChips" aria-label="Erkannt" hidden></div>
+          <p class="quick-entry-help" id="quickEntryWeekHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
+        </div>
         <div class="board" id="board"></div>
       </section>
     </section>
@@ -517,6 +538,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="sr-only" id="quickEntryStatus" role="status" aria-live="polite"></p>
 
   <dialog class="modal" id="taskDialog" aria-labelledby="taskDialogHeading">
     <form class="modal-card" id="taskForm" novalidate>
@@ -604,6 +626,46 @@
         <span>Notiz <em>optional</em></span>
         <textarea id="taskNotes" name="notes" rows="3" maxlength="500" placeholder="Ein Gedanke, ein Link, ein Detail …"></textarea>
       </label>
+
+      <section class="time-log" id="timeLog" aria-labelledby="timeLogTitle" hidden>
+        <div class="time-log-head">
+          <div>
+            <p class="section-kicker">Zeiterfassung</p>
+            <h3 id="timeLogTitle">Gebuchte Zeit</h3>
+          </div>
+          <strong class="time-log-total" id="timeLogTotal">0 Min</strong>
+        </div>
+        <ul class="time-log-list" id="timeLogList" aria-label="Zeitbuchungen dieser Aufgabe"></ul>
+        <div class="time-log-form" id="timeLogForm">
+          <label class="field time-log-duration">
+            <span id="timeEntryDurationLabel">Dauer</span>
+            <input type="text" id="timeEntryDuration" inputmode="text" autocomplete="off" placeholder="z. B. 45 oder 1:30" aria-describedby="timeEntryHint">
+          </label>
+          <label class="field time-log-date">
+            <span>Gearbeitet am</span>
+            <input type="date" id="timeEntryDate">
+          </label>
+          <label class="field time-log-note">
+            <span>Was hast du gemacht? <em>optional</em></span>
+            <input type="text" id="timeEntryNote" maxlength="200" autocomplete="off" placeholder="z. B. Entwurf überarbeitet">
+          </label>
+          <div class="time-log-quick" role="group" aria-label="Dauer schnell wählen">
+            <button type="button" data-quick-duration="15">15 Min</button>
+            <button type="button" data-quick-duration="30">30 Min</button>
+            <button type="button" data-quick-duration="45">45 Min</button>
+            <button type="button" data-quick-duration="60">1 Std</button>
+            <button type="button" data-quick-duration="estimate" id="timeEntryEstimate">wie geschätzt</button>
+          </div>
+          <div class="time-log-actions">
+            <button type="button" class="btn btn-ghost" id="timeEntryCancel" hidden>Bearbeiten abbrechen</button>
+            <button type="button" class="btn btn-secondary" id="timeEntrySave">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              <span id="timeEntrySaveLabel">Zeit eintragen</span>
+            </button>
+          </div>
+          <p class="time-log-hint" id="timeEntryHint" aria-live="polite">Wird sofort gespeichert – unabhängig vom Timer und vom Status der Aufgabe.</p>
+        </div>
+      </section>
 
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost-danger" id="deleteTaskBtn" hidden>

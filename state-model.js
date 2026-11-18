@@ -1,5 +1,8 @@
-import { addDays, isISODate, isoDate, startOfWeek } from "./date-utils.js";
+import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
+import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
+
+export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
 export const CATEGORIES = {
   arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
@@ -111,6 +114,8 @@ export function createSeedState() {
       date: task.day,
       seconds: task.spent,
       endedAt: new Date(now - ((index + 1) * 42 * 60 * 1000)).toISOString(),
+      source: "timer",
+      note: "",
     }));
 
   return {
@@ -176,6 +181,7 @@ export function normalizeState(raw) {
   }).filter(Boolean);
 
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
+  const usedSessionIds = new Set();
   const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
     .filter((session) => session && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap))
       && Number(session.seconds) > 0)
@@ -183,14 +189,58 @@ export function normalizeState(raw) {
       const reference = occurrenceReference(session.taskId, taskMap);
       const task = taskMap.get(session.taskId) || reference.task;
       const endedAt = Date.parse(session.endedAt);
-      return {
-        id: typeof session.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(session.id) ? session.id : uid("session"),
+      const createdAt = Number(session.createdAt);
+      let id = typeof session.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(session.id) ? session.id : uid("session");
+      // Two bookings must never share an id, otherwise editing one would edit both.
+      while (usedSessionIds.has(id)) id = uid("session");
+      usedSessionIds.add(id);
+      const entry = {
+        id,
         taskId: session.taskId,
         date: isISODate(session.date) ? session.date : (reference ? reference.day : task.day),
         seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
         endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
+        source: ENTRY_SOURCES.includes(session.source) ? session.source : "timer",
+        note: String(session.note || "").trim().slice(0, MAX_NOTE_LENGTH),
       };
+      if (Number.isFinite(createdAt)) entry.createdAt = createdAt;
+      return entry;
     });
+
+  // Older versions kept task.spent as a separate counter. Time that is not
+  // covered by bookings becomes one booking, so totals stay identical while
+  // the bookings turn into the single source of truth.
+  const bookedByTask = new Map();
+  sessions.forEach((entry) => {
+    bookedByTask.set(entry.taskId, (bookedByTask.get(entry.taskId) || 0) + entry.seconds);
+  });
+  const addLegacyEntry = (taskId, day, seconds, completedAt) => {
+    if (seconds <= 0) return;
+    const ended = Number.isFinite(completedAt) && completedAt > 0 ? new Date(completedAt) : parseISODate(day);
+    let id = uid("session");
+    while (usedSessionIds.has(id)) id = uid("session");
+    usedSessionIds.add(id);
+    sessions.push({
+      id,
+      taskId,
+      date: day,
+      seconds,
+      endedAt: ended.toISOString(),
+      source: "manual",
+      note: LEGACY_ENTRY_NOTE,
+    });
+  };
+  tasks.forEach((task) => {
+    if (task.repeat) {
+      Object.entries(task.repeat.occurrences).forEach(([day, occurrence]) => {
+        const occurrenceId = `${task.id}~${day}`;
+        addLegacyEntry(occurrenceId, day, occurrence.spent - (bookedByTask.get(occurrenceId) || 0), occurrence.completedAt);
+      });
+    } else {
+      addLegacyEntry(task.id, task.day, task.spent - (bookedByTask.get(task.id) || 0), task.completedAt);
+    }
+  });
+  syncTrackedTime({ tasks, sessions });
 
   let activeTimer = null;
   if (source.activeTimer && (taskMap.has(source.activeTimer.taskId) || occurrenceReference(source.activeTimer.taskId, taskMap))) {

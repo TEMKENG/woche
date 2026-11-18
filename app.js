@@ -30,6 +30,17 @@ import {
   normalizeState,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
+import { buildCategoryIndex, parseQuickEntry } from "./quick-entry.js";
+import {
+  createManualEntry,
+  createTimerEntries,
+  entriesForTask,
+  parseDuration,
+  secondsByDate,
+  sumSeconds,
+  syncTrackedTime,
+  validateManualEntry,
+} from "./time-entries.js";
 import {
   buildCalibration,
   dailyCapacity,
@@ -127,6 +138,18 @@ const dom = {
   forecastLeftoverText: document.getElementById("forecastLeftoverText"),
   forecastCarryBtn: document.getElementById("forecastCarryBtn"),
   estimateHint: document.getElementById("estimateHint"),
+  quickEntryStatus: document.getElementById("quickEntryStatus"),
+  timeLog: document.getElementById("timeLog"),
+  timeLogTotal: document.getElementById("timeLogTotal"),
+  timeLogList: document.getElementById("timeLogList"),
+  timeEntryDuration: document.getElementById("timeEntryDuration"),
+  timeEntryDate: document.getElementById("timeEntryDate"),
+  timeEntryNote: document.getElementById("timeEntryNote"),
+  timeEntryEstimate: document.getElementById("timeEntryEstimate"),
+  timeEntrySave: document.getElementById("timeEntrySave"),
+  timeEntrySaveLabel: document.getElementById("timeEntrySaveLabel"),
+  timeEntryCancel: document.getElementById("timeEntryCancel"),
+  timeEntryHint: document.getElementById("timeEntryHint"),
   keyboardHints: document.getElementById("keyboardHints"),
   weekEdition: document.getElementById("weekEdition"),
   themeChoices: Array.from(document.querySelectorAll("[data-theme-choice]")),
@@ -218,6 +241,8 @@ const ui = {
   justDoneId: null,
   justMovedId: null,
   overtimeNotifiedFor: null,
+  editingEntryId: null,
+  lastDeletedEntry: null,
 };
 
 const THEME_STORAGE_KEY = "woche.theme.v1";
@@ -260,6 +285,8 @@ let lastKnownDay = isoDate(new Date());
 let pendingImport = null;
 let state = loadState();
 let tasksByDate = new Map();
+let categoryIndex = new Map();
+let quickCategoryIndex = null;
 let tasksByWeek = [];
 
 const TASK_PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
@@ -320,6 +347,8 @@ function weekTasks() {
 }
 
 function prepareTaskIndex() {
+  quickCategoryIndex = null;
+  categoryIndex = new Map(state.tasks.map((task) => [task.id, task.category]));
   const days = weekDays().map(isoDate);
   tasksByDate = new Map(days.map((day) => [day, []]));
 
@@ -409,8 +438,29 @@ function getTaskSeconds(task) {
   return seconds;
 }
 
-function weekFocusSeconds(tasks = weekTasks()) {
-  return tasks.reduce((total, task) => total + getTaskSeconds(task), 0);
+/**
+ * Tracked seconds per day for the given ISO dates: every booking (timer and
+ * manual) on the day it was worked, plus the live part of a running timer.
+ */
+function trackedByDate(dates, filter = null) {
+  return secondsByDate(state.sessions, dates, { activeTimer: state.activeTimer, filter });
+}
+
+/** Category of a booking's task; occurrence ids resolve to their series. */
+function entryCategory(taskId) {
+  if (categoryIndex.has(taskId)) return categoryIndex.get(taskId);
+  const separator = String(taskId).lastIndexOf("~");
+  return separator > 0 ? categoryIndex.get(taskId.slice(0, separator)) || null : null;
+}
+
+function trackedOn(dates, filter = null) {
+  let total = 0;
+  trackedByDate(dates, filter).forEach((seconds) => { total += seconds; });
+  return total;
+}
+
+function weekFocusSeconds() {
+  return trackedOn(weekDays().map(isoDate));
 }
 
 function getFocusTask() {
@@ -461,7 +511,7 @@ function renderHero() {
   const done = tasks.filter((task) => task.done).length;
   const open = tasks.length - done;
   const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
-  const focusSeconds = weekFocusSeconds(tasks);
+  const focusSeconds = weekFocusSeconds();
 
   dom.doneMetric.textContent = String(done);
   dom.totalMetric.textContent = `/ ${tasks.length}`;
@@ -485,7 +535,7 @@ function renderDayView() {
   const tasks = tasksForDay(dayKey);
   const openTasks = tasks.filter((task) => !task.done);
   const doneTasks = tasks.filter((task) => task.done);
-  const focusSeconds = tasks.reduce((total, task) => total + getTaskSeconds(task), 0);
+  const focusSeconds = trackedOn([dayKey]);
   const plannedSeconds = tasks.reduce((total, task) => total + (task.estimate * 60), 0);
   const progress = tasks.length ? Math.round((doneTasks.length / tasks.length) * 100) : 0;
   const weekdayIndex = (day.getDay() + 6) % 7;
@@ -662,7 +712,8 @@ function renderDayTasks(openTasks, doneTasks) {
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
             <strong>${escapeHtml(task.title)}</strong>
-            <span>${category.label} · ${formatDuration(seconds || (task.estimate * 60), "short")}</span>
+            <span>${category.label} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
+            ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>
           <button type="button" class="reopen-btn" data-reopen-id="${escapeHtml(task.id)}" title="Wieder auf die Liste setzen">
             <svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>
@@ -952,7 +1003,7 @@ function currentForecast() {
   const days = weekDays().map(isoDate);
   const todayKey = isoDate(new Date());
   const calibration = buildCalibration(state.tasks);
-  const capacity = dailyCapacity(state.tasks, todayKey);
+  const capacity = dailyCapacity(state.tasks, todayKey, state.sessions);
   const openByDay = {};
   days.forEach((day) => {
     openByDay[day] = tasksForDay(day)
@@ -1178,7 +1229,7 @@ function renderReview() {
   const tasks = weekTasks();
   const doneTasks = tasks.filter((task) => task.done);
   const openCount = tasks.length - doneTasks.length;
-  const focusSeconds = weekFocusSeconds(tasks);
+  const focusSeconds = weekFocusSeconds();
   const done = doneTasks.length;
   const rate = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
 
@@ -1201,13 +1252,15 @@ function renderReview() {
     dom.scoreNote.textContent = "Woche abgeschlossen.";
   }
 
+  const weekKeys = weekDays().map(isoDate);
+  const trackedPerDay = trackedByDate(weekKeys);
   const dayStats = weekDays().map((day) => {
     const dayKey = isoDate(day);
     const items = tasks.filter((task) => task.day === dayKey);
     return {
       day,
       planned: items.reduce((sum, task) => sum + (task.estimate * 60), 0),
-      actual: items.reduce((sum, task) => sum + getTaskSeconds(task), 0),
+      actual: trackedPerDay.get(dayKey) || 0,
       done: items.filter((task) => task.done).length,
       total: items.length,
     };
@@ -1258,7 +1311,7 @@ function renderReview() {
       category,
       count: items.length,
       done: items.filter((task) => task.done).length,
-      focus: items.reduce((sum, task) => sum + getTaskSeconds(task), 0),
+      focus: trackedOn(weekKeys, (entry) => entryCategory(entry.taskId) === key),
     };
   }).filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
 
@@ -1305,7 +1358,9 @@ function renderReview() {
             <strong>${escapeHtml(task.title)}</strong>
             <span>${category.label} · ${formatDayShort(parseISODate(task.day))}</span>
           </div>
-          <span class="completed-time">${formatDuration(seconds || (task.estimate * 60), "short")}</span>
+          ${seconds > 0
+    ? `<span class="completed-time">${formatDuration(seconds, "short")}</span>`
+    : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}" title="Tatsächlich aufgewendete Zeit eintragen">Zeit eintragen</button>`}
           <button type="button" class="completed-reopen" data-reopen-id="${escapeHtml(task.id)}" title="Wieder auf die Liste setzen">
             <svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>
             <span>Wieder öffnen</span>
@@ -1323,11 +1378,12 @@ function renderReview() {
     `;
   }
 
-  const weekTaskIds = new Set(tasks.map((task) => task.id));
+  // Bookings are listed by the day they were worked, not by the task's plan day.
+  const weekKeySet = new Set(weekKeys);
   const sessions = state.sessions
-    .filter((session) => weekTaskIds.has(session.taskId))
+    .filter((session) => weekKeySet.has(session.date))
     .slice()
-    .sort((a, b) => (Date.parse(b.endedAt) || 0) - (Date.parse(a.endedAt) || 0));
+    .sort((a, b) => b.date.localeCompare(a.date) || (Date.parse(b.endedAt) || 0) - (Date.parse(a.endedAt) || 0));
 
   dom.sessionCount.textContent = String(sessions.length);
   if (sessions.length) {
@@ -1335,23 +1391,24 @@ function renderReview() {
       const task = taskById(session.taskId);
       if (!task) return "";
       const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+      const manual = session.source === "manual";
       return `
-        <div class="session-item">
-          <span class="session-icon" aria-hidden="true"><svg class="icon"><use href="#i-play"/></svg></span>
-          <div class="session-body">
+        <button type="button" class="session-item" data-session-task-id="${escapeHtml(task.id)}" title="Aufgabe öffnen und Buchungen bearbeiten">
+          <span class="session-icon ${manual ? "is-manual" : ""}" aria-hidden="true"><svg class="icon"><use href="${manual ? "#i-pen" : "#i-play"}"/></svg></span>
+          <span class="session-body">
             <strong>${escapeHtml(task.title)}</strong>
-            <span>${category.label} · ${formatDayShort(parseISODate(session.date))}</span>
-          </div>
+            <span>${category.label} · ${formatDayShort(parseISODate(session.date))} · ${manual ? "nachgetragen" : "Timer"}${session.note ? ` · ${escapeHtml(session.note)}` : ""}</span>
+          </span>
           <span class="session-duration">${formatDuration(session.seconds, "short")}</span>
-        </div>
+        </button>
       `;
     }).join("");
   } else {
     dom.sessionList.innerHTML = `
       <div class="list-empty">
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
-        <span>Noch keine Fokussession</span>
-        <small>Starte den Timer – deine Zeit landet hier.</small>
+        <span>Noch keine Zeit gebucht</span>
+        <small>Starte den Timer oder trage Zeit direkt in einer Aufgabe ein.</small>
       </div>
     `;
   }
@@ -1540,8 +1597,8 @@ function syncViewTabs() {
 
 const VIEW_ORDER = ["day", "week", "review"];
 const KEYBOARD_HINTS = {
-  day: [["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
-  week: [["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+  day: [["S", "Schnellzeile"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+  week: [["S", "Schnellzeile"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
 };
 
@@ -1714,20 +1771,22 @@ function stopTimer(options = {}) {
   if (!timer) return 0;
 
   const task = taskById(timer.taskId);
-  const elapsed = Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000));
+  let elapsed = 0;
 
-  if (task && elapsed > 0) {
-    task.spent = (Number(task.spent) || 0) + elapsed;
-    state.sessions.push({
-      id: uid("session"),
+  if (task) {
+    // Booked on the day(s) actually worked; a session over midnight is split.
+    const entries = createTimerEntries({
       taskId: task.id,
-      date: task.day,
-      seconds: elapsed,
-      endedAt: new Date().toISOString(),
+      startedAt: timer.startedAt,
+      endedAt: Date.now(),
+      makeId: () => uid("session"),
     });
+    elapsed = sumSeconds(entries);
+    state.sessions.push(...entries);
   }
 
   state.activeTimer = null;
+  syncTrackedTime(state);
   saveState();
 
   if (!options.silent) {
@@ -1847,10 +1906,21 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     : "Jeder Tag wird separat abgehakt und zeitlich erfasst.";
   renderDayPicker(ui.modalDay);
   updateEstimateHint();
+  resetTimeEntryForm(task);
+  renderTimeLog();
+  if (options.logTime && task && !dom.timeEntryDuration.value) {
+    dom.timeEntryDuration.value = String(task.estimate);
+  }
 
   if (!dom.taskDialog.open) dom.taskDialog.showModal();
   document.body.classList.add("modal-open");
   window.setTimeout(() => {
+    if (options.logTime && !dom.timeLog.hidden) {
+      dom.timeLog.scrollIntoView({ block: "nearest" });
+      dom.timeEntryDuration.focus();
+      dom.timeEntryDuration.select();
+      return;
+    }
     dom.taskTitle.focus();
     if (task) dom.taskTitle.select();
   }, 40);
@@ -1870,8 +1940,377 @@ function enterCloneMode() {
   dom.taskRepeatDaily.disabled = false;
   dom.repeatWindow.hidden = true;
   dom.repeatNote.hidden = true;
+  renderTimeLog();
   dom.taskTitle.focus();
   dom.taskTitle.select();
+}
+
+/* --------------------------------------------------------------------------
+   Schnellzeile: one sentence becomes a task (see quick-entry.js)
+   -------------------------------------------------------------------------- */
+
+const quickEntries = Array.from(document.querySelectorAll("[data-quick-entry]")).map((root) => ({
+  view: root.dataset.quickEntry,
+  root,
+  input: root.querySelector(".quick-entry-input"),
+  chips: root.querySelector(".quick-entry-chips"),
+  override: null,
+}));
+
+function quickIndex() {
+  if (!quickCategoryIndex) quickCategoryIndex = buildCategoryIndex(state.isDemo ? [] : state.tasks);
+  return quickCategoryIndex;
+}
+
+/** Without a day in the sentence: the selected day, or today / Monday of the shown week. */
+function quickBaseDay(view) {
+  if (view === "day") return isoDate(ui.anchor);
+  const days = weekDays().map(isoDate);
+  const today = isoDate(new Date());
+  return days.includes(today) ? today : days[0];
+}
+
+function quickDraft(entry) {
+  const draft = parseQuickEntry(entry.input.value, {
+    todayKey: isoDate(new Date()),
+    baseDay: quickBaseDay(entry.view),
+    categoryIndex: quickIndex(),
+  });
+  if (entry.override && draft.categorySource !== "tag") {
+    draft.category = entry.override;
+    draft.categorySource = "chosen";
+  }
+  return draft;
+}
+
+function renderQuickChips(entry) {
+  const value = entry.input.value.trim();
+  entry.chips.hidden = !value;
+  entry.root.classList.toggle("is-active", Boolean(value));
+  if (!value) {
+    entry.chips.innerHTML = "";
+    return;
+  }
+
+  const draft = quickDraft(entry);
+  const category = CATEGORIES[draft.category] || CATEGORIES.sonstiges;
+  const options = Object.entries(CATEGORIES)
+    .map(([key, item]) => `<option value="${key}" ${key === draft.category ? "selected" : ""}>${item.label}</option>`)
+    .join("");
+  const categoryNote = { learned: "vorgeschlagen", default: "Standard", chosen: "gewählt", tag: "" }[draft.categorySource];
+
+  entry.chips.innerHTML = `
+    <span class="qe-chip ${draft.dayExplicit ? "" : "is-default"}" data-qe="day">
+      <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>${formatDayShort(parseISODate(draft.day))}
+    </span>
+    <span class="qe-chip ${draft.estimateExplicit ? "" : "is-default"}" data-qe="estimate">
+      <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${draft.estimateExplicit ? "" : "~"}${formatDuration(draft.estimate * 60, "short")}${draft.estimateExplicit ? "" : " · Standard"}
+    </span>
+    <label class="qe-chip qe-chip-select ${draft.categorySource === "default" ? "is-default" : ""}" style="--cat:${category.color}" data-qe="category">
+      <i aria-hidden="true"></i>
+      <span class="sr-only">Kategorie</span>
+      <select data-quick-category aria-label="Kategorie${categoryNote ? ` (${categoryNote})` : ""}">${options}</select>
+      ${categoryNote ? `<small>${categoryNote}</small>` : ""}
+    </label>
+    ${draft.priority === "high" ? '<span class="qe-chip is-priority" data-qe="priority">! Hoch</span>' : ""}
+    ${draft.valid ? "" : '<span class="qe-hint is-error">Es fehlt noch ein Titel.</span>'}
+    ${draft.hints.map((hint) => `<span class="qe-hint">${escapeHtml(hint)}</span>`).join("")}
+  `;
+}
+
+function resetQuickEntry(entry) {
+  entry.input.value = "";
+  entry.override = null;
+  renderQuickChips(entry);
+}
+
+function newTaskFromDraft(draft) {
+  return {
+    id: uid("task"),
+    title: draft.title,
+    notes: "",
+    day: draft.day,
+    category: draft.category,
+    priority: draft.priority,
+    estimate: draft.estimate,
+    repeat: null,
+    spent: 0,
+    done: false,
+    completedAt: null,
+    createdAt: Date.now(),
+  };
+}
+
+function saveQuickEntry(entry) {
+  const draft = quickDraft(entry);
+  if (!draft.valid) {
+    renderQuickChips(entry);
+    dom.quickEntryStatus.textContent = "Es fehlt noch ein Titel.";
+    return;
+  }
+
+  const task = newTaskFromDraft(draft);
+  state.tasks.push(task);
+  if (!state.focusTaskId) state.focusTaskId = task.id;
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  resetQuickEntry(entry);
+  entry.input.focus();
+
+  const when = formatDayShort(parseISODate(task.day));
+  const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+  dom.quickEntryStatus.textContent = `„${task.title}“ geplant: ${when}, ${formatDuration(task.estimate * 60, "short")}, ${category.label}.`;
+
+  const visible = entry.view === "day"
+    ? task.day === isoDate(ui.anchor)
+    : weekDays().some((day) => isoDate(day) === task.day);
+  if (!visible) {
+    showToast(`„${task.title}“ für ${when} geplant.`, {
+      label: "Anzeigen",
+      duration: 6000,
+      action: () => selectDay(task.day),
+    });
+  } else {
+    showToast(`„${task.title}“ geplant.`);
+  }
+}
+
+/** Ctrl+Enter: continue in the full dialog with everything already recognised. */
+function openQuickInDialog(entry) {
+  const draft = quickDraft(entry);
+  if (!weekDays().some((day) => isoDate(day) === draft.day)) {
+    ui.anchor = parseISODate(draft.day);
+    renderAll();
+  }
+  openTaskDialog(null, draft.day);
+  dom.taskTitle.value = draft.title;
+  dom.taskCategory.value = draft.category;
+  dom.taskPriority.value = draft.priority;
+  const preset = Array.from(dom.taskEstimate.options).some((option) => option.value === String(draft.estimate));
+  dom.taskEstimate.value = preset ? String(draft.estimate) : "custom";
+  dom.taskEstimateCustom.value = preset ? "" : String(draft.estimate);
+  dom.taskEstimateCustom.hidden = preset;
+  dom.taskEstimateCustom.required = !preset;
+  updateEstimateHint();
+  resetQuickEntry(entry);
+}
+
+function focusQuickEntry() {
+  if (ui.view === "review") switchView("week");
+  const entry = quickEntries.find((item) => item.view === ui.view);
+  if (!entry) return;
+  entry.input.focus();
+  entry.input.scrollIntoView({ block: "nearest" });
+}
+
+quickEntries.forEach((entry) => {
+  entry.input.addEventListener("input", () => renderQuickChips(entry));
+  entry.input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      openQuickInDialog(entry);
+    } else if (event.key === "Enter" && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      saveQuickEntry(entry);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (entry.input.value) resetQuickEntry(entry);
+      else entry.input.blur();
+    }
+  });
+  entry.chips.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-quick-category]")) return;
+    entry.override = event.target.value;
+    renderQuickChips(entry);
+    entry.input.focus();
+  });
+});
+
+/* --------------------------------------------------------------------------
+   Zeiterfassung im Aufgabendialog (timer-independent bookings)
+   -------------------------------------------------------------------------- */
+
+const TIME_LOG_HINT = "Wird sofort gespeichert – unabhängig vom Timer und vom Status der Aufgabe.";
+
+function timeLogTask() {
+  return ui.editingId && !ui.cloneMode ? taskById(ui.editingId) : null;
+}
+
+/** Work on a past task most likely happened on its day; otherwise today. */
+function defaultEntryDate(task) {
+  const today = isoDate(new Date());
+  return task && task.day < today ? task.day : today;
+}
+
+function setTimeLogMessage(text, isError = false) {
+  dom.timeEntryHint.textContent = text;
+  dom.timeEntryHint.classList.toggle("is-error", isError);
+  dom.timeEntryDuration.setAttribute("aria-invalid", String(isError));
+}
+
+function resetTimeEntryForm(task = timeLogTask()) {
+  ui.editingEntryId = null;
+  dom.timeEntryDuration.value = "";
+  dom.timeEntryNote.value = "";
+  dom.timeEntryDate.max = isoDate(new Date());
+  dom.timeEntryDate.value = defaultEntryDate(task);
+  dom.timeEntrySaveLabel.textContent = "Zeit eintragen";
+  dom.timeEntryCancel.hidden = true;
+  setTimeLogMessage(TIME_LOG_HINT);
+}
+
+function formatEntryDurationInput(seconds) {
+  const minutes = Math.round(seconds / 60);
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}` : String(minutes);
+}
+
+function sortedEntries(taskId) {
+  return entriesForTask(state.sessions, taskId)
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || (Date.parse(b.endedAt) || 0) - (Date.parse(a.endedAt) || 0));
+}
+
+function renderTimeLog() {
+  const task = timeLogTask();
+  dom.timeLog.hidden = !task;
+  if (!task) return;
+
+  const entries = sortedEntries(task.id);
+  const running = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
+  const total = sumSeconds(entries);
+  dom.timeLogTotal.textContent = `${total > 0 ? formatTracked(total) : "0 Min"}${running ? " · Timer läuft" : ""}`;
+  dom.timeEntryEstimate.textContent = `wie geschätzt (${formatDuration(task.estimate * 60, "short")})`;
+  dom.timeEntryEstimate.dataset.minutes = String(task.estimate);
+
+  if (!entries.length) {
+    dom.timeLogList.innerHTML = `<li class="time-log-empty">${task.done
+      ? "Erledigt, aber noch ohne Zeit. Trag ein, wie lange es wirklich gedauert hat."
+      : "Noch keine Zeit gebucht. Starte den Timer oder trag gearbeitete Zeit hier ein."}</li>`;
+    return;
+  }
+
+  dom.timeLogList.innerHTML = entries.map((entry) => {
+    const manual = entry.source === "manual";
+    const day = formatDayShort(parseISODate(entry.date));
+    return `
+      <li class="time-log-item ${ui.editingEntryId === entry.id ? "is-editing" : ""}">
+        <span class="time-log-source ${manual ? "is-manual" : ""}">${manual ? "nachgetragen" : "Timer"}</span>
+        <span class="time-log-when">${day}${entry.note ? `<small>${escapeHtml(entry.note)}</small>` : ""}</span>
+        <strong class="time-log-duration-value">${formatTracked(entry.seconds)}</strong>
+        <button type="button" class="time-log-action" data-edit-entry="${escapeHtml(entry.id)}" aria-label="Buchung vom ${day} bearbeiten" title="Bearbeiten">
+          <svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>
+        </button>
+        <button type="button" class="time-log-action is-danger" data-delete-entry="${escapeHtml(entry.id)}" aria-label="Buchung vom ${day} löschen" title="Löschen">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+        </button>
+      </li>
+    `;
+  }).join("");
+}
+
+function afterBookingChange(task) {
+  state.isDemo = false;
+  syncTrackedTime(state);
+  saveState();
+  renderAll();
+  resetTimeEntryForm(task ? taskById(task.id) : null);
+  renderTimeLog();
+}
+
+function saveTimeEntry() {
+  const task = timeLogTask();
+  if (!task) return;
+  const seconds = parseDuration(dom.timeEntryDuration.value);
+  if (seconds === null) {
+    setTimeLogMessage("Bitte gib die Dauer ein, z. B. 45 (Minuten), 1:30 oder 1,5 h.", true);
+    dom.timeEntryDuration.focus();
+    return;
+  }
+
+  const candidate = {
+    taskId: task.id,
+    date: dom.timeEntryDate.value,
+    seconds,
+    note: dom.timeEntryNote.value.trim(),
+  };
+  const error = validateManualEntry(candidate, state.sessions, {
+    todayKey: isoDate(new Date()),
+    ignoreId: ui.editingEntryId,
+    timerRunningForTask: Boolean(state.activeTimer && state.activeTimer.taskId === task.id),
+  });
+  if (error) {
+    setTimeLogMessage(error, true);
+    dom.timeEntryDuration.focus();
+    return;
+  }
+
+  let message;
+  if (ui.editingEntryId) {
+    const entry = state.sessions.find((item) => item.id === ui.editingEntryId);
+    if (!entry) {
+      resetTimeEntryForm(task);
+      setTimeLogMessage("Diese Buchung gibt es nicht mehr.", true);
+      return;
+    }
+    if (entry.date !== candidate.date) {
+      entry.endedAt = parseISODate(candidate.date).toISOString();
+    }
+    entry.seconds = seconds;
+    entry.date = candidate.date;
+    entry.note = candidate.note;
+    message = "Buchung korrigiert.";
+  } else {
+    state.sessions.push(createManualEntry({ ...candidate, makeId: () => uid("session") }));
+    message = `${formatDuration(seconds, "long")} am ${formatDayShort(parseISODate(candidate.date))} gebucht.`;
+  }
+
+  afterBookingChange(task);
+  // Feedback stays inside the dialog: a toast behind a modal is not reachable.
+  setTimeLogMessage(message);
+}
+
+function editTimeEntry(entryId) {
+  const entry = state.sessions.find((item) => item.id === entryId);
+  if (!entry) return;
+  ui.editingEntryId = entry.id;
+  dom.timeEntryDuration.value = formatEntryDurationInput(entry.seconds);
+  dom.timeEntryDate.value = entry.date;
+  dom.timeEntryNote.value = entry.note || "";
+  dom.timeEntrySaveLabel.textContent = "Änderung speichern";
+  dom.timeEntryCancel.hidden = false;
+  setTimeLogMessage(`Du korrigierst die Buchung vom ${formatDayShort(parseISODate(entry.date))}.`);
+  renderTimeLog();
+  dom.timeEntryDuration.focus();
+  dom.timeEntryDuration.select();
+}
+
+function deleteTimeEntry(entryId) {
+  const index = state.sessions.findIndex((item) => item.id === entryId);
+  if (index < 0) return;
+  const task = timeLogTask();
+  const [removed] = state.sessions.splice(index, 1);
+  afterBookingChange(task);
+  ui.lastDeletedEntry = removed;
+  // Undo lives next to the list: the modal dialog makes toasts unreachable.
+  setTimeLogMessage(`Buchung über ${formatTracked(removed.seconds)} gelöscht.`);
+  const undo = document.createElement("button");
+  undo.type = "button";
+  undo.className = "log-time-link";
+  undo.dataset.undoEntry = "true";
+  undo.textContent = "Rückgängig";
+  dom.timeEntryHint.append(" ", undo);
+  undo.focus();
+}
+
+function undoDeleteTimeEntry() {
+  const removed = ui.lastDeletedEntry;
+  ui.lastDeletedEntry = null;
+  if (!removed || state.sessions.some((item) => item.id === removed.id)) return;
+  state.sessions.push(removed);
+  afterBookingChange(timeLogTask());
+  setTimeLogMessage("Buchung wiederhergestellt.");
 }
 
 function closeTaskDialog() {
@@ -2355,10 +2794,60 @@ dom.dayFocusDone.addEventListener("click", (event) => {
 });
 
 dom.reviewView.addEventListener("click", (event) => {
+  const logButton = event.target.closest("[data-log-time-id]");
+  if (logButton) {
+    openTaskDialog(logButton.dataset.logTimeId, null, { logTime: true });
+    return;
+  }
+  const sessionItem = event.target.closest("[data-session-task-id]");
+  if (sessionItem) {
+    openTaskDialog(sessionItem.dataset.sessionTaskId);
+    return;
+  }
   const reopenButton = event.target.closest("[data-reopen-id]");
   if (!reopenButton) return;
   const task = taskById(reopenButton.dataset.reopenId);
   if (task) setTaskDone(task, false);
+});
+
+dom.timeLog.addEventListener("click", (event) => {
+  const quick = event.target.closest("[data-quick-duration]");
+  if (quick) {
+    const minutes = quick.dataset.quickDuration === "estimate" ? quick.dataset.minutes : quick.dataset.quickDuration;
+    dom.timeEntryDuration.value = String(minutes);
+    setTimeLogMessage(TIME_LOG_HINT);
+    dom.timeEntryDuration.focus();
+    return;
+  }
+  const edit = event.target.closest("[data-edit-entry]");
+  if (edit) {
+    editTimeEntry(edit.dataset.editEntry);
+    return;
+  }
+  const remove = event.target.closest("[data-delete-entry]");
+  if (remove) {
+    deleteTimeEntry(remove.dataset.deleteEntry);
+    return;
+  }
+  if (event.target.closest("[data-undo-entry]")) {
+    undoDeleteTimeEntry();
+    return;
+  }
+  if (event.target.closest("#timeEntrySave")) {
+    saveTimeEntry();
+    return;
+  }
+  if (event.target.closest("#timeEntryCancel")) {
+    resetTimeEntryForm();
+    renderTimeLog();
+  }
+});
+
+// Enter inside the booking fields books time instead of submitting the task form.
+dom.timeLog.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches("input")) return;
+  event.preventDefault();
+  saveTimeEntry();
 });
 
 dom.dayView.addEventListener("keydown", (event) => {
@@ -2371,6 +2860,12 @@ dom.dayView.addEventListener("keydown", (event) => {
 });
 
 dom.dayView.addEventListener("click", (event) => {
+  const logButton = event.target.closest("[data-log-time-id]");
+  if (logButton) {
+    openTaskDialog(logButton.dataset.logTimeId, null, { logTime: true });
+    return;
+  }
+
   const focusButton = event.target.closest("[data-day-focus-id]");
   if (focusButton) {
     const task = taskById(focusButton.dataset.dayFocusId);
@@ -2626,6 +3121,9 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "t") {
     event.preventDefault();
     goToToday();
+  } else if (event.key.toLowerCase() === "s") {
+    event.preventDefault();
+    focusQuickEntry();
   } else if (["1", "2", "3"].includes(event.key)) {
     event.preventDefault();
     switchView(VIEW_ORDER[Number(event.key) - 1]);
@@ -2691,6 +3189,11 @@ Object.defineProperties(window, {
 });
 Object.assign(window, {
   addDays,
+  buildCategoryIndex,
+  parseQuickEntry,
+  parseDuration,
+  syncTrackedTime,
+  validateManualEntry,
   buildCalibration,
   carryOverLeftovers,
   currentForecast,
