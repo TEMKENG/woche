@@ -176,6 +176,8 @@ export function normalizeState(raw) {
       done: Boolean(task.done),
       completedAt: Number.isFinite(completedAt) ? completedAt : (task.done ? Date.now() : null),
       createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
+      // How often the task already wandered from a past day to a later one.
+      deferrals: clamp(Math.round(Number(task.deferrals) || 0), 0, 999),
       repeat: normalizeRepeat(task.repeat, task.day),
     };
   }).filter(Boolean);

@@ -5045,3 +5045,211 @@ button.session-item:hover {
     display: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Weichenstellung: leftovers from past days, one decision each
+   -------------------------------------------------------------------------- */
+
+.triage {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--orange);
+  border-radius: var(--radius-sm);
+  background: var(--paper-tint);
+}
+
+.triage[hidden] {
+  display: none;
+}
+
+.triage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.triage-head h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+}
+
+.triage-head .panel-count {
+  display: inline-grid;
+  font-family: var(--sans);
+}
+
+.triage-intro {
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.triage-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.triage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+}
+
+.triage-row.is-wanderer {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--orange) 55%, var(--line));
+}
+
+.triage-task {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.triage-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--cat, var(--grey));
+}
+
+.triage-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.triage-copy strong {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+}
+
+.triage-copy small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.triage-wander {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-2);
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: var(--fs-xs);
+}
+
+.triage-link {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: transparent;
+}
+
+.triage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.triage-btn {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  background: transparent;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.triage-btn small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.triage-btn:hover {
+  border-color: var(--ink);
+  background: var(--surface-strong);
+}
+
+.triage-btn.is-primary {
+  border-color: var(--ink);
+  color: var(--surface);
+  background: var(--ink);
+}
+
+.triage-btn.is-primary:hover {
+  background: color-mix(in srgb, var(--ink) 85%, var(--bg));
+}
+
+.triage-btn.is-quiet {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.triage-btn.is-quiet:hover {
+  color: var(--danger);
+  border-color: transparent;
+  background: transparent;
+}
+
+.triage-row.is-wanderer .triage-btn.is-quiet {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  .triage-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .triage-actions {
+    justify-content: flex-start;
+  }
+
+  .triage-btn {
+    min-height: 40px;
+  }
+}
+
+.wander-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px dashed color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--danger);
+  font-size: var(--fs-micro);
+  font-weight: 650;
+  white-space: nowrap;
+}

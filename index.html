@@ -226,6 +226,17 @@
             <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
             <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
           </div>
+          <section class="triage" id="dayTriage" aria-labelledby="dayTriageTitle" hidden>
+            <div class="triage-head">
+              <div>
+                <p class="section-kicker">Weichenstellung</p>
+                <h3 id="dayTriageTitle">Liegen geblieben <span class="panel-count" id="dayTriageCount">0</span></h3>
+              </div>
+              <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+            </div>
+            <p class="triage-intro" id="dayTriageIntro"></p>
+            <ul class="triage-list" id="dayTriageList"></ul>
+          </section>
           <div class="day-kanban" aria-label="Aufgaben nach Status">
             <section class="day-kanban-column" aria-labelledby="dayOpenTitle">
               <div class="day-kanban-head">

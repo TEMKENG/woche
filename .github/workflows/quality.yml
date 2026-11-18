@@ -11,6 +11,7 @@ on:
       - time-entries.js
       - quick-entry.js
       - day-clock.js
+      - leftover-triage.js
       - index.html
       - styles.css
       - serve.ps1
