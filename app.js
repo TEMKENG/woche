@@ -24,6 +24,7 @@ import {
 } from "./date-utils.js";
 import {
   CATEGORIES,
+  categoryIcon,
   PRIORITY_LABELS,
   createEmptyState,
   createSeedState,
@@ -681,7 +682,7 @@ function dayTaskMarkup(task) {
       </button>
       <div class="day-task-body">
         <div class="day-task-kicker">
-          <span class="task-cat" style="--cat:${category.color}"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${category.label}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? `<span class="repeat-badge">Täglich ${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
           ${wandererBadge(task)}
@@ -768,7 +769,7 @@ function renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeco
 
   dom.dayCategoryList.innerHTML = categoryStats.map((item) => `
     <div class="day-category-row" style="--cat:${item.category.color}">
-      <span class="day-category-name"><i aria-hidden="true"></i>${item.category.label}</span>
+      <span class="day-category-name" style="--cat-ink:${item.category.ink}">${categoryIcon(item.key)}${item.category.label}</span>
       <strong>${item.count}</strong>
       <span class="day-category-track" aria-hidden="true"><i style="width:${(item.count / tasks.length) * 100}%"></i></span>
     </div>
@@ -1275,7 +1276,7 @@ function renderDayTriage(dayKey, todayKey) {
     return `
       <li class="triage-row ${wanderer ? "is-wanderer" : ""}" data-triage-row="${escapeHtml(task.id)}">
         <div class="triage-task">
-          <span class="triage-dot" style="--cat:${category.color}" aria-hidden="true"></span>
+          <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
             <small>${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
@@ -1574,7 +1575,7 @@ function renderReview() {
       return `
         <div class="category-row" style="--cat:${item.category.color}" title="${escapeHtml(detail)}">
           <div class="category-row-head">
-            <span class="category-dot" aria-hidden="true"></span>
+            <span class="category-dot" aria-hidden="true">${categoryIcon(item.key)}</span>
             <span>${item.category.label}</span>
             <span>${item.count}</span>
           </div>
@@ -3522,6 +3523,7 @@ Object.assign(window, {
   msUntilNextLocalDay,
   addDays,
   buildCategoryIndex,
+  CATEGORIES,
   parseQuickEntry,
   parseDuration,
   syncTrackedTime,

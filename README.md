@@ -136,7 +136,7 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 
 ### Weitere Funktionen
 
-- **Aufgaben:** Titel, Notiz, Tag, Kategorie (12 feste: Arbeit, Familie, Privat, Soziales, Haushalt, Finanzen, Orga, Gesundheit, Erholung, Lernen, Kreativ, Sonstiges), Dauer, Priorität. Duplizieren und Löschen sind möglich.
+- **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
 - **Tägliche Wiederholung** mit Zeitfenster (z. B. „Spaziergang 12:30–13:30“). Jeder Tag wird einzeln abgehakt.
 - **Verschieben per Drag & Drop** zwischen den Tagen im Wochenboard.
 - **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Einmal pro Woche erinnert `woche.` an ein Backup.

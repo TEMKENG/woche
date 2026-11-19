@@ -224,6 +224,25 @@ svg {
   stroke-linejoin: round;
 }
 
+/* Category icons take the category colour; the darker ink keeps contrast on light surfaces. */
+.cat-icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--cat-ink, var(--cat, var(--muted)));
+  stroke-width: 2;
+}
+
+:root[data-theme="dark"] .cat-icon {
+  color: var(--cat, var(--muted));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cat-icon {
+    color: var(--cat, var(--muted));
+  }
+}
+
 .icon .fill,
 .icon.fill {
   fill: currentColor;
@@ -2057,11 +2076,13 @@ kbd {
 }
 
 .category-dot {
-  width: 6px;
-  height: 6px;
+  display: inline-flex;
   flex: none;
-  border-radius: 50%;
-  background: var(--cat);
+  color: var(--cat);
+}
+
+.category-dot .cat-icon {
+  color: var(--cat);
 }
 
 .category-row-head span:last-child {
@@ -4532,11 +4553,8 @@ body .view.is-entering-prev {
   gap: var(--space-2);
 }
 
-.day-category-name i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--cat);
+.day-category-name .cat-icon {
+  color: var(--cat);
 }
 
 .day-category-track {
@@ -5167,12 +5185,9 @@ button.session-item:hover {
 }
 
 .triage-dot {
-  width: 9px;
-  height: 9px;
+  display: inline-flex;
   flex: 0 0 auto;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: var(--cat, var(--grey));
+  margin-top: 3px;
 }
 
 .triage-copy {

@@ -4,20 +4,36 @@ import { clamp, uid } from "./utils.js";
 
 export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
+/**
+ * The single list of categories. The key is what is stored on a task and
+ * must never change; label, colours and icon (a symbol id in index.html,
+ * "i-cat-<key>") are display only. A new category is one new line here,
+ * one symbol in the sprite and optionally a few words in quick-entry.js.
+ * Order = order in the category select.
+ */
 export const CATEGORIES = {
   arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
-  familie: { label: "Familie", color: "#d75f88", ink: "#a63c63" },
+  familie: { label: "Familie & Kinder", color: "#d75f88", ink: "#a63c63" },
   privat: { label: "Privat", color: "#6d8fe4", ink: "#4968b3" },
   soziales: { label: "Soziales", color: "#4f9fc7", ink: "#2d7492" },
   haushalt: { label: "Haushalt", color: "#4c9b87", ink: "#256b5b" },
   finanzen: { label: "Finanzen", color: "#7d8f5a", ink: "#5d6c3c" },
+  verwaltung: { label: "Behörden & Papiere", color: "#6f8296", ink: "#4a5a6b" },
   orga: { label: "Orga", color: "#bd9551", ink: "#896428" },
   gesundheit: { label: "Gesundheit", color: "#4d9f76", ink: "#357554" },
+  glaube: { label: "Glaube & Gebet", color: "#5866b8", ink: "#3c478f" },
+  reisen: { label: "Reisen & Ausflüge", color: "#1f9eb3", ink: "#14707f" },
   erholung: { label: "Erholung", color: "#d1935d", ink: "#a36532" },
   lernen: { label: "Lernen", color: "#9575d3", ink: "#6d4dab" },
   kreativ: { label: "Kreativ", color: "#b263ad", ink: "#803f7c" },
   sonstiges: { label: "Sonstiges", color: "#969187", ink: "#6b675e" },
 };
+
+/** Small inline icon for a category; falls back to "sonstiges". */
+export function categoryIcon(key) {
+  const safe = Object.prototype.hasOwnProperty.call(CATEGORIES, key) ? key : "sonstiges";
+  return `<svg class="icon cat-icon" aria-hidden="true"><use href="#i-cat-${safe}"/></svg>`;
+}
 
 export const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
 

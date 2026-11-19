@@ -1,4 +1,5 @@
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
+import { CATEGORIES } from "./state-model.js";
 
 /* ==========================================================================
    quick-entry.js — Schnellzeile
@@ -10,10 +11,8 @@ import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
    Pure functions, no DOM access.
    ========================================================================== */
 
-export const CATEGORY_KEYS = [
-  "arbeit", "familie", "privat", "soziales", "haushalt", "finanzen",
-  "orga", "gesundheit", "erholung", "lernen", "kreativ", "sonstiges",
-];
+// Derived from state-model.js so a new category is recognised as #tag at once.
+export const CATEGORY_KEYS = Object.keys(CATEGORIES);
 export const DEFAULT_ESTIMATE = 30;
 export const MIN_SUGGESTION_VOTES = 2;
 export const MIN_SUGGESTION_SHARE = 0.6;
@@ -45,6 +44,14 @@ const DICTIONARY = {
   kreativ: ["zeichnen", "malen", "foto", "fotobuch", "musik", "gitarre", "klavier", "basteln", "design", "schreiben"],
   orga: ["planung", "wochenplanung", "inbox", "organisieren", "kalender", "termine", "backup", "ablage", "review"],
   privat: ["auto", "werkstatt", "reparatur", "friseur", "post", "paket"],
+  // Word stems are the first five letters, so words that would collide with
+  // other categories or weekday names (freitagsgebet, reisepass) stay out.
+  reisen: ["reise", "reisen", "flug", "flughafen", "hotel", "koffer", "packen", "zug", "bahn", "ausflug",
+    "ferienwohnung", "check-in", "boarding", "roadtrip"],
+  glaube: ["gebet", "beten", "moschee", "kirche", "gottesdienst", "koran", "bibel", "fajr", "dhuhr", "asr",
+    "maghrib", "isha", "jumua", "andacht"],
+  verwaltung: ["amt", "behoerde", "buergeramt", "antrag", "formular", "ausweis", "kuendigen", "kuendigung",
+    "vertrag", "anmeldung", "zulassung"],
 };
 
 export function fold(text) {
