@@ -1062,6 +1062,178 @@ kbd {
   transition: width 500ms var(--ease);
 }
 
+.focus-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.focus-search-icon {
+  position: absolute;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: rgba(244, 241, 231, 0.6);
+  pointer-events: none;
+}
+
+.focus-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 64px 0 34px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  outline: 0;
+  color: rgba(244, 241, 231, 0.92);
+  font: inherit;
+  font-size: 0.8125rem;
+  background: rgba(255, 255, 255, 0.055);
+  transition: border-color 160ms ease, background 160ms ease;
+  appearance: none;
+}
+
+.focus-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.focus-search input::placeholder {
+  color: rgba(244, 241, 231, 0.5);
+}
+
+.focus-search input:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.focus-search input:focus-visible {
+  border-color: rgba(244, 241, 231, 0.7);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.focus-search input:disabled {
+  opacity: 0.6;
+}
+
+.focus-search-key {
+  position: absolute;
+  right: 10px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 5px;
+  color: rgba(244, 241, 231, 0.55);
+  font-size: 0.6875rem;
+  pointer-events: none;
+}
+
+.focus-panel.is-searching .focus-search-key,
+.focus-search input:disabled ~ .focus-search-key {
+  display: none;
+}
+
+.focus-search-clear {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: rgba(244, 241, 231, 0.75);
+  background: transparent;
+}
+
+.focus-search-clear:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.focus-search-clear .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.focus-results {
+  display: grid;
+  max-height: 228px;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  list-style: none;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.focus-result {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  color: rgba(244, 241, 231, 0.92);
+  text-align: left;
+  background: transparent;
+}
+
+.focus-result:hover,
+.focus-result:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.focus-result.is-selected {
+  box-shadow: inset 2px 0 0 rgba(244, 241, 231, 0.75);
+}
+
+.focus-result-dot {
+  width: 7px;
+  height: 7px;
+  grid-row: span 2;
+  border-radius: 50%;
+  background: var(--cat);
+}
+
+.focus-result-title {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-result-meta,
+.focus-results-more {
+  color: rgba(244, 241, 231, 0.6);
+  font-size: 0.6875rem;
+}
+
+.focus-results-more {
+  padding: 4px 8px;
+}
+
+.focus-results-empty {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  color: rgba(244, 241, 231, 0.75);
+  font-size: 0.75rem;
+}
+
+.focus-results-reset {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  color: rgba(244, 241, 231, 0.92);
+  font-size: 0.75rem;
+  font-weight: 650;
+  background: transparent;
+}
+
 .focus-task-row {
   display: flex;
   align-items: stretch;

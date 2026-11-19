@@ -31,7 +31,7 @@ import {
   normalizeState,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
-import { buildCategoryIndex, parseQuickEntry } from "./quick-entry.js";
+import { buildCategoryIndex, fold, parseQuickEntry } from "./quick-entry.js";
 import {
   createManualEntry,
   createTimerEntries,
@@ -179,6 +179,10 @@ const dom = {
   focusProgressPct: document.getElementById("focusProgressPct"),
   focusProgressFill: document.getElementById("focusProgressFill"),
   focusTaskSelect: document.getElementById("focusTaskSelect"),
+  focusSearch: document.getElementById("focusSearch"),
+  focusSearchClear: document.getElementById("focusSearchClear"),
+  focusResults: document.getElementById("focusResults"),
+  focusResultsStatus: document.getElementById("focusResultsStatus"),
   focusDoneBtn: document.getElementById("focusDoneBtn"),
   focusToggle: document.getElementById("focusToggle"),
   focusToggleLabel: document.getElementById("focusToggleLabel"),
@@ -831,6 +835,8 @@ function renderFocus() {
     dom.focusTaskSelect.value = selected.id;
   }
   dom.focusTaskSelect.disabled = Boolean(state.activeTimer) || optionTasks.length === 0;
+  ui.focusCandidates = optionTasks;
+  renderFocusSearch();
 
   const seconds = selected ? getTaskSeconds(selected) : 0;
   const targetSeconds = selected ? selected.estimate * 60 : 0;
@@ -875,6 +881,104 @@ function renderFocus() {
   } else {
     dom.focusHint.textContent = "Der Timer läuft auch beim Neuladen weiter.";
   }
+}
+
+/* --------------------------------------------------------------------------
+   Focus search: narrows the tasks the focus can start on. Read-only – it
+   never changes a task; only picking a result sets the focus task.
+   -------------------------------------------------------------------------- */
+
+const FOCUS_RESULT_LIMIT = 8;
+
+/** Lower-case, umlaut-folded search text of a task (title, category, notes, day, priority). */
+function focusSearchText(task) {
+  const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+  const date = parseISODate(task.day);
+  return fold([
+    task.title,
+    category.label,
+    task.category,
+    task.notes,
+    WEEKDAYS_LONG[(date.getDay() + 6) % 7],
+    formatDayShort(date),
+    task.priority !== "normal" ? PRIORITY_LABELS[task.priority] : "",
+  ].join(" | "));
+}
+
+/** Every word of the query must appear somewhere (AND), in any order. */
+function filterFocusTasks(tasks, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return tasks.slice();
+  return tasks.filter((task) => {
+    const text = focusSearchText(task);
+    return words.every((word) => text.includes(word));
+  });
+}
+
+function renderFocusSearch() {
+  if (!dom.focusSearch) return;
+  const running = Boolean(state.activeTimer);
+  const candidates = ui.focusCandidates || [];
+  dom.focusSearch.disabled = running || candidates.length === 0;
+  dom.focusSearch.placeholder = running
+    ? "Timer läuft – zum Suchen erst stoppen"
+    : (candidates.length ? `In ${candidates.length} ${plural(candidates.length, "Aufgabe", "Aufgaben")} suchen …` : "Keine offenen Aufgaben");
+  if (dom.focusSearch.disabled && dom.focusSearch.value) dom.focusSearch.value = "";
+
+  const query = dom.focusSearch.value.trim();
+  dom.focusSearchClear.hidden = !query;
+  dom.focusPanel.classList.toggle("is-searching", Boolean(query));
+  if (!query) {
+    dom.focusResults.hidden = true;
+    dom.focusResults.innerHTML = "";
+    dom.focusResultsStatus.textContent = "";
+    return;
+  }
+
+  const matches = filterFocusTasks(candidates, query);
+  dom.focusResults.hidden = false;
+  dom.focusResultsStatus.textContent = matches.length ? `${matches.length} Treffer` : "Keine Treffer";
+  if (!matches.length) {
+    dom.focusResults.innerHTML = `
+      <li class="focus-results-empty">
+        <span>Keine offene Aufgabe zu „${escapeHtml(query)}“.</span>
+        <button type="button" class="focus-results-reset" data-focus-search-reset>Suche zurücksetzen</button>
+      </li>`;
+    return;
+  }
+
+  const selectedId = dom.focusTaskSelect.value;
+  dom.focusResults.innerHTML = matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
+    const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    return `
+      <li>
+        <button type="button" class="focus-result ${task.id === selectedId ? "is-selected" : ""}" data-focus-pick="${escapeHtml(task.id)}"
+          aria-label="${escapeHtml(task.title)}, ${category.label}, ${formatDayLong(parseISODate(task.day))} – als Fokusaufgabe wählen">
+          <span class="focus-result-dot" style="--cat:${category.color}" aria-hidden="true"></span>
+          <span class="focus-result-title">${escapeHtml(task.title)}</span>
+          <span class="focus-result-meta">${category.label} · ${formatDayShort(parseISODate(task.day))}</span>
+        </button>
+      </li>`;
+  }).join("") + (matches.length > FOCUS_RESULT_LIMIT
+    ? `<li class="focus-results-more">+ ${matches.length - FOCUS_RESULT_LIMIT} weitere – Suche verfeinern</li>`
+    : "");
+}
+
+function clearFocusSearch({ refocus = false } = {}) {
+  dom.focusSearch.value = "";
+  renderFocusSearch();
+  if (refocus) dom.focusSearch.focus();
+}
+
+function pickFocusResult(taskId) {
+  const task = taskById(taskId);
+  if (!task || task.done || state.activeTimer) return;
+  state.focusTaskId = task.id;
+  saveState();
+  dom.focusSearch.value = "";
+  renderFocus();
+  dom.focusToggle.focus();
+  showToast(`Fokus auf „${task.title}“ – starten mit Enter.`);
 }
 
 /* --------------------------------------------------------------------------
@@ -1851,7 +1955,7 @@ function syncViewTabs() {
 const VIEW_ORDER = ["day", "week", "review"];
 const KEYBOARD_HINTS = {
   day: [["S", "Schnellzeile"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
-  week: [["S", "Schnellzeile"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3", "Ansicht"]],
 };
 
@@ -3028,6 +3132,51 @@ dom.focusTaskSelect.addEventListener("change", () => {
   renderFocus();
 });
 
+dom.focusSearch.addEventListener("input", renderFocusSearch);
+dom.focusSearch.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (dom.focusSearch.value) {
+      event.preventDefault();
+      clearFocusSearch({ refocus: true });
+    } else {
+      dom.focusSearch.blur();
+    }
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    const first = dom.focusResults.querySelector("[data-focus-pick]");
+    if (first) pickFocusResult(first.dataset.focusPick);
+  } else if (event.key === "ArrowDown") {
+    const first = dom.focusResults.querySelector("button");
+    if (first) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+});
+dom.focusSearchClear.addEventListener("click", () => clearFocusSearch({ refocus: true }));
+dom.focusResults.addEventListener("click", (event) => {
+  if (event.target.closest("[data-focus-search-reset]")) {
+    clearFocusSearch({ refocus: true });
+    return;
+  }
+  const pick = event.target.closest("[data-focus-pick]");
+  if (pick) pickFocusResult(pick.dataset.focusPick);
+});
+dom.focusResults.addEventListener("keydown", (event) => {
+  const buttons = Array.from(dom.focusResults.querySelectorAll("button"));
+  const index = buttons.indexOf(document.activeElement);
+  if (index < 0) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const next = index + (event.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) dom.focusSearch.focus();
+    else if (buttons[next]) buttons[next].focus();
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    clearFocusSearch({ refocus: true });
+  }
+});
+
 dom.focusToggle.addEventListener("click", toggleTimer);
 dom.focusDoneBtn.addEventListener("click", (event) => {
   const task = getFocusTask();
@@ -3418,6 +3567,9 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "t") {
     event.preventDefault();
     goToToday();
+  } else if (event.key === "/" && ui.view === "week" && !dom.focusSearch.disabled) {
+    event.preventDefault();
+    dom.focusSearch.focus();
   } else if (event.key.toLowerCase() === "s") {
     event.preventDefault();
     focusQuickEntry();
@@ -3524,6 +3676,7 @@ Object.assign(window, {
   addDays,
   buildCategoryIndex,
   CATEGORIES,
+  filterFocusTasks,
   parseQuickEntry,
   parseDuration,
   syncTrackedTime,
