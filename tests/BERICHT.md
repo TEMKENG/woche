@@ -219,3 +219,14 @@ Ursache: Der angezeigte Tag (`ui.anchor`) wurde nur beim Laden, über „Heute�
 | B10 | Neues Modul `day-clock.js`: ein Timeout auf die nächste lokale Mitternacht (aus dem lokalen Kalender berechnet, damit 23-/25-Stunden-Tage und jede Zeitzone stimmen), auf höchstens 1 Std begrenzt (Ruhezustand, eingefrorene Tabs, geänderte Zeitzone). `visibilitychange`, `focus` und `pageshow` prüfen sofort. Ansichten, die „heute“ zeigten, folgen dem neuen Tag; ein bewusst gewählter Tag oder eine andere Woche bleibt stehen, die Heute-Markierungen wandern mit. Dialoge, Entwürfe in der Schnellzeile und ein laufender Timer bleiben unberührt. | `test_day_view_follows_midnight` (xfail entfernt), `tests/test_day_transition.py` |
 | – | Der Sekunden-Takt läuft nur noch, solange ein Fokus-Timer aktiv ist, statt dauerhaft. | `test_no_rerender_without_day_change`, `test_running_timer_continues_over_midnight` |
 | – | CI-Pfadfilter enthielt `insights.js`, `time-entries.js` und `quick-entry.js` nicht; Änderungen daran lösten die Qualitätsprüfung nicht aus. | – |
+
+## Liegen gebliebene Aufgaben öffnen (Branch `fix/overdue-task-details`)
+
+Ursache: In der Weichenstellung (`renderDayTriage`) war der Titel ein reines `<strong>` ohne Klick-Handler, `handleTriageClick` reagierte nur auf die Entscheidungs-Buttons. Zusätzlich zeigte der Aufgabendialog nur die Tage der angezeigten Woche: Das ursprüngliche Datum einer überfälligen Aufgabe aus der Vorwoche war im Dialog unsichtbar und ein Tag außerhalb der Woche nicht wählbar (B14).
+
+| Behebung | Regressionstest |
+|---|---|
+| Titel jeder liegen gebliebenen Aufgabe ist ein Button (`data-triage-action="open"`), öffnet den vollständigen Dialog mit Notiz, Kategorie, Priorität, Status und Zeitbuchungen. | `test_overdue_details.py` |
+| Dialog hat ein Datumsfeld „Anderes Datum“ und einen Hinweis „Liegen geblieben seit …“. Neu planen über den Dialog zählt wie in der Weichenstellung als Wanderung (`applyDeferral`). | `test_overdue_task_can_be_edited_and_rescheduled` |
+| Erledigte Aufgaben in der Tagesansicht lassen sich ebenfalls öffnen. | `test_done_items_in_day_view_open_details` |
+| B14 behoben: Kopien lassen sich auf jedes Datum legen. | `test_clone_can_target_next_week` (kein `xfail` mehr) |

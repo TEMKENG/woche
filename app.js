@@ -220,6 +220,8 @@ const dom = {
   repeatWindowEnd: document.getElementById("repeatWindowEnd"),
   repeatNote: document.getElementById("repeatNote"),
   dayPicker: document.getElementById("dayPicker"),
+  taskDayInput: document.getElementById("taskDayInput"),
+  taskDayOrigin: document.getElementById("taskDayOrigin"),
   deleteTaskBtn: document.getElementById("deleteTaskBtn"),
   deleteTaskLabel: document.getElementById("deleteTaskLabel"),
   duplicateTaskBtn: document.getElementById("duplicateTaskBtn"),
@@ -730,7 +732,7 @@ function renderDayTasks(openTasks, doneTasks) {
         <div class="day-done-item">
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
-            <strong>${escapeHtml(task.title)}</strong>
+            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
             <span>${category.label} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>
@@ -1275,7 +1277,7 @@ function renderDayTriage(dayKey, todayKey) {
         <div class="triage-task">
           <span class="triage-dot" style="--cat:${category.color}" aria-hidden="true"></span>
           <div class="triage-copy">
-            <strong>${title}</strong>
+            <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
             <small>${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
             ${wanderer ? `
               <p class="triage-wander">
@@ -1405,6 +1407,9 @@ function handleTriageClick(event) {
     letGoTask(task);
   } else if (action === "shrink") {
     openTaskDialog(task.id, null, { focusEstimate: true });
+    return;
+  } else if (action === "open") {
+    openTaskDialog(task.id);
     return;
   }
   focusTriageRow(Math.max(0, index));
@@ -2086,8 +2091,15 @@ function defaultDayForNewTask() {
   return days.some((day) => isoDate(day) === today) ? today : isoDate(days[0]);
 }
 
+/**
+ * The chips show the displayed week. A task can live on any other date
+ * (an overdue task from last week, a trip next month): the date field
+ * keeps that date visible and lets the user pick any day.
+ */
 function renderDayPicker(selectedDay) {
   const today = isoDate(new Date());
+  if (dom.taskDayInput) dom.taskDayInput.value = selectedDay || "";
+  renderDayOrigin();
   dom.dayPicker.innerHTML = weekDays().map((day) => {
     const dayKey = isoDate(day);
     const isSelected = dayKey === selectedDay;
@@ -2104,6 +2116,32 @@ function renderDayPicker(selectedDay) {
       </button>
     `;
   }).join("");
+}
+
+/** Hint under the day picker for an open task whose day already passed. */
+function renderDayOrigin() {
+  if (!dom.taskDayOrigin) return;
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  const today = isoDate(new Date());
+  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && task.day < today);
+  dom.taskDayOrigin.hidden = !overdue;
+  if (!overdue) return;
+  const moved = ui.modalDay !== task.day;
+  dom.taskDayOrigin.textContent = moved
+    ? `Liegen geblieben seit ${formatDayLong(parseISODate(task.day))} – wird auf ${formatDayLong(parseISODate(ui.modalDay))} gelegt.`
+    : `Liegen geblieben seit ${formatDayLong(parseISODate(task.day))}. Wähle einen neuen Tag, um sie neu zu planen.`;
+}
+
+function setModalDay(dayKey) {
+  if (!isISODate(dayKey)) return;
+  ui.modalDay = dayKey;
+  dom.dayPicker.querySelectorAll(".day-choice").forEach((choice) => {
+    const active = choice.dataset.modalDay === dayKey;
+    choice.classList.toggle("is-selected", active);
+    choice.setAttribute("aria-pressed", String(active));
+  });
+  if (dom.taskDayInput && dom.taskDayInput.value !== dayKey) dom.taskDayInput.value = dayKey;
+  renderDayOrigin();
 }
 
 function openTaskDialog(taskId = null, day = null, options = {}) {
@@ -2628,7 +2666,12 @@ function saveTaskFromForm(event) {
   }
 
   if (task) {
-    Object.assign(taskSeries(task), payload);
+    const target = taskSeries(task);
+    if (!payload.repeat && !target.repeat && !target.done && payload.day !== target.day) {
+      // Rescheduling a leftover from the dialog wanders it like the triage does.
+      Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
+    }
+    Object.assign(target, payload);
   } else {
     const newTask = {
       id: uid("task"),
@@ -3272,12 +3315,12 @@ dom.closeDialogButtons.forEach((button) => button.addEventListener("click", clos
 dom.dayPicker.addEventListener("click", (event) => {
   const button = event.target.closest("[data-modal-day]");
   if (!button) return;
-  ui.modalDay = button.dataset.modalDay;
-  dom.dayPicker.querySelectorAll(".day-choice").forEach((choice) => {
-    const active = choice === button;
-    choice.classList.toggle("is-selected", active);
-    choice.setAttribute("aria-pressed", String(active));
-  });
+  setModalDay(button.dataset.modalDay);
+});
+
+dom.taskDayInput.addEventListener("change", () => {
+  if (isISODate(dom.taskDayInput.value)) setModalDay(dom.taskDayInput.value);
+  else dom.taskDayInput.value = ui.modalDay || "";
 });
 
 dom.taskDialog.addEventListener("click", (event) => {
