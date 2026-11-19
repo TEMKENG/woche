@@ -44,11 +44,24 @@ import {
 } from "./time-entries.js";
 import {
   buildCalibration,
+  completedEntries,
   dailyCapacity,
   factorFor,
   forecastWeek,
 } from "./insights.js";
 import { createDayWatcher, followAnchor, msUntilNextLocalDay } from "./day-clock.js";
+import {
+  describeRule,
+  describeRuleShort,
+  expandSeries,
+  isClockTime,
+  isEmptyOccurrence,
+  isoWeekday,
+  nextOccurrenceKey,
+  normalizeRule,
+  OVERRIDE_FIELDS,
+  ruleKeys,
+} from "./recurrence.js";
 import {
   applyDeferral,
   candidateDays,
@@ -219,7 +232,18 @@ const dom = {
   taskEstimateCustom: document.getElementById("taskEstimateCustom"),
   taskPriority: document.getElementById("taskPriority"),
   taskNotes: document.getElementById("taskNotes"),
-  taskRepeatDaily: document.getElementById("taskRepeatDaily"),
+  taskRepeat: document.getElementById("taskRepeat"),
+  repeatRule: document.getElementById("repeatRule"),
+  repeatCustom: document.getElementById("repeatCustom"),
+  repeatInterval: document.getElementById("repeatInterval"),
+  repeatUnit: document.getElementById("repeatUnit"),
+  repeatWeekdays: document.getElementById("repeatWeekdays"),
+  repeatUntil: document.getElementById("repeatUntil"),
+  repeatDetails: document.getElementById("repeatDetails"),
+  occurrenceScope: document.getElementById("occurrenceScope"),
+  occurrenceActions: document.getElementById("occurrenceActions"),
+  skipOccurrenceBtn: document.getElementById("skipOccurrenceBtn"),
+  endSeriesBtn: document.getElementById("endSeriesBtn"),
   repeatWindow: document.getElementById("repeatWindow"),
   repeatWindowStart: document.getElementById("repeatWindowStart"),
   repeatWindowEnd: document.getElementById("repeatWindowEnd"),
@@ -256,6 +280,8 @@ const ui = {
   view: rememberedView === "week" ? "week" : "day",
   anchor: new Date(),
   editingId: null,
+  // "occurrence" or "series" while a single occurrence of a series is open.
+  editScope: null,
   modalDay: null,
   cloneMode: false,
   draggingId: null,
@@ -377,8 +403,8 @@ function prepareTaskIndex() {
 
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      days.forEach((day) => {
-        if (day >= task.day) tasksByDate.get(day).push(createTaskOccurrence(task, day));
+      expandSeries(task, days[0], days[days.length - 1]).forEach(({ key, day }) => {
+        tasksByDate.get(day).push(createTaskOccurrence(task, key));
       });
     } else if (tasksByDate.has(task.day)) {
       tasksByDate.get(task.day).push(task);
@@ -400,36 +426,76 @@ function tasksForDay(day) {
   return tasksByDate.get(day) || [];
 }
 
-function createTaskOccurrence(series, day) {
-  const id = `${series.id}~${day}`;
-  const getOccurrence = () => series.repeat.occurrences[day];
-  const setOccurrenceValue = (key, value) => {
-    let occurrence = getOccurrence();
-    if (!occurrence) {
-      if ((key === "done" && !value) || (key === "spent" && !value) || (key === "completedAt" && value === null)) return;
-      occurrence = { done: false, completedAt: null, spent: 0 };
-      series.repeat.occurrences[day] = occurrence;
-    }
-    occurrence[key] = value;
-    if (!occurrence.done && occurrence.spent === 0) delete series.repeat.occurrences[day];
+/**
+ * A view of one occurrence of a series that behaves like a task. `key` is
+ * the date the rule generated (stable id); `day` is where it lies now
+ * (moved occurrences). Values come from the occurrence's own overrides,
+ * then – for a completed one – from the snapshot taken when it was done,
+ * then from the series. Writing only touches the occurrence record.
+ */
+function createTaskOccurrence(series, key) {
+  const id = `${series.id}~${key}`;
+  const getRecord = () => series.repeat.occurrences[key];
+  const ensureRecord = () => {
+    if (!getRecord()) series.repeat.occurrences[key] = { done: false, completedAt: null, spent: 0 };
+    return getRecord();
+  };
+  const tidy = () => {
+    if (isEmptyOccurrence(getRecord())) delete series.repeat.occurrences[key];
+  };
+  const value = (field) => {
+    const record = getRecord();
+    if (record && record[field] !== undefined && record[field] !== null) return record[field];
+    if (record && record.done && record.snapshot && record.snapshot[field] !== undefined) return record.snapshot[field];
+    return series[field];
   };
   return {
     id,
     seriesId: series.id,
-    title: series.title,
-    notes: series.notes,
-    day,
-    category: series.category,
-    priority: series.priority,
-    estimate: series.estimate,
+    occurrenceKey: key,
     createdAt: series.createdAt,
     repeat: series.repeat,
-    get done() { return Boolean(getOccurrence() && getOccurrence().done); },
-    set done(value) { setOccurrenceValue("done", Boolean(value)); },
-    get completedAt() { return (getOccurrence() && getOccurrence().completedAt) || null; },
-    set completedAt(value) { setOccurrenceValue("completedAt", value); },
-    get spent() { return (getOccurrence() && getOccurrence().spent) || 0; },
-    set spent(value) { setOccurrenceValue("spent", Number(value) || 0); },
+    get title() { return value("title"); },
+    get notes() { return value("notes"); },
+    get category() { return value("category"); },
+    get priority() { return value("priority"); },
+    get estimate() { return value("estimate"); },
+    get day() { return (getRecord() && getRecord().day) || key; },
+    set day(dayKey) {
+      if (dayKey === key) {
+        if (getRecord()) delete getRecord().day;
+      } else {
+        ensureRecord().day = dayKey;
+      }
+      tidy();
+    },
+    get moved() { return Boolean(getRecord() && getRecord().day); },
+    get done() { return Boolean(getRecord() && getRecord().done); },
+    set done(done) {
+      if (done) {
+        const record = ensureRecord();
+        record.done = true;
+        delete record.skipped;
+        // Freeze what this occurrence looked like, so later series edits do not rewrite it.
+        record.snapshot = Object.fromEntries(OVERRIDE_FIELDS.map((field) => [field, series[field]]));
+      } else if (getRecord()) {
+        getRecord().done = false;
+        delete getRecord().snapshot;
+      }
+      tidy();
+    },
+    get completedAt() { return (getRecord() && getRecord().completedAt) || null; },
+    set completedAt(completedAt) {
+      if (completedAt === null && !getRecord()) return;
+      ensureRecord().completedAt = completedAt;
+      tidy();
+    },
+    get spent() { return (getRecord() && getRecord().spent) || 0; },
+    set spent(seconds) {
+      if (!seconds && !getRecord()) return;
+      ensureRecord().spent = Number(seconds) || 0;
+      tidy();
+    },
   };
 }
 
@@ -441,9 +507,9 @@ function taskById(id) {
   const separator = id.lastIndexOf("~");
   if (separator <= 0) return null;
   const series = state.tasks.find((item) => item.id === id.slice(0, separator) && item.repeat);
-  const day = id.slice(separator + 1);
-  if (!series || !isISODate(day) || day < series.day) return null;
-  return createTaskOccurrence(series, day);
+  const key = id.slice(separator + 1);
+  if (!series || !isISODate(key) || key < series.day) return null;
+  return createTaskOccurrence(series, key);
 }
 
 function taskSeries(task) {
@@ -688,7 +754,7 @@ function dayTaskMarkup(task) {
         <div class="day-task-kicker">
           <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${category.label}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
-          ${task.seriesId ? `<span class="repeat-badge">Täglich ${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
+          ${task.seriesId ? repeatBadge(task) : ""}
           ${wandererBadge(task)}
         </div>
         <h3>${escapeHtml(task.title)}</h3>
@@ -985,6 +1051,18 @@ function pickFocusResult(taskId) {
    Render: week board
    -------------------------------------------------------------------------- */
 
+/** Small "↻ Mo + Fr" badge of a series occurrence; the full rule is in the tooltip. */
+function repeatBadge(task, compact = false) {
+  const series = taskSeries(task);
+  const rule = series && series.repeat;
+  if (!rule) return "";
+  const window = rule.windowStart ? ` · ${rule.windowStart}–${rule.windowEnd}` : "";
+  const full = `${describeRule(rule, series.day)}${rule.windowStart ? `, zwischen ${rule.windowStart} und ${rule.windowEnd}` : ""}${task.moved ? " – dieser Termin wurde verschoben" : ""}`;
+  // On narrow week cards only the glyph (plus a legacy window) – the rule is in the tooltip.
+  const text = compact ? (rule.windowStart ? `${rule.windowStart}–${rule.windowEnd}` : "") : `${describeRuleShort(rule)}${window}`;
+  return `<span class="repeat-badge ${task.moved ? "is-moved" : ""} ${text ? "" : "is-glyph"}" title="${escapeHtml(full)}" aria-label="Wiederkehrend: ${escapeHtml(full)}"><span aria-hidden="true">↻</span>${text ? ` ${escapeHtml(text)}` : ""}</span>`;
+}
+
 function taskCardMarkup(task, index) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
   const seconds = getTaskSeconds(task);
@@ -1001,7 +1079,7 @@ function taskCardMarkup(task, index) {
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
-      draggable="${!task.seriesId}"
+      draggable="true"
       aria-label="${escapeHtml(task.title)} – ${task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
     >
       <div class="task-top">
@@ -1016,7 +1094,7 @@ function taskCardMarkup(task, index) {
           <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
         </button>
         <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
-        ${task.seriesId ? `<span class="repeat-badge" title="Täglich wiederholen" aria-label="Täglich wiederholen zwischen ${escapeHtml(task.repeat.windowStart)} und ${escapeHtml(task.repeat.windowEnd)}">${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
+        ${task.seriesId ? repeatBadge(task, true) : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         ${wandererBadge(task, true)}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
@@ -1316,12 +1394,12 @@ function restorePlacement(previous, movedTo = null) {
 /** Open tasks (single and series occurrences) for arbitrary days, also outside the shown week. */
 function openTasksByDay(days) {
   const result = Object.fromEntries(days.map((day) => [day, []]));
+  const sorted = days.slice().sort();
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      days.forEach((day) => {
-        if (day < task.day) return;
-        const occurrence = createTaskOccurrence(task, day);
-        if (!occurrence.done) result[day].push(occurrence);
+      expandSeries(task, sorted[0], sorted[sorted.length - 1]).forEach(({ key, day }) => {
+        const occurrence = createTaskOccurrence(task, key);
+        if (!occurrence.done && result[day]) result[day].push(occurrence);
       });
     } else if (!task.done && result[task.day]) {
       result[task.day].push(task);
@@ -2085,9 +2163,31 @@ function setTaskDone(task, done, event) {
   }
 }
 
+/** Moves ONE occurrence of a series; refuses a day that already has one of the same series. */
+function moveOccurrence(task, day) {
+  const series = taskSeries(task);
+  const clash = expandSeries(series, day, day).some((entry) => entry.key !== task.occurrenceKey);
+  if (clash) {
+    showToast(`„${task.title}“ liegt an diesem Tag schon – Termin nicht verschoben.`);
+    return false;
+  }
+  task.day = day;
+  return true;
+}
+
 function moveTask(taskId, day) {
   const task = taskById(taskId);
-  if (!task || task.seriesId || !isISODate(day) || task.day === day) return;
+  if (!task || !isISODate(day) || task.day === day) return;
+  if (task.seriesId) {
+    if (!moveOccurrence(task, day)) return;
+    state.isDemo = false;
+    saveState();
+    ui.justMovedId = task.id;
+    renderAll();
+    ui.justMovedId = null;
+    showToast(`Nur dieser Termin liegt jetzt am ${formatDayLong(parseISODate(day))}. Die Serie bleibt unverändert.`);
+    return;
+  }
   Object.assign(task, applyDeferral(task, day, isoDate(new Date())));
   state.isDemo = false;
   saveState();
@@ -2247,6 +2347,7 @@ function setModalDay(dayKey) {
   });
   if (dom.taskDayInput && dom.taskDayInput.value !== dayKey) dom.taskDayInput.value = dayKey;
   renderDayOrigin();
+  if (dom.taskRepeat && dom.taskRepeat.value !== "none") renderRepeatNote();
 }
 
 function openTaskDialog(taskId = null, day = null, options = {}) {
@@ -2257,7 +2358,8 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   const series = taskSeries(task);
   ui.editingId = cloning ? null : (task ? task.id : null);
   ui.cloneMode = cloning;
-  ui.modalDay = day || (cloning ? task.day : (series ? series.day : defaultDayForNewTask()));
+  ui.editScope = task && task.seriesId && !cloning ? (options.scope || "occurrence") : null;
+  ui.modalDay = day || (cloning || ui.editScope === "occurrence" ? task.day : (series ? series.day : defaultDayForNewTask()));
   dom.taskForm.reset();
   dom.taskTitle.setCustomValidity("");
   dom.taskTitle.classList.remove("is-invalid");
@@ -2266,18 +2368,22 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
 
   const isSeries = Boolean(series && series.repeat && !cloning);
   dom.taskDialogKicker.textContent = cloning ? "Aufgabe duplizieren" : (isSeries ? "Wiederkehrende Aufgabe" : (task ? "Aufgabe bearbeiten" : "Neue Aufgabe"));
-  dom.taskDialogHeading.textContent = cloning ? "Kopie anlegen" : (isSeries ? "Serie anpassen" : (task ? "Aufgabe anpassen" : "Was steht an?"));
+  dom.taskDialogHeading.textContent = cloning ? "Kopie anlegen"
+    : (ui.editScope === "occurrence" ? "Termin anpassen"
+      : (isSeries ? "Serie anpassen" : (task ? "Aufgabe anpassen" : "Was steht an?")));
   dom.saveTaskBtn.textContent = cloning ? "Kopie speichern" : (task ? "Änderungen speichern" : "Aufgabe speichern");
   dom.deleteTaskBtn.hidden = !task || cloning;
   dom.deleteTaskLabel.textContent = isSeries ? "Serie löschen" : "Löschen";
   dom.duplicateTaskBtn.hidden = !task || cloning;
   dom.completeTaskBtn.hidden = !task || cloning;
 
-  dom.taskTitle.value = series ? series.title : "";
-  dom.taskNotes.value = series ? series.notes : "";
-  dom.taskCategory.value = series ? series.category : "arbeit";
-  dom.taskPriority.value = series ? series.priority : "normal";
-  const estimate = series ? series.estimate : 30;
+  // A single occurrence shows its own values; the series scope shows the series.
+  const source = ui.editScope === "occurrence" || cloning ? task : series;
+  dom.taskTitle.value = source ? source.title : "";
+  dom.taskNotes.value = source ? source.notes : "";
+  dom.taskCategory.value = source ? source.category : "arbeit";
+  dom.taskPriority.value = source ? source.priority : "normal";
+  const estimate = source ? source.estimate : 30;
   const hasPresetEstimate = Array.from(dom.taskEstimate.options)
     .some((option) => option.value === String(estimate));
   dom.taskEstimate.value = hasPresetEstimate ? String(estimate) : "custom";
@@ -2285,15 +2391,8 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.taskEstimateCustom.hidden = dom.taskEstimate.value !== "custom";
   dom.taskEstimateCustom.required = dom.taskEstimate.value === "custom";
   dom.completeTaskBtn.textContent = task && task.done ? "Wieder öffnen" : "Als erledigt markieren";
-  dom.taskRepeatDaily.checked = Boolean(!cloning && series && series.repeat);
-  dom.taskRepeatDaily.disabled = Boolean(!cloning && series && series.repeat);
-  dom.repeatWindowStart.value = (series && series.repeat && series.repeat.windowStart) || "06:00";
-  dom.repeatWindowEnd.value = (series && series.repeat && series.repeat.windowEnd) || "12:00";
-  dom.repeatWindow.hidden = !dom.taskRepeatDaily.checked;
-  dom.repeatNote.hidden = !dom.taskRepeatDaily.checked;
-  dom.repeatNote.textContent = series && series.repeat
-    ? "Wiederholung aktiv: Änderungen gelten für die gesamte Serie."
-    : "Jeder Tag wird separat abgehakt und zeitlich erfasst.";
+  fillRepeatForm(!cloning && series && series.repeat ? series : null, ui.modalDay);
+  renderScope(task);
   renderDayPicker(ui.modalDay);
   updateEstimateHint();
   resetTimeEntryForm(task);
@@ -2320,9 +2419,179 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   }, 40);
 }
 
+/* --------------------------------------------------------------------------
+   Repeat rule in the task dialog
+   -------------------------------------------------------------------------- */
+
+function selectedWeekdays() {
+  return Array.from(dom.repeatWeekdays.querySelectorAll("[data-weekday][aria-pressed='true']"))
+    .map((button) => Number(button.dataset.weekday));
+}
+
+function setWeekdays(days) {
+  dom.repeatWeekdays.querySelectorAll("[data-weekday]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(days.includes(Number(button.dataset.weekday))));
+  });
+}
+
+function presetForRule(rule) {
+  if (!rule) return "none";
+  if (rule.frequency === "daily" && rule.interval === 1) return "daily";
+  if (rule.frequency === "weekly" && rule.interval === 1) return "weekly";
+  if (rule.frequency === "weekly" && rule.interval === 2) return "biweekly";
+  if (rule.frequency === "monthly" && rule.interval === 1) return "monthly";
+  return "custom";
+}
+
+/** Fills the repeat controls from a series (or defaults for a new task). */
+function fillRepeatForm(series, startDay) {
+  const rule = series ? series.repeat : null;
+  const preset = presetForRule(rule);
+  dom.taskRepeat.value = preset;
+  // A series cannot silently turn into a single task: ending it is an explicit action.
+  dom.taskRepeat.querySelector("option[value='none']").disabled = Boolean(rule);
+  dom.repeatInterval.value = String(rule && rule.interval > 1 ? rule.interval : 2);
+  dom.repeatUnit.value = rule ? rule.frequency : "weekly";
+  setWeekdays(rule && rule.weekdays ? rule.weekdays : [isoWeekday(startDay || isoDate(new Date()))]);
+  dom.repeatUntil.value = (rule && rule.until) || "";
+  dom.repeatWindowStart.value = (rule && rule.windowStart) || "";
+  dom.repeatWindowEnd.value = (rule && rule.windowEnd) || "";
+  dom.repeatWindowEnd.setCustomValidity("");
+  dom.repeatUntil.setCustomValidity("");
+  syncRepeatForm();
+}
+
+/** Reads the controls into a rule (without occurrences); null for "none". */
+function readRepeatForm(startDay) {
+  const preset = dom.taskRepeat.value;
+  if (preset === "none") return null;
+  let frequency = preset;
+  let interval = 1;
+  if (preset === "biweekly") {
+    frequency = "weekly";
+    interval = 2;
+  } else if (preset === "custom") {
+    frequency = dom.repeatUnit.value;
+    interval = Math.round(Number(dom.repeatInterval.value)) || 1;
+  }
+  return normalizeRule({
+    frequency,
+    interval,
+    weekdays: selectedWeekdays(),
+    monthDay: Number(startDay.slice(8, 10)),
+    until: dom.repeatUntil.value || null,
+    windowStart: dom.repeatWindowStart.value || null,
+    windowEnd: dom.repeatWindowEnd.value || null,
+    occurrences: {},
+  }, startDay);
+}
+
+function syncRepeatForm() {
+  const preset = dom.taskRepeat.value;
+  const active = preset !== "none";
+  const weekly = preset === "weekly" || preset === "biweekly" || (preset === "custom" && dom.repeatUnit.value === "weekly");
+  dom.repeatDetails.hidden = !active;
+  dom.repeatCustom.hidden = preset !== "custom";
+  dom.repeatWeekdays.hidden = !weekly;
+  if (weekly && !selectedWeekdays().length) setWeekdays([isoWeekday(ui.modalDay || isoDate(new Date()))]);
+  renderRepeatNote();
+}
+
+function renderRepeatNote() {
+  const start = ui.editScope === "occurrence" ? taskSeries(taskById(ui.editingId)).day : ui.modalDay;
+  const rule = isISODate(start) ? readRepeatForm(start) : null;
+  dom.repeatNote.hidden = !rule;
+  if (!rule) return;
+  const series = { id: "preview", day: start, repeat: rule };
+  const next = nextOccurrenceKey(series, isoDate(new Date()));
+  const nextText = next ? ` · nächster Termin: ${formatDayShort(parseISODate(next))}` : " · kein weiterer Termin";
+  dom.repeatNote.textContent = `${describeRule(rule, start)}${nextText}. Jeder Termin wird einzeln abgehakt und zeitlich erfasst.`;
+}
+
+/** Scope switch and occurrence actions are only shown for a single occurrence. */
+function renderScope(task) {
+  const isOccurrence = Boolean(ui.editScope);
+  dom.occurrenceScope.hidden = !isOccurrence;
+  dom.occurrenceActions.hidden = ui.editScope !== "occurrence";
+  dom.repeatRule.hidden = ui.editScope === "occurrence";
+  if (!isOccurrence) return;
+  dom.occurrenceScope.querySelectorAll("input[name='editScope']").forEach((input) => {
+    input.checked = input.value === ui.editScope;
+  });
+  const hint = dom.occurrenceScope.querySelector(".occurrence-scope-hint");
+  if (hint) {
+    hint.textContent = ui.editScope === "occurrence"
+      ? `Änderungen gelten nur für den Termin am ${formatDayLong(parseISODate(task.day))}.`
+      : "Änderungen gelten für alle offenen Termine. Erledigte Termine behalten ihren Stand.";
+  }
+  dom.skipOccurrenceBtn.disabled = Boolean(task.done || task.spent > 0);
+  dom.skipOccurrenceBtn.title = dom.skipOccurrenceBtn.disabled
+    ? "Erledigte oder bereits gebuchte Termine lassen sich nicht überspringen."
+    : "Nur diesen Termin auslassen";
+}
+
+function skipEditingOccurrence() {
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  if (!task || !task.seriesId || task.done || task.spent > 0) return;
+  const series = taskSeries(task);
+  const key = task.occurrenceKey;
+  const previous = series.repeat.occurrences[key] ? { ...series.repeat.occurrences[key] } : null;
+  series.repeat.occurrences[key] = { ...(previous || { done: false, completedAt: null, spent: 0 }), skipped: true };
+  if (state.focusTaskId === task.id) state.focusTaskId = null;
+  state.isDemo = false;
+  saveState();
+  closeTaskDialog();
+  renderAll();
+  showToast(`Termin am ${formatDayLong(parseISODate(task.day))} übersprungen.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      if (previous) series.repeat.occurrences[key] = previous;
+      else delete series.repeat.occurrences[key];
+      saveState();
+      renderAll();
+      showToast("Termin ist wieder da.");
+    },
+  });
+}
+
+/** Ends the series before this occurrence; past and completed occurrences stay. */
+function endSeriesAtEditingOccurrence() {
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  if (!task || !task.seriesId) return;
+  const series = taskSeries(task);
+  const lastKey = isoDate(addDays(parseISODate(task.occurrenceKey), -1));
+  if (lastKey < series.day) {
+    // Nothing would remain before this occurrence: that is deleting the series.
+    deleteEditingTask();
+    return;
+  }
+  if (!window.confirm(`„${series.title}“ ab ${formatDayLong(parseISODate(task.occurrenceKey))} beenden? Frühere und erledigte Termine bleiben erhalten.`)) return;
+  const previousUntil = series.repeat.until;
+  series.repeat.until = lastKey;
+  if (state.focusTaskId && state.focusTaskId.startsWith(`${series.id}~`) && state.focusTaskId.slice(series.id.length + 1) > lastKey) {
+    state.focusTaskId = null;
+  }
+  state.isDemo = false;
+  saveState();
+  closeTaskDialog();
+  renderAll();
+  showToast(`Serie endet am ${formatDayLong(parseISODate(lastKey))}.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      series.repeat.until = previousUntil;
+      saveState();
+      renderAll();
+      showToast("Serie läuft wieder weiter.");
+    },
+  });
+}
+
 function enterCloneMode() {
   if (!ui.editingId) return;
   ui.editingId = null;
+  ui.editScope = null;
   ui.cloneMode = true;
   dom.taskDialogKicker.textContent = "Aufgabe duplizieren";
   dom.taskDialogHeading.textContent = "Kopie anlegen";
@@ -2330,10 +2599,8 @@ function enterCloneMode() {
   dom.deleteTaskBtn.hidden = true;
   dom.duplicateTaskBtn.hidden = true;
   dom.completeTaskBtn.hidden = true;
-  dom.taskRepeatDaily.checked = false;
-  dom.taskRepeatDaily.disabled = false;
-  dom.repeatWindow.hidden = true;
-  dom.repeatNote.hidden = true;
+  fillRepeatForm(null, ui.modalDay);
+  renderScope(null);
   renderTimeLog();
   dom.taskTitle.focus();
   dom.taskTitle.select();
@@ -2711,6 +2978,7 @@ function closeTaskDialog() {
   if (dom.taskDialog.open) dom.taskDialog.close();
   document.body.classList.remove("modal-open");
   ui.editingId = null;
+  ui.editScope = null;
   ui.cloneMode = false;
 }
 
@@ -2750,22 +3018,32 @@ function saveTaskFromForm(event) {
     priority: dom.taskPriority.value,
     estimate: clamp(estimateValue, 1, 600),
   };
-  if (dom.taskRepeatDaily.checked) {
-    if (!dom.repeatWindowStart.value || !dom.repeatWindowEnd.value
-      || dom.repeatWindowStart.value >= dom.repeatWindowEnd.value) {
-      dom.repeatWindowEnd.setCustomValidity("Das Ende muss nach dem Beginn liegen.");
+  if (ui.editScope === "occurrence" && task && task.seriesId) {
+    saveOccurrenceFromForm(task, payload);
+    return;
+  }
+
+  if (dom.taskRepeat.value !== "none") {
+    const windowStart = dom.repeatWindowStart.value;
+    const windowEnd = dom.repeatWindowEnd.value;
+    if ((windowStart || windowEnd) && !(isClockTime(windowStart) && isClockTime(windowEnd) && windowStart < windowEnd)) {
+      dom.repeatWindowEnd.setCustomValidity("Beide Zeiten angeben – das Ende muss nach dem Beginn liegen. Oder beide leer lassen.");
       dom.repeatWindowEnd.reportValidity();
       dom.repeatWindowEnd.focus();
       return;
     }
     dom.repeatWindowEnd.setCustomValidity("");
+    if (dom.repeatUntil.value && dom.repeatUntil.value < payload.day) {
+      dom.repeatUntil.setCustomValidity("Das Ende darf nicht vor dem ersten Termin liegen.");
+      dom.repeatUntil.reportValidity();
+      dom.repeatUntil.focus();
+      return;
+    }
+    dom.repeatUntil.setCustomValidity("");
     const existingSeries = taskSeries(task);
-    payload.repeat = {
-      frequency: "daily",
-      windowStart: dom.repeatWindowStart.value,
-      windowEnd: dom.repeatWindowEnd.value,
-      occurrences: (existingSeries && existingSeries.repeat && existingSeries.repeat.occurrences) || {},
-    };
+    payload.repeat = readRepeatForm(payload.day);
+    // Keep every stored occurrence (done, booked, skipped, moved): history is never rewritten.
+    payload.repeat.occurrences = (existingSeries && existingSeries.repeat && existingSeries.repeat.occurrences) || {};
   } else {
     payload.repeat = null;
   }
@@ -2787,7 +3065,10 @@ function saveTaskFromForm(event) {
       createdAt: Date.now(),
     };
     state.tasks.push(newTask);
-    if (!state.focusTaskId) state.focusTaskId = newTask.repeat ? `${newTask.id}~${newTask.day}` : newTask.id;
+    if (!state.focusTaskId) {
+      const firstKey = newTask.repeat ? nextOccurrenceKey(newTask, isoDate(new Date())) : null;
+      state.focusTaskId = newTask.repeat ? (firstKey ? `${newTask.id}~${firstKey}` : null) : newTask.id;
+    }
   }
 
   state.isDemo = false;
@@ -2795,6 +3076,26 @@ function saveTaskFromForm(event) {
   closeTaskDialog();
   renderAll();
   showToast(task ? "Aufgabe aktualisiert." : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant."));
+}
+
+/** Saves the form as overrides of ONE occurrence; the series stays untouched. */
+function saveOccurrenceFromForm(task, payload) {
+  const series = taskSeries(task);
+  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return;
+  const key = task.occurrenceKey;
+  const record = series.repeat.occurrences[key] || { done: false, completedAt: null, spent: 0 };
+  OVERRIDE_FIELDS.forEach((field) => {
+    // Only what differs from the series is stored, so later series edits still reach the other fields.
+    if (payload[field] === series[field] || (field === "notes" && !payload[field] && !series[field])) delete record[field];
+    else record[field] = payload[field];
+  });
+  series.repeat.occurrences[key] = record;
+  if (isEmptyOccurrence(record)) delete series.repeat.occurrences[key];
+  state.isDemo = false;
+  saveState();
+  closeTaskDialog();
+  renderAll();
+  showToast(`Nur der Termin am ${formatDayLong(parseISODate(task.day))} wurde geändert.`);
 }
 
 function deleteEditingTask() {
@@ -2979,10 +3280,8 @@ function prepareImport(payload) {
     if (separator <= 0) return null;
     const series = taskMap.get(taskId.slice(0, separator));
     const day = taskId.slice(separator + 1);
-    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-    if (!series || !series.repeat || series.repeat.frequency !== "daily"
-      || !timePattern.test(series.repeat.windowStart) || !timePattern.test(series.repeat.windowEnd)
-      || series.repeat.windowStart >= series.repeat.windowEnd
+    // Same validator as loading (state-model.js), so import and load agree on what a series is.
+    if (!series || !series.repeat || !isISODate(series.day) || !normalizeRule(series.repeat, series.day)
       || !isISODate(day) || day < series.day) return null;
     return { task: series, day, occurrence: true };
   };
@@ -3073,7 +3372,9 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
   state.isDemo = false;
   const firstOpenTask = state.tasks.find((task) => !task.done) || null;
   state.focusTaskId = state.focusTaskId || (firstOpenTask
-    ? (firstOpenTask.repeat ? `${firstOpenTask.id}~${firstOpenTask.day}` : firstOpenTask.id)
+    ? (firstOpenTask.repeat
+      ? `${firstOpenTask.id}~${nextOccurrenceKey(firstOpenTask, isoDate(new Date())) || firstOpenTask.day}`
+      : firstOpenTask.id)
     : null);
   if (!saveState()) {
     state = previousState;
@@ -3432,12 +3733,35 @@ dom.taskTitle.addEventListener("input", () => {
 
 dom.taskForm.addEventListener("submit", saveTaskFromForm);
 dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
-dom.taskRepeatDaily.addEventListener("change", () => {
-  const enabled = dom.taskRepeatDaily.checked;
-  dom.repeatWindow.hidden = !enabled;
-  dom.repeatNote.hidden = !enabled;
-  dom.repeatWindowEnd.setCustomValidity("");
+dom.taskRepeat.addEventListener("change", syncRepeatForm);
+dom.repeatUnit.addEventListener("change", syncRepeatForm);
+dom.repeatInterval.addEventListener("input", renderRepeatNote);
+dom.repeatUntil.addEventListener("input", () => {
+  dom.repeatUntil.setCustomValidity("");
+  renderRepeatNote();
 });
+dom.repeatWeekdays.addEventListener("click", (event) => {
+  const preset = event.target.closest("[data-weekday-preset]");
+  if (preset) {
+    setWeekdays(preset.dataset.weekdayPreset.split(",").map(Number));
+    renderRepeatNote();
+    return;
+  }
+  const button = event.target.closest("[data-weekday]");
+  if (!button) return;
+  const pressed = button.getAttribute("aria-pressed") === "true";
+  // At least one weekday stays selected.
+  if (pressed && selectedWeekdays().length === 1) return;
+  button.setAttribute("aria-pressed", String(!pressed));
+  renderRepeatNote();
+});
+dom.occurrenceScope.addEventListener("change", (event) => {
+  const input = event.target.closest("input[name='editScope']");
+  if (!input || !ui.editingId) return;
+  openTaskDialog(ui.editingId, null, { scope: input.value });
+});
+dom.skipOccurrenceBtn.addEventListener("click", skipEditingOccurrence);
+dom.endSeriesBtn.addEventListener("click", endSeriesAtEditingOccurrence);
 dom.repeatWindowStart.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
 dom.repeatWindowEnd.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
 dom.taskEstimate.addEventListener("change", () => {
@@ -3677,6 +4001,10 @@ Object.assign(window, {
   buildCategoryIndex,
   CATEGORIES,
   filterFocusTasks,
+  expandSeries,
+  ruleKeys,
+  completedEntries,
+  prepareImport,
   parseQuickEntry,
   parseDuration,
   syncTrackedTime,

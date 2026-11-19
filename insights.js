@@ -35,15 +35,19 @@ export function percentile(values, share) {
   return sorted[lower] + ((sorted[upper] - sorted[lower]) * (position - lower));
 }
 
-/** Completed entries for one-off tasks and for every done occurrence of a daily series. */
+/** Completed entries for one-off tasks and for every done occurrence of a series. */
 export function completedEntries(tasks) {
   const entries = [];
   (Array.isArray(tasks) ? tasks : []).forEach((task) => {
     if (!task || !(Number(task.estimate) > 0)) return;
     if (task.repeat && task.repeat.occurrences) {
-      Object.entries(task.repeat.occurrences).forEach(([day, occurrence]) => {
-        if (!occurrence || !occurrence.done || !isISODate(day)) return;
-        entries.push({ category: task.category, estimate: Number(task.estimate), spent: Number(occurrence.spent) || 0, day });
+      Object.entries(task.repeat.occurrences).forEach(([key, occurrence]) => {
+        if (!occurrence || !occurrence.done || !isISODate(key)) return;
+        // A completed occurrence keeps the values it had when it was done,
+        // so editing the series later does not rewrite the calibration.
+        const own = (field) => occurrence[field] ?? (occurrence.snapshot && occurrence.snapshot[field]) ?? task[field];
+        const day = isISODate(occurrence.day) ? occurrence.day : key;
+        entries.push({ category: own("category"), estimate: Number(own("estimate")), spent: Number(occurrence.spent) || 0, day });
       });
       return;
     }

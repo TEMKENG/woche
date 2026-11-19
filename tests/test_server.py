@@ -112,7 +112,7 @@ def test_internal_files_not_served(server):
 
 @pytest.mark.parametrize("path", ["/date-utils.js", "/state-model.js", "/utils.js", "/insights.js",
                                   "/time-entries.js", "/quick-entry.js", "/day-clock.js",
-                                  "/leftover-triage.js"])
+                                  "/leftover-triage.js", "/recurrence.js"])
 def test_browser_modules_are_served(server, path):
     status, head, body = get(path)
     assert status == 200

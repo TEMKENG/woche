@@ -1,4 +1,5 @@
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
+import { isEmptyOccurrence } from "./recurrence.js";
 
 /* ==========================================================================
    time-entries.js — Zeitbuchungen
@@ -158,7 +159,8 @@ export function syncTrackedTime(state) {
       occurrences[day].spent = seconds;
     });
     Object.entries(occurrences).forEach(([day, occurrence]) => {
-      if (!occurrence.done && !occurrence.spent) delete occurrences[day];
+      // Skipped, moved or edited occurrences carry information without time.
+      if (isEmptyOccurrence(occurrence)) delete occurrences[day];
     });
   });
   return state;

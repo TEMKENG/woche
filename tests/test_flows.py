@@ -93,9 +93,9 @@ def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
     page.click("#dayAddBtn")
     page.fill("#taskTitle", "Mutter anrufen")
     page.select_option("#taskEstimate", "10")
-    page.check("#taskRepeatDaily")
-    assert page.input_value("#repeatWindowStart") == "06:00"
-    assert page.input_value("#repeatWindowEnd") == "12:00"
+    page.select_option("#taskRepeat", "daily")
+    page.fill("#repeatWindowStart", "06:00")
+    page.fill("#repeatWindowEnd", "12:00")
     page.click("#saveTaskBtn")
 
     series = page.evaluate("state.tasks.find(task => task.title === 'Mutter anrufen')")

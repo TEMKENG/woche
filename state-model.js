@@ -1,4 +1,5 @@
 import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
+import { normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 
@@ -37,40 +38,43 @@ export function categoryIcon(key) {
 
 export const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
 
-function validClockTime(value) {
-  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+/** Cleans the per-task fields an occurrence may override (also used for completion snapshots). */
+function sanitizeOverrides(raw) {
+  const clean = {};
+  if (typeof raw.title === "string" && raw.title.trim()) clean.title = raw.title.trim().slice(0, 120);
+  if (typeof raw.notes === "string") clean.notes = raw.notes.slice(0, 500);
+  if (Number.isFinite(Number(raw.estimate)) && raw.estimate !== null && raw.estimate !== "") {
+    clean.estimate = clamp(Math.round(Number(raw.estimate)), 1, 600);
+  }
+  if (Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, raw.priority)) clean.priority = raw.priority;
+  if (Object.prototype.hasOwnProperty.call(CATEGORIES, raw.category)) clean.category = raw.category;
+  return clean;
+}
+
+/** One stored occurrence of a series: status, time, exception and overrides. */
+function sanitizeOccurrence(key, raw) {
+  const done = Boolean(raw.done);
+  const completedAt = Number(raw.completedAt);
+  const record = {
+    done,
+    completedAt: Number.isFinite(completedAt) ? completedAt : (done ? Date.now() : null),
+    spent: clamp(Math.round(Number(raw.spent) || 0), 0, 31622400),
+  };
+  if (raw.skipped && !done) record.skipped = true;
+  if (isISODate(raw.day) && raw.day !== key) record.day = raw.day;
+  Object.assign(record, sanitizeOverrides(raw));
+  OVERRIDE_FIELDS.forEach((field) => {
+    if (record[field] === undefined) delete record[field];
+  });
+  if (done && raw.snapshot && typeof raw.snapshot === "object") {
+    const snapshot = sanitizeOverrides(raw.snapshot);
+    if (Object.keys(snapshot).length) record.snapshot = snapshot;
+  }
+  return record;
 }
 
 function normalizeRepeat(rawRepeat, day) {
-  if (!rawRepeat || rawRepeat.frequency !== "daily"
-    || !validClockTime(rawRepeat.windowStart)
-    || !validClockTime(rawRepeat.windowEnd)
-    || rawRepeat.windowStart >= rawRepeat.windowEnd) {
-    return null;
-  }
-
-  const occurrences = {};
-  if (rawRepeat.occurrences && typeof rawRepeat.occurrences === "object" && !Array.isArray(rawRepeat.occurrences)) {
-    Object.entries(rawRepeat.occurrences).forEach(([date, rawOccurrence]) => {
-      if (!isISODate(date) || date < day || !rawOccurrence || typeof rawOccurrence !== "object") return;
-      const done = Boolean(rawOccurrence.done);
-      const spent = clamp(Math.round(Number(rawOccurrence.spent) || 0), 0, 31622400);
-      if (!done && spent === 0) return;
-      const completedAt = Number(rawOccurrence.completedAt);
-      occurrences[date] = {
-        done,
-        completedAt: Number.isFinite(completedAt) ? completedAt : (done ? Date.now() : null),
-        spent,
-      };
-    });
-  }
-
-  return {
-    frequency: "daily",
-    windowStart: rawRepeat.windowStart,
-    windowEnd: rawRepeat.windowEnd,
-    occurrences,
-  };
+  return normalizeRule(rawRepeat, day, sanitizeOccurrence);
 }
 
 function occurrenceReference(taskId, taskMap) {

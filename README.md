@@ -138,7 +138,7 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 
 - **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
 - **Fokus-Suche:** Im Fokusmodus der Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben der Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). `Enter` oder Klick wählt die Fokusaufgabe, `Esc` oder × setzt zurück. Die Suche verändert keine Aufgabe.
-- **Tägliche Wiederholung** mit Zeitfenster (z. B. „Spaziergang 12:30–13:30“). Jeder Tag wird einzeln abgehakt.
+- **Wiederkehrende Aufgaben:** täglich, an bestimmten Wochentagen (z. B. Karate Mo + Fr), alle 2 Wochen, monatlich oder individuell (alle N Tage/Wochen/Monate), mit Startdatum, optionalem Enddatum und optionalem Zeitfenster. Jeder Termin wird einzeln abgehakt und zeitlich erfasst. Ein einzelner Termin lässt sich unabhängig ändern, verschieben (auch per Drag & Drop) oder überspringen; „Serie ab hier beenden“ lässt erledigte Termine stehen. Änderungen an der ganzen Serie schreiben erledigte Termine nicht um.
 - **Verschieben per Drag & Drop** zwischen den Tagen im Wochenboard.
 - **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Einmal pro Woche erinnert `woche.` an ein Backup.
 - **Darstellung:** helle „Wochenblatt“-Gestaltung und dunkle „Nachtausgabe“. Folgt dem System oder wird über `…` → **Darstellung** fest eingestellt.
@@ -301,7 +301,7 @@ flowchart LR
 }
 ```
 
-`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen erzeugen virtuelle Vorkommen mit der ID `serienId~YYYY-MM-DD`.
+`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen sind eine Regel an einer Aufgabe (`repeat`: `frequency`, `interval`, `weekdays`, `monthDay`, `until`, optional `windowStart`/`windowEnd`). Die Termine werden pro Tag abgeleitet (`recurrence.js`, rechnet in ganzen Kalendertagen und ist damit sommerzeitfest) und haben die stabile ID `serienId~YYYY-MM-DD` (das Datum, das die Regel erzeugt hat). Gespeichert wird ein Termin nur, wenn etwas mit ihm passiert ist: erledigt, gebuchte Zeit, übersprungen (`skipped`), verschoben (`day`) oder einzeln geändert (`title`, `estimate` …). Erledigte Termine merken sich ihre Werte (`snapshot`). Alte tägliche Serien mit Zeitfenster bleiben unverändert gültig. Exporte mit den neuen Regeln lassen sich in ältere Versionen nicht verlustfrei importieren.
 
 ### Server-Endpunkte
 
@@ -317,7 +317,8 @@ flowchart LR
 index.html              Oberfläche und SVG-Icons
 styles.css              Layout, Typografie, Hell/Dunkel, responsive Ansichten
 app.js                  Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
-state-model.js          Kategorien, Schema, normalizeState, Beispielwoche, Wiederholungen
+state-model.js          Kategorien, Schema, normalizeState, Beispielwoche
+recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
 date-utils.js           Kalender- und Formatierungsfunktionen
 utils.js                escapeHtml, clamp, uid
 time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
@@ -406,7 +407,7 @@ Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
 - **Nur lokal und ein Gerät.** Keine Synchronisierung zwischen Geräten. Der Weg dorthin ist Export und Import.
 - **Der Server braucht Windows** (PowerShell 5.1). Auf anderen Systemen lässt sich `index.html` direkt öffnen, mit den genannten Speicher-Nachteilen.
 - **Verschieben per Drag & Drop** funktioniert mit der Maus, nicht per Touch oder Tastatur. Dort bleiben der Aufgabendialog und die Weichenstellung.
-- **Wiederholungen** gibt es nur täglich. Vorkommen einer Serie lassen sich nicht verschieben, und die Weichenstellung berücksichtigt sie nicht.
+- **Wiederholungen:** „Dieser und alle folgenden Termine“ ändern ist nicht vorgesehen (nur ein Termin oder die ganze Serie; Serie beenden und neu anlegen geht). Offene Termine vergangener Tage erscheinen nicht in der Weichenstellung – der nächste Termin ersetzt sie.
 - **Das Wochen-Wetter** braucht 5 erledigte Aufgaben mit Timer, die Kapazität 5 Tage mit erfasster Arbeit. Die Wahrscheinlichkeit bewertet die gesamte Woche, Verschieben innerhalb der Woche ändert nur die Tageszustände.
 - **Löschen** im Aufgabendialog fragt per Bestätigungsdialog und bietet kein Rückgängig (B15). *Loslassen* in der Weichenstellung hat eines.
 - **Darstellung:** Im Dialog einer erledigten Aufgabe ragt „Änderungen speichern“ bei schmaler Dialogbreite über den Rand. Im Dunkelmodus ist die Beschriftung „Stoppen“ des Fokus-Buttons zu kontrastarm.

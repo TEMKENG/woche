@@ -653,17 +653,65 @@
 
       <fieldset class="field repeat-field">
         <legend>Wiederholung</legend>
-        <label class="repeat-toggle" for="taskRepeatDaily">
-          <input type="checkbox" id="taskRepeatDaily" name="repeatDaily">
-          <span>Jeden Tag wiederholen</span>
-        </label>
-        <div class="repeat-window" id="repeatWindow" hidden>
-          <span class="repeat-window-label">Erledigen zwischen</span>
-          <input type="time" id="repeatWindowStart" name="repeatWindowStart" value="06:00" aria-label="Früheste Uhrzeit">
-          <span>und</span>
-          <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" value="12:00" aria-label="Späteste Uhrzeit">
+        <div class="occurrence-scope" id="occurrenceScope" hidden>
+          <div class="segmented" role="radiogroup" aria-label="Änderungen gelten für">
+            <label><input type="radio" name="editScope" value="occurrence" checked><span>Nur dieser Termin</span></label>
+            <label><input type="radio" name="editScope" value="series"><span>Ganze Serie</span></label>
+          </div>
+          <p class="occurrence-scope-hint" aria-live="polite"></p>
+          <div class="occurrence-actions" id="occurrenceActions" hidden>
+            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Diesen Termin überspringen</button>
+            <button type="button" class="btn btn-ghost btn-small" id="endSeriesBtn">Serie ab hier beenden</button>
+          </div>
         </div>
-        <p class="repeat-note" id="repeatNote" hidden>Jeder Tag wird separat abgehakt und zeitlich erfasst.</p>
+        <div class="repeat-rule" id="repeatRule">
+          <span class="select-wrap">
+            <select id="taskRepeat" name="repeat" aria-label="Wiederholung">
+              <option value="none">Nicht wiederholen</option>
+              <option value="daily">Täglich</option>
+              <option value="weekly">Wöchentlich an bestimmten Tagen</option>
+              <option value="biweekly">Alle 2 Wochen</option>
+              <option value="monthly">Monatlich (am selben Tag)</option>
+              <option value="custom">Individuell …</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+          <div class="repeat-details" id="repeatDetails" hidden>
+            <div class="repeat-custom" id="repeatCustom" hidden>
+              <span>Alle</span>
+              <input type="number" id="repeatInterval" min="1" max="99" step="1" value="2" aria-label="Abstand">
+              <span class="select-wrap">
+                <select id="repeatUnit" aria-label="Einheit">
+                  <option value="daily">Tage</option>
+                  <option value="weekly">Wochen</option>
+                  <option value="monthly">Monate</option>
+                </select>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </span>
+            </div>
+            <div class="repeat-weekdays" id="repeatWeekdays" role="group" aria-label="Wochentage" hidden>
+              <button type="button" data-weekday="1" aria-pressed="false" aria-label="Montag">Mo</button>
+              <button type="button" data-weekday="2" aria-pressed="false" aria-label="Dienstag">Di</button>
+              <button type="button" data-weekday="3" aria-pressed="false" aria-label="Mittwoch">Mi</button>
+              <button type="button" data-weekday="4" aria-pressed="false" aria-label="Donnerstag">Do</button>
+              <button type="button" data-weekday="5" aria-pressed="false" aria-label="Freitag">Fr</button>
+              <button type="button" data-weekday="6" aria-pressed="false" aria-label="Samstag">Sa</button>
+              <button type="button" data-weekday="7" aria-pressed="false" aria-label="Sonntag">So</button>
+              <button type="button" class="repeat-weekday-preset" data-weekday-preset="1,2,3,4,5">Mo–Fr</button>
+            </div>
+            <div class="repeat-window" id="repeatWindow">
+              <span class="repeat-window-label">Erledigen zwischen <em>optional</em></span>
+              <input type="time" id="repeatWindowStart" name="repeatWindowStart" aria-label="Früheste Uhrzeit">
+              <span>und</span>
+              <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" aria-label="Späteste Uhrzeit">
+            </div>
+            <label class="repeat-until">
+              <span>Endet am <em>optional</em></span>
+              <input type="date" id="repeatUntil" name="repeatUntil">
+            </label>
+          </div>
+          <p class="repeat-note" id="repeatNote" aria-live="polite" hidden></p>
+        </div>
       </fieldset>
 
       <label class="field">
