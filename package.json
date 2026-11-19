@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "eslint -c tests/eslint.config.mjs app.js date-utils.js state-model.js utils.js insights.js time-entries.js quick-entry.js day-clock.js leftover-triage.js recurrence.js calendar.js",
+    "lint": "eslint -c tests/eslint.config.mjs app.js date-utils.js state-model.js utils.js insights.js time-entries.js quick-entry.js day-clock.js leftover-triage.js recurrence.js calendar.js free-time.js",
     "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\""
   },
   "devDependencies": {

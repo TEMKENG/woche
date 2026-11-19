@@ -29,6 +29,7 @@
     <symbol id="i-cat-sonstiges" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M9 9.5V21M15 9.5V21M3 15h18"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
@@ -247,6 +248,26 @@
             <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
             <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
           </div>
+          <section class="gap-pilot" id="gapPilot" aria-labelledby="gapPilotTitle" hidden>
+            <div class="gap-pilot-head">
+              <div>
+                <p class="section-kicker"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Lückenlotse</p>
+                <h3 id="gapPilotTitle">Was passt jetzt?</h3>
+              </div>
+              <details class="gap-frame" id="gapPilotFrame">
+                <summary id="gapPilotFrameLabel">Tagesrahmen 07:00–22:00</summary>
+                <div class="gap-frame-body">
+                  <label><span>Ab</span><input type="time" id="dayFrameStart" step="900" aria-label="Tagesrahmen Beginn"></label>
+                  <label><span>bis</span><input type="time" id="dayFrameEnd" step="900" aria-label="Tagesrahmen Ende"></label>
+                  <small>Nur innerhalb dieses Rahmens zählt Zeit als frei.</small>
+                </div>
+              </details>
+            </div>
+            <p class="gap-pilot-lead" id="gapPilotLead"></p>
+            <ul class="gap-suggestions" id="gapPilotSuggestions" aria-label="Vorschläge für die nächste Lücke"></ul>
+            <ul class="gap-chips" id="gapPilotGaps" aria-label="Freie Lücken"></ul>
+            <p class="gap-balance" id="gapPilotBalance" aria-live="polite"></p>
+          </section>
           <section class="triage" id="dayTriage" aria-labelledby="dayTriageTitle" hidden>
             <div class="triage-head">
               <div>

@@ -59,7 +59,7 @@
 
 ## Funktionen
 
-### Drei Ansichten: Tag, Woche, Rückblick
+### Vier Ansichten: Tag, Woche, Kalender, Rückblick
 
 - **Tag** (Standard): Kopf mit Datum und Tagesfortschritt, Fokus-Panel, Tagesleiste Mo–So, offene und erledigte Aufgaben, Tagesbalance und Kategorien.
 - **Woche**: Wochenboard Montag bis Sonntag mit Karten, Wochenfortschritt, Wochen-Wetter und Fokus-Panel.
@@ -85,6 +85,16 @@ Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` (Tag, Woche,
 - Jede Entscheidung lässt sich per Toast **rückgängig** machen. *Loslassen* entfernt die Aufgabe samt ihrer Zeitbuchungen, *Rückgängig* holt beides zurück.
 
 **Bedienung:** Mit Maus, Touch oder Tastatur. Nach jeder Entscheidung bleibt der Fokus in der Liste, sodass `Enter` die nächste Aufgabe entscheidet. Alle Knöpfe haben vollständige Screenreader-Beschriftungen.
+
+### Lückenlotse: Was passt in die nächste freie Lücke?
+
+Kapazität in Stunden sagt wenig, wenn der Tag aus Gebeten, Abholzeiten und Terminen besteht: „3 Stunden frei“ sind oft fünf Stücke à 35 Minuten. Der Lückenlotse in der Tagesansicht rechnet die **echten freien Lücken** zwischen den festen Terminen aus und sagt, welche flexiblen Aufgaben **realistisch** in die nächste passen.
+
+- **Lücken:** feste Termine (einmalig und wiederkehrend, übersprungene zählen nicht) werden innerhalb eines **Tagesrahmens** (Standard 07:00–22:00, im Panel änderbar) ab jetzt ausgespart. Lücken unter 15 Minuten gelten als Übergang, nicht als freie Zeit.
+- **Vorschläge:** bis zu drei offene flexible Aufgaben, deren realistische Restdauer (Schätzung × persönlicher Zeitfaktor − bereits erfasste Zeit) in die nächste Lücke passt. Reihenfolge: wichtig vor unwichtig, dann Aufgaben, die schon oft gewandert sind, dann die, die die Lücke am besten füllt. Ohne gelernten Zeitfaktor zählt die Schätzung.
+- **Ehrliche Bilanz:** „Flexibel offen ≈ 4 Std 10, frei ≈ 3 Std 20 – passt heute nicht ganz“ und welche Aufgabe in keine Lücke passt (teilen oder verlegen).
+- **Nur Vorschläge:** Ein Klick wählt die Fokusaufgabe, der Timer startet erst auf Wunsch. Nichts wird automatisch verschoben, Gebete und andere feste Termine werden nie bewertet.
+- Ein laufender Timer zählt bis zu seinem realistischen Ende als belegt. Für kommende Tage zeigt der Lotse die freie Zeit gesamt, vergangene Tage blenden ihn aus. Das Panel aktualisiert sich jede Minute.
 
 ### Wochen-Wetter: Prognose aus deinem eigenen Tempo
 
@@ -322,6 +332,8 @@ styles.css              Layout, Typografie, Hell/Dunkel, responsive Ansichten
 app.js                  Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
 state-model.js          Kategorien, Schema, normalizeState, Beispielwoche
 recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
+calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
+free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
 date-utils.js           Kalender- und Formatierungsfunktionen
 utils.js                escapeHtml, clamp, uid
 time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
