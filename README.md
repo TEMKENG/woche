@@ -1,86 +1,421 @@
-# woche.
+# `woche.`
 
-Ein ruhiger Wochen-Tracker für alles, was du **vorhast** – und alles, was du **geschafft hast**.
+**Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-## Starten
+`woche.` plant deine Woche auf einem Blatt, misst nebenbei, wie lange Dinge bei dir wirklich dauern, und sagt dir ehrlich, ob dein Plan aufgeht. Liegengebliebenes rutscht nicht still weiter: Jede offene Aufgabe von gestern bekommt eine bewusste Entscheidung. Kein Konto, keine Cloud, kein Build-Schritt. Alles bleibt in deinem Browser.
 
-**Am einfachsten:** `start.bat` doppelklicken. Der lokale Server öffnet die App automatisch im Browser. Läuft der Server bereits, wird nur die App geöffnet.
+![Tagesansicht mit laufendem Fokus-Timer und der Weichenstellung für liegengebliebene Aufgaben](docs/assets/screenshots/day-view.png)
 
-Alternativ kannst du `index.html` direkt öffnen. Für zuverlässiges Speichern über Browser-Neustarts hinweg ist der Start über `start.bat` empfohlen.
+<sub>Tagesansicht: Fokus-Timer, Tagesleiste, Schnellzeile und darunter die **Weichenstellung** für drei liegengebliebene Aufgaben. Alle Screenshots stammen aus der laufenden App mit erfundenen Beispieldaten.</sub>
 
-Keine Installation, keine Abhängigkeiten, kein Konto. Alles bleibt in deinem Browser.
+---
 
-## Autostart
+## Inhalt
 
-**Der Windows-Autostart ist eingerichtet.** Ab der nächsten Windows-Anmeldung startet der lokale Server unsichtbar und öffnet die App automatisch im Browser.
+- [Überblick](#überblick)
+- [Ansichten im Bild](#ansichten-im-bild)
+- [Funktionen](#funktionen)
+- [Installation und Start](#installation-und-start)
+- [Benutzerhandbuch](#benutzerhandbuch)
+- [Technische Architektur](#technische-architektur)
+- [Entwicklung](#entwicklung)
+- [Daten und Backup](#daten-und-backup)
+- [Bekannte Einschränkungen](#bekannte-einschränkungen)
+- [Mögliche Erweiterungen](#mögliche-erweiterungen)
 
-- Status prüfen: `autostart.ps1 -Action status`
-- Autostart entfernen: `autostart-entfernen.bat` doppelklicken
-- Autostart erneut einrichten: `autostart-installieren.bat` doppelklicken
+---
 
-Wenn du den Ordner `woche` verschiebst, entferne den Autostart vorher und richte ihn am neuen Ort erneut ein.
+## Überblick
 
-## Beenden
+**Wofür?** `woche.` ist ein persönliches Werkzeug für eine einzelne Person, die ihre Woche bewusst planen und am Ende sehen möchte, was daraus geworden ist: Arbeit, Familie, Haushalt, Gesundheit, Lernen.
 
-- In der App: `…` → **App beenden**. Der Server wird gestoppt, die Daten bleiben gespeichert.
-- Ohne geöffnete App: `beenden.bat` doppelklicken.
-- Im manuell geöffneten Konsolenfenster: `Ctrl+C` beendet den Server jetzt zuverlässig.
+**Welches Problem löst es?** Die meisten To-do-Listen kennen nur „offen“ und „erledigt“. Sie wissen nicht, dass eine „30-Minuten-Aufgabe“ bei dir meist 40 Minuten dauert. Sie merken auch nicht, dass der Donnerstag längst überbucht ist oder dass dieselbe Aufgabe seit zwei Wochen von Tag zu Tag weitergeschoben wird. `woche.` lernt aus deinen eigenen Zeitbuchungen und macht genau diese Lücke zwischen Plan und Wirklichkeit sichtbar, ohne zu belehren.
 
-Wichtig: `Ctrl+C` beendet den Server, nicht den Browser-Tab. Der bereits geladene Tab bleibt offen und kann normal geschlossen werden.
+**Für wen?** Für Menschen, die privat und beruflich in Wochen denken, ihre Daten lokal behalten wollen und eine ruhige Oberfläche einer Funktionsfülle vorziehen. Die Oberfläche ist deutschsprachig.
 
-## Vorschau
+**Typische Szenarien**
 
-![Wochenansicht](screenshots/desktop-woche.png)
+| Moment | Was `woche.` tut |
+|---|---|
+| Sonntagabend oder Montagmorgen | Woche im Board planen, per Schnellzeile in einem Satz: `Steuer morgen 1,5h #finanzen !` |
+| Morgens beim Öffnen | Tagesansicht von heute. Liegengebliebenes von gestern wartet oben auf eine Entscheidung. |
+| Während der Arbeit | Fokus-Timer starten. Er läuft auch nach einem Neuladen weiter und bucht über Mitternacht korrekt. |
+| Mitten in der Woche | Das Wochen-Wetter zeigt, wie wahrscheinlich der Plan aufgeht und welcher Tag überbucht ist. |
+| Freitag / Sonntag | Im Rückblick sehen, was geschafft wurde, wie viel Fokuszeit pro Tag und in welchen Kategorien. |
 
-![Wochenrückblick](screenshots/desktop-rueckblick.png)
+---
 
-## Was drin ist
+## Ansichten im Bild
 
-- **Wochenboard** von Montag bis Sonntag mit Aufgaben, Kategorien, Dauer und Priorität
-- **Schnellzeile** über Tagesliste und Board: `Steuer morgen 1,5h #finanzen !` plant eine Aufgabe in einem Satz. Erkannt werden Tag (`heute`, `morgen`, `freitag`, `fr.`, `24.11.`), Dauer mit Einheit (`45min`, `1,5h`, `1h30`), `#kategorie` (auch abgekürzt) und `!` für hohe Priorität. Ohne `#` schlägt woche. die Kategorie aus einem kleinen Wörterbuch und deinen eigenen früheren Titeln vor. `Enter` plant, `Strg+Enter` öffnet alle Felder, `Esc` leert.
-- **Fokus-Timer**, der auch nach einem Neuladen weiterläuft – inklusive Zeitprotokoll
-- **Zeiterfassung ohne Timer**: In jeder Aufgabe Zeit nachtragen (`45`, `1:30`, `1,5 h`), mit Datum und Notiz, Buchungen korrigieren oder löschen. Timer- und manuelle Buchungen zählen gleichberechtigt; jede Buchung zählt an dem Tag, an dem gearbeitet wurde (ein Timer über Mitternacht wird geteilt). Erledigtes ohne Zeit bietet „Zeit eintragen“ an.
-- **Wochenrückblick** mit Erledigungsquote, Fokuszeit pro Tag, Kategorien und allen Sessions
-- **Wochen-Wetter**: woche. lernt aus deinen gemessenen Aufgaben, wie lange Dinge bei dir wirklich dauern (persönlicher Zeitfaktor je Kategorie), simuliert die offenen Aufgaben der Woche und zeigt, wie wahrscheinlich dein Plan aufgeht und welcher Tag überbucht ist. Liegengebliebenes holst du mit einem Klick auf heute; beim Planen zeigt der Aufgabendialog die realistische Dauer. Die Prognose startet nach 5 erledigten Aufgaben mit Fokus-Timer und rechnet nur lokal.
-- **Aufgaben verschieben** per Drag & Drop auf einen anderen Tag
-- **Lokal gespeichert** via `localStorage`; Export und Import als JSON über das Menü `…`
-- Tastatur: `S` Schnellzeile, `N` neue Aufgabe, `←` / `→` Tag bzw. Woche wechseln, `1` / `2` / `3` Tag, Woche, Rückblick, `T` heute, `Esc` schließen
-- **Darstellung**: „Wochenblatt“-Gestaltung mit hellem Papier und dunkler „Nachtausgabe“; folgt dem System oder wird über `…` → **Darstellung** fest auf Hell oder Dunkel gestellt
+| Wochenansicht mit Wochen-Wetter | Rückblick |
+|---|---|
+| ![Wochenansicht](docs/assets/screenshots/week-view.png) | ![Rückblick](docs/assets/screenshots/review.png) |
+| **Weichenstellung** | **Aufgabendialog mit Zeiterfassung** |
+| ![Weichenstellung](docs/assets/screenshots/weichenstellung.png) | ![Aufgabendialog](docs/assets/screenshots/task-dialog.png) |
+| **Nachtausgabe (Dunkelmodus)** | **Handy: Tag und Woche** |
+| ![Wochenansicht dunkel](docs/assets/screenshots/week-dark.png) | <img src="docs/assets/screenshots/mobile-day.png" alt="Tagesansicht auf dem Handy" width="48%"> <img src="docs/assets/screenshots/mobile-week.png" alt="Wochenansicht auf dem Handy" width="48%"> |
 
-### Kategorien
+---
 
-Arbeit, Familie, Privat, Soziales, Haushalt, Finanzen, Orga, Gesundheit, Erholung, Lernen, Kreativ und Sonstiges.
+## Funktionen
 
-Die beim ersten Start sichtbare Beispielwoche lässt sich über `…` → **Alle Daten löschen** entfernen.
+### Drei Ansichten: Tag, Woche, Rückblick
 
-## Daten und Backup
+- **Tag** (Standard): Kopf mit Datum und Tagesfortschritt, Fokus-Panel, Tagesleiste Mo–So, offene und erledigte Aufgaben, Tagesbalance und Kategorien.
+- **Woche**: Wochenboard Montag bis Sonntag mit Karten, Wochenfortschritt, Wochen-Wetter und Fokus-Panel.
+- **Rückblick**: Erledigungsquote, Fokuszeit pro Tag (geplant gegen erfasst), stärkster Tag, Kategorien, erledigte Aufgaben und alle Fokussessions.
 
-Aufgaben, Zeiten und Sessions liegen im `localStorage` des Browsers unter `http://127.0.0.1:4173`. Ein Windows-Neustart löscht sie nicht.
+Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3`. Die zuletzt gewählte Ansicht wird gemerkt.
 
-Damit die Daten erhalten bleiben:
+### Weichenstellung: Liegengebliebenes bewusst entscheiden
 
-- woche. möglichst immer über Port **4173** öffnen
-- die Website-Daten für `127.0.0.1` nicht löschen
-- für ein Backup `…` → **Daten exportieren** nutzen
+![Weichenstellung](docs/assets/screenshots/weichenstellung.png)
 
-## Technik
+**Zweck:** Offene Aufgaben vergangener Tage verschwinden nicht mehr still in der Vergangenheit, und sie werden auch nicht pauschal auf heute gekippt. Jede bekommt genau eine Entscheidung.
 
-Der Kern sind drei Dateien – ohne Build-Schritte und ohne Framework:
+**So funktioniert es:**
+- In der Tagesansicht von **heute** erscheint der Bereich „Liegen geblieben“, sobald es offene Einzelaufgaben aus den letzten 13 Tagen gibt, auch aus der Vorwoche.
+- Pro Aufgabe gibt es vier Weichen: **Heute**, einen **Vorschlag** (z. B. „Fr 20. · leichtester Tag“), **Erledigt** und **Loslassen**.
+- **Der Vorschlag** rechnet mit der realistischen Last der kommenden Tage: Schätzung × persönlicher Zeitfaktor, abzüglich bereits erfasster Zeit.
+  - Ist deine Tageskapazität bekannt, nimmt er den frühesten Tag, auf dem die Aufgabe noch Platz hat („passt noch rein“), sonst den leichtesten Tag.
+  - Aufgaben von Werktagen landen wieder auf Werktagen. Ein leeres Wochenende ist „leicht“, aber nicht der Ort für Arbeit.
+  - Am Sonntag schaut der Vorschlag in die neue Woche.
+- **Alle nach Vorschlag verteilen** wendet genau die angezeigten Vorschläge an. Wichtige und große Aufgaben werden zuerst platziert, und jede Platzierung zählt zur Last des Tages.
+- **Wanderer:** `woche.` merkt sich, wie oft eine Aufgabe schon von einem vergangenen Tag weitergeschoben wurde. Ab dem dritten Mal erscheint ein leiser Hinweis wie „4× gewandert, seit 13 Tagen unterwegs“, zusammen mit **Kleiner machen**, das den Dialog direkt auf der Schätzung öffnet. Auf der Karte bleibt eine kleine Spur („4×“).
+- Jede Entscheidung lässt sich per Toast **rückgängig** machen. *Loslassen* entfernt die Aufgabe samt ihrer Zeitbuchungen, *Rückgängig* holt beides zurück.
+
+**Bedienung:** Mit Maus, Touch oder Tastatur. Nach jeder Entscheidung bleibt der Fokus in der Liste, sodass `Enter` die nächste Aufgabe entscheidet. Alle Knöpfe haben vollständige Screenreader-Beschriftungen.
+
+### Wochen-Wetter: Prognose aus deinem eigenen Tempo
+
+![Wochen-Wetter](docs/assets/screenshots/forecast.png)
+
+- **Lernen:** `woche.` vergleicht bei erledigten Aufgaben mit Fokus-Timer die Schätzung mit der tatsächlichen Dauer. Daraus entsteht ein **persönlicher Zeitfaktor**, insgesamt und je Kategorie (z. B. „Arbeit ×1,3“).
+- **Kapazität:** Aus den letzten acht Wochen ergibt sich, was ein guter Tag bei dir schafft (75. Perzentil).
+- **Prognose:** Eine deterministische Simulation (400 Läufe) der offenen Aufgaben ergibt die Chance, dass der Wochenplan aufgeht („Heiter – über 95 %“ bis „Stürmisch“), dazu einen Zustand je Tag: passt, knapp, voll.
+- **Verfügbarkeit:** Die Prognose startet nach 5 erledigten Aufgaben mit Timer. Im Aufgabendialog zeigt ein Hinweis die realistische Dauer („realistisch ≈ 59 Min“).
+- **Auf heute holen** übernimmt liegengebliebene Aufgaben der laufenden Woche gesammelt.
+
+### Schnellzeile: eine Aufgabe in einem Satz
+
+![Schnellzeile](docs/assets/screenshots/quick-entry.png)
+
+Über der Tagesliste und dem Board. `S` setzt den Cursor hinein. Erkannt werden:
+
+| Baustein | Beispiele |
+|---|---|
+| Tag | `heute`, `morgen`, `übermorgen`, `freitag`, `fr.`, `24.11.` |
+| Dauer mit Einheit | `45min`, `1,5h`, `1h30` |
+| Kategorie | `#finanzen`, auch abgekürzt (`#fin`) |
+| Hohe Priorität | `!` |
+
+Ohne `#` schlägt `woche.` die Kategorie aus einem kleinen Wörterbuch und deinen eigenen früheren Titeln vor. Die erkannten Teile erscheinen sofort als Chips. `Enter` plant, `Strg+Enter` öffnet alle Felder, `Esc` leert.
+
+### Fokus-Timer
+
+- Startet für die ausgewählte Aufgabe (Fokus-Panel oder Play-Knopf an der Karte).
+- Läuft nach einem Neuladen oder Browser-Neustart weiter, weil nur der Startzeitpunkt gespeichert wird.
+- Zeigt Fortschritt gegen die Schätzung und meldet Überzeit.
+- Eine Session über Mitternacht wird beim Stoppen an der lokalen Mitternacht geteilt und jedem Tag korrekt zugeordnet.
+
+### Zeiterfassung ohne Timer
+
+Im Aufgabendialog lässt sich Zeit nachtragen (`45`, `1:30`, `1,5 h`), mit Arbeitsdatum und Notiz. Buchungen lassen sich korrigieren oder mit Rückgängig löschen.
+
+Timer- und manuelle Buchungen zählen gleichberechtigt, und zwar an dem Tag, an dem gearbeitet wurde. Erledigtes ohne erfasste Zeit bietet „Zeit eintragen“ an.
+
+### Automatischer Tageswechsel
+
+Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neuen Tag, ohne Neuladen:
+
+- Tagesansicht, Heute-Markierungen, Kennzahlen und das Wetter werden neu berechnet.
+- In der Nacht Sonntag → Montag wechselt die Wochenansicht in die neue KW.
+- Ein bewusst gewählter anderer Tag bleibt stehen, nur die Heute-Markierung wandert.
+- Offene Dialoge, angefangene Eingaben und ein laufender Timer bleiben unberührt.
+- Was abends offen geblieben ist, erscheint morgens in der Weichenstellung.
+
+### Weitere Funktionen
+
+- **Aufgaben:** Titel, Notiz, Tag, Kategorie (12 feste: Arbeit, Familie, Privat, Soziales, Haushalt, Finanzen, Orga, Gesundheit, Erholung, Lernen, Kreativ, Sonstiges), Dauer, Priorität. Duplizieren und Löschen sind möglich.
+- **Tägliche Wiederholung** mit Zeitfenster (z. B. „Spaziergang 12:30–13:30“). Jeder Tag wird einzeln abgehakt.
+- **Verschieben per Drag & Drop** zwischen den Tagen im Wochenboard.
+- **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Einmal pro Woche erinnert `woche.` an ein Backup.
+- **Darstellung:** helle „Wochenblatt“-Gestaltung und dunkle „Nachtausgabe“. Folgt dem System oder wird über `…` → **Darstellung** fest eingestellt.
+- **Mehrere Tabs** bleiben über das `storage`-Ereignis synchron.
+- **Beispielwoche** beim ersten Start. Entfernen über `…` → **Alle Daten löschen**.
+
+### Tastatur
+
+| Taste | Aktion |
+|---|---|
+| `S` | Schnellzeile |
+| `N` | Neue Aufgabe |
+| `←` / `→` | Tag (Tagesansicht) bzw. Woche wechseln |
+| `T` | Heute |
+| `1` / `2` / `3` | Tag / Woche / Rückblick |
+| `Esc` | Dialog oder Menü schließen |
+
+---
+
+## Installation und Start
+
+### Voraussetzungen
+
+| Für | Benötigt |
+|---|---|
+| Nutzung | Windows mit Windows PowerShell 5.1 (vorinstalliert) und ein aktueller Chrome, Edge oder Firefox |
+| Entwicklung | zusätzlich Node.js (ESLint, Secret Scan) und Python 3.12+ (Tests mit Playwright) |
+
+Es gibt **keine Abhängigkeiten zur Laufzeit**, **keine Umgebungsvariablen**, **keine Datenbank** und **keinen Build-Schritt**. Die App besteht aus statischen Dateien, die ein kleiner lokaler PowerShell-Server ausliefert.
+
+### Starten
 
 ```text
-index.html              Oberfläche & SVG-Icons
-styles.css              Layout, Typografie, responsive Ansichten
-app.js                  Datenmodell, Rendering, Timer, Persistenz
-insights.js             Zeitfaktor, Tageskapazität, Wochenprognose (reine Funktionen)
-time-entries.js         Zeitbuchungen: Tagesaufteilung, Validierung, Ableitung der erfassten Zeit
+start.bat doppelklicken
+```
+
+Der Server startet auf `http://127.0.0.1:4173/` und öffnet die App im Browser. Läuft er bereits, wird nur die App geöffnet. Ist Port 4173 belegt, weicht der Server auf den nächsten freien Port aus (siehe [Einschränkungen](#bekannte-einschränkungen)).
+
+Manuell, z. B. mit anderem Port oder ohne Browserfenster:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\serve.ps1 -Port 4173 -NoBrowser
+```
+
+`index.html` lässt sich auch direkt öffnen. Für dauerhaft zuverlässiges Speichern ist der Start über den Server auf Port 4173 empfohlen, weil `localStorage` an die Adresse gebunden ist.
+
+### Autostart (optional)
+
+| Aktion | Befehl |
+|---|---|
+| Einrichten | `autostart-installieren.bat` doppelklicken |
+| Entfernen | `autostart-entfernen.bat` doppelklicken |
+| Status prüfen | `powershell -ExecutionPolicy Bypass -File .\autostart.ps1 -Action status` |
+
+Nach der Einrichtung startet der Server bei jeder Windows-Anmeldung unsichtbar (`start-hidden.vbs`) und öffnet die App. Wird der Ordner verschoben, vorher den Autostart entfernen und danach neu einrichten.
+
+### Beenden
+
+- In der App: `…` → **App beenden**. Der Server stoppt, die Daten bleiben erhalten.
+- Ohne geöffnete App: `beenden.bat` doppelklicken.
+- Im Konsolenfenster: `Ctrl+C`. Das beendet den Server, nicht den bereits geladenen Browser-Tab.
+
+---
+
+## Benutzerhandbuch
+
+**1. Die Woche planen**
+1. Mit `2` in die Wochenansicht wechseln.
+2. In die Schnellzeile tippen, z. B. `Präsentation donnerstag 2,5h #arbeit`, dann `Enter`. Für Notiz, Wiederholung oder eine genaue Dauer `N` oder **Neue Aufgabe** nutzen.
+3. Karten bei Bedarf per Drag & Drop auf einen anderen Tag ziehen.
+4. Sobald `woche.` genug gelernt hat, zeigt das **Wochen-Wetter**, ob der Plan realistisch ist und welcher Tag überbucht ist.
+
+**2. Den Tag beginnen**
+1. `woche.` öffnet in der Tagesansicht von heute.
+2. Liegt etwas von gestern, steht es oben unter **Liegen geblieben**. Pro Aufgabe *Heute*, den *Vorschlag*, *Erledigt* oder *Loslassen* wählen, oder **Alle nach Vorschlag verteilen**.
+3. Taucht der Hinweis „gewandert“ auf, lohnt sich **Kleiner machen**: Schätzung verkleinern oder einen ersten Schritt daraus machen.
+
+**3. Arbeiten**
+1. Im Fokus-Panel die Aufgabe wählen und **Fokus starten**, oder den Play-Knopf an der Karte nutzen.
+2. Mit dem Haken erledigen. Ein Toast bietet für ein paar Sekunden *Rückgängig* an.
+3. Ohne Timer gearbeitet? Aufgabe öffnen → **Zeiterfassung** → Dauer und Datum eintragen.
+
+**4. Zurückblicken**
+1. Mit `3` den Rückblick öffnen: Quote, Fokuszeit pro Tag, Kategorien, alle Sessions.
+2. Mit `←` / `→` frühere Wochen ansehen.
+
+**5. Daten sichern**
+- `…` → **Daten exportieren** speichert eine JSON-Datei.
+- `…` → **Daten importieren** stellt sie nach einer Vorschau wieder her.
+
+---
+
+## Technische Architektur
+
+### Technologien
+
+| Bereich | Technik |
+|---|---|
+| Oberfläche | HTML, CSS (Custom Properties, `color-mix`, Hell/Dunkel), inline SVG-Icons |
+| Logik | Vanilla JavaScript als ES-Module, kein Framework, kein Bundler |
+| Persistenz | `localStorage` (``woche.`tracker.v1`), JSON-Export/-Import |
+| Server | `serve.ps1`: lokaler Static-Server auf `127.0.0.1` mit Datei-Whitelist und Sicherheits-Headern |
+| Qualität | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe |
+
+### Aufbau
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["index.html + styles.css"]
+    APP["app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz"]
+    subgraph Reine Module ohne DOM
+      SM["state-model.js<br/>Schema, Normalisierung, Seed"]
+      TE["time-entries.js<br/>Buchungen, Tagesaufteilung"]
+      IN["insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
+      LT["leftover-triage.js<br/>Weichenstellung"]
+      QE["quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
+      DC["day-clock.js<br/>Tageswechsel"]
+      DU["date-utils.js / utils.js"]
+    end
+    LS[("localStorage")]
+  end
+  SRV["serve.ps1<br/>127.0.0.1:4173"]
+
+  SRV -- statische Dateien --> UI
+  UI --> APP
+  APP --> SM & TE & IN & LT & QE & DC
+  LT --> IN
+  APP <--> LS
+  APP -- "POST /__shutdown" --> SRV
+```
+
+**Prinzipien**
+
+- **Ein Zustand, alles abgeleitet:** `state` (Aufgaben, Buchungen, Timer) wird nach jeder Änderung gespeichert, danach rendert `renderAll()` alle Ansichten neu. Kennzahlen, Zeitfaktor, Prognose und Vorschläge werden nie gespeichert, sondern bei jedem Rendern aus dem Zustand berechnet.
+- **Buchungen sind die Wahrheit:** `sessions` tragen den tatsächlichen Arbeitstag. `task.spent` wird daraus abgeleitet (`syncTrackedTime`).
+- **Reine Module** enthalten die Fachlogik ohne DOM-Zugriff und sind dadurch direkt im Browser testbar. `app.js` legt sie für die Tests auf `window` ab.
+- **Zeit ist lokal:** Tage sind ISO-Daten (`YYYY-MM-DD`) im lokalen Kalender. Datumsberechnungen laufen über die Mittagszeit, damit Sommer- und Winterzeit keine Tage verschieben.
+- **Tageswechsel ohne Polling:** `day-clock.js` stellt einen Timer auf die nächste lokale Mitternacht, höchstens eine Stunde im Voraus. Zusätzlich prüft es bei `visibilitychange`, `focus` und `pageshow`. Der Sekundentakt läuft nur, solange ein Fokus-Timer aktiv ist.
+
+### Datenmodell
+
+```jsonc
+{
+  "version": 1,
+  "tasks": [{
+    "id": "task-…", "title": "…", "notes": "", "day": "2026-11-18",
+    "category": "arbeit", "priority": "normal", "estimate": 45,  // Minuten
+    "spent": 0,               // abgeleitet aus sessions
+    "done": false, "completedAt": null, "createdAt": 1763452800000,
+    "deferrals": 0,           // wie oft von einem vergangenen Tag weitergeschoben
+    "repeat": null            // oder { frequency: "daily", windowStart, windowEnd, occurrences }
+  }],
+  "sessions": [{
+    "id": "session-…", "taskId": "task-…", "date": "2026-11-18",
+    "seconds": 1800, "endedAt": "…Z", "source": "timer", "note": "", "createdAt": 0
+  }],
+  "focusTaskId": null,
+  "activeTimer": { "taskId": "task-…", "startedAt": 1763452800000 }
+}
+```
+
+`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen erzeugen virtuelle Vorkommen mit der ID `serienId~YYYY-MM-DD`.
+
+### Server-Endpunkte
+
+| Pfad | Zweck |
+|---|---|
+| `GET /`, freigegebene Dateien | Auslieferung der App (Whitelist in `serve.ps1`) |
+| `GET /__health` | Lebenszeichen, damit ein zweiter Start den laufenden Server erkennt |
+| `POST /__shutdown` | Beenden aus der App, nur mit passendem Origin und Header |
+
+### Projektstruktur
+
+```text
+index.html              Oberfläche und SVG-Icons
+styles.css              Layout, Typografie, Hell/Dunkel, responsive Ansichten
+app.js                  Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
+state-model.js          Kategorien, Schema, normalizeState, Beispielwoche, Wiederholungen
+date-utils.js           Kalender- und Formatierungsfunktionen
+utils.js                escapeHtml, clamp, uid
+time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
+insights.js             Wochen-Wetter: Zeitfaktor, Tageskapazität, Monte-Carlo-Prognose
+leftover-triage.js      Weichenstellung: Liegengebliebenes, Tageslast, Vorschläge, Wanderer
 quick-entry.js          Schnellzeile: Satz-Parser und lernender Kategorievorschlag
-serve.ps1               lokaler Static-Server, Shutdown- und Health-Endpunkt
+day-clock.js            Automatischer Tageswechsel
+serve.ps1               lokaler Static-Server mit Health- und Shutdown-Endpunkt
 start.bat               sichtbarer Starter
 start-hidden.vbs        unsichtbarer Starter für den Autostart
 autostart.ps1           Autostart einrichten / entfernen / prüfen
 autostart-*.bat         Doppelklick-Helfer für den Autostart
-beenden.bat             Server beenden
-woche.ico               App-Icon
+beenden.bat / .ps1      Server beenden
+docs/assets/screenshots Screenshots dieser README
+tests/                  pytest + Playwright, ESLint-Konfiguration, Audit, Befundbericht
+.github/                Qualitäts-Workflow und Dependabot
 ```
 
-Die App läuft in aktuellen Versionen von Chrome, Edge und Firefox.
+---
+
+## Entwicklung
+
+### Einrichten
+
+```powershell
+npm ci                                            # ESLint und Secretlint
+python -m venv .venv
+.venv\Scripts\pip install -r tests\requirements.txt
+```
+
+Die Tests nutzen das installierte Microsoft Edge. Ein Browser-Download ist nicht nötig. Mit `$env:WOCHE_BROWSER = "chrome"` laufen sie in Chrome.
+
+### Prüfen
+
+```powershell
+npm run lint                                      # ESLint über alle Browser-Module
+npm run secret-scan                               # Secretlint über alle Textquellen
+cd tests
+..\.venv\Scripts\python -m pytest                 # gesamte Suite (startet serve.ps1 auf Port 4321)
+..\.venv\Scripts\python -m pytest test_triage.py  # einzelne Datei
+..\.venv\Scripts\python audit.py                  # axe, Performance mit 1 Jahr Daten -> tests/reports/
+..\.venv\Scripts\python readme_screenshots.py     # Screenshots dieser README neu erzeugen
+```
+
+Die Suite (rund 260 Tests) steuert die echte App im Browser. Zeitabhängiges wie Mitternacht, Sommer- und Winterzeit, Zeitzonen und schlafende Tabs prüft sie mit Playwrights Fake-Clock.
+
+Tests mit `xfail(strict=True)` beschreiben bekannte, noch offene Befunde aus [tests/BERICHT.md](tests/BERICHT.md). Ist ein Befund behoben, meldet pytest `XPASS`. Dann die Markierung entfernen. Mehr dazu in [tests/README.md](tests/README.md).
+
+Es gibt **kein TypeScript und keinen Produktions-Build**. Ausgeliefert werden die Quelldateien.
+
+### CI
+
+`.github/workflows/quality.yml` führt bei Pull Requests auf Windows ESLint, Secret Scan, PSScriptAnalyzer (`serve.ps1`) und die gesamte pytest/Playwright-Suite aus. Dependabot hält npm-, pip- und Actions-Abhängigkeiten aktuell.
+
+### Erweitern
+
+- **Fachlogik** gehört als reine Funktion in ein Modul ohne DOM, nach dem Vorbild von `insights.js` oder `leftover-triage.js`. `app.js` bindet sie nur an.
+- **Ein neues Modul** braucht vier Einträge:
+  - die Whitelist `$allowedStaticFiles` in `serve.ps1`, sonst liefert der Server es nicht aus
+  - das `lint`-Skript in `package.json`
+  - `tests/eslint.config.mjs`
+  - die Pfadliste in `.github/workflows/quality.yml`
+- **Ein neues Aufgabenfeld** muss in `normalizeState()` (`state-model.js`) ergänzt werden, sonst geht es beim nächsten Laden verloren.
+- **Nach Zustandsänderungen** `saveState()` und `renderAll()` aufrufen. Für destruktive Aktionen das vorhandene Muster *Toast mit Rückgängig* nutzen.
+- **Für Tests** neue Funktionen in `app.js` am Ende über `Object.assign(window, …)` freigeben und im Browser über `page.evaluate` prüfen.
+
+---
+
+## Daten und Backup
+
+Alle Aufgaben, Zeiten und Sessions liegen im `localStorage` des Browsers, gebunden an die Adresse `http://127.0.0.1:4173`. Ein Neustart von Windows oder Browser löscht sie nicht. Damit sie erhalten bleiben:
+
+- `woche.` möglichst immer über Port **4173** öffnen,
+- die Website-Daten für `127.0.0.1` nicht löschen,
+- regelmäßig `…` → **Daten exportieren** nutzen. `woche.` erinnert wöchentlich daran.
+
+Es werden keine Daten an Dritte übertragen. Die App lädt keine externen Ressourcen.
+
+---
+
+## Bekannte Einschränkungen
+
+Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
+
+- **Daten hängen am Port.** Ist 4173 belegt, startet der Server auf einem anderen Port. Das ist für den Browser eine andere Herkunft mit leerem Speicher, und die App warnt nicht davor (B12).
+- **Nur lokal und ein Gerät.** Keine Synchronisierung zwischen Geräten. Der Weg dorthin ist Export und Import.
+- **Der Server braucht Windows** (PowerShell 5.1). Auf anderen Systemen lässt sich `index.html` direkt öffnen, mit den genannten Speicher-Nachteilen.
+- **Verschieben per Drag & Drop** funktioniert mit der Maus, nicht per Touch oder Tastatur. Dort bleiben der Aufgabendialog und die Weichenstellung.
+- **Wiederholungen** gibt es nur täglich. Vorkommen einer Serie lassen sich nicht verschieben, und die Weichenstellung berücksichtigt sie nicht.
+- **Das Wochen-Wetter** braucht 5 erledigte Aufgaben mit Timer, die Kapazität 5 Tage mit erfasster Arbeit. Die Wahrscheinlichkeit bewertet die gesamte Woche, Verschieben innerhalb der Woche ändert nur die Tageszustände.
+- **Löschen** im Aufgabendialog fragt per Bestätigungsdialog und bietet kein Rückgängig (B15). *Loslassen* in der Weichenstellung hat eines.
+- **Darstellung:** Im Dialog einer erledigten Aufgabe ragt „Änderungen speichern“ bei schmaler Dialogbreite über den Rand. Im Dunkelmodus ist die Beschriftung „Stoppen“ des Fokus-Buttons zu kontrastarm.
+- **Weitere offene Befunde** stehen als `xfail`-Tests in [tests/BERICHT.md](tests/BERICHT.md), z. B. B06 (beschädigte Daten werden ohne Sicherung überschrieben) und B08 (Timer älter als 7 Tage wird verworfen).
+
+## Mögliche Erweiterungen
+
+Diese Ideen stammen aus der Analyse, die zur Weichenstellung geführt hat. Sie bauen auf vorhandenen Daten auf und sind **nicht umgesetzt**:
+
+- **Gelingens-Rhythmus:** Aus den Timer-Buchungen erkennen, an welchen Wochentagen und zu welcher Tageszeit welche Kategorie bei dir gelingt, und das in die Vorschläge einfließen lassen.
+- **Wetter umplanen:** Überbuchte Tage mit einem Klick entlasten. Der Verteilungskern `planLeftovers` ist dafür bereits vorhanden.
+- **Lernende Dauer in der Schnellzeile:** Ohne Dauerangabe den Median früherer Aufgaben mit ähnlichem Titel vorschlagen.
+- **Rückblick mit Handlung:** Offen gebliebene Aufgaben im Rückblick auflisten und gezielt in die nächste Woche übernehmen.
