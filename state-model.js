@@ -1,5 +1,5 @@
 import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
-import { normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
+import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 
@@ -48,6 +48,7 @@ function sanitizeOverrides(raw) {
   }
   if (Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, raw.priority)) clean.priority = raw.priority;
   if (Object.prototype.hasOwnProperty.call(CATEGORIES, raw.category)) clean.category = raw.category;
+  if (isClockTime(raw.time)) clean.time = raw.time;
   return clean;
 }
 
@@ -95,16 +96,16 @@ export function createSeedState() {
     { day: 0, title: "Wochenplanung & Prioritäten", category: "orga", estimate: 30, priority: "high", done: true, spent: 26 * 60, notes: "Top 3 festlegen und den Kalender prüfen." },
     { day: 0, title: "Deep Work: Projekt Atlas", category: "arbeit", estimate: 90, priority: "high", done: true, spent: 78 * 60, notes: "Kapitel 2 – Datenmodell schärfen." },
     { day: 0, title: "Team-Sync vorbereiten", category: "arbeit", estimate: 25, priority: "normal", notes: "Agenda und offene Punkte zusammentragen." },
-    { day: 1, title: "Konzept-Review mit Jana", category: "arbeit", estimate: 60, priority: "high", notes: "Feedback zu Variante B einholen." },
+    { day: 1, title: "Konzept-Review mit Jana", category: "arbeit", estimate: 60, priority: "high", time: "10:00", notes: "Feedback zu Variante B einholen." },
     { day: 1, title: "Steuerunterlagen sortieren", category: "finanzen", estimate: 30, priority: "low" },
     { day: 1, title: "Spanisch-Vokabeln", category: "lernen", estimate: 20, priority: "normal" },
     { day: 2, title: "Präsentation: Storyline bauen", category: "arbeit", estimate: 75, priority: "high" },
-    { day: 2, title: "Mittagessen mit Lea", category: "soziales", estimate: 60, priority: "normal" },
+    { day: 2, title: "Mittagessen mit Lea", category: "soziales", estimate: 60, priority: "normal", time: "12:30" },
     { day: 2, title: "Krafttraining", category: "gesundheit", estimate: 45, priority: "low" },
     { day: 3, title: "Prototyp testen", category: "arbeit", estimate: 60, priority: "normal" },
     { day: 3, title: "Buch: Die Kunst des Fokus", category: "lernen", estimate: 30, priority: "low" },
     { day: 4, title: "Wochenreview & Inbox aufräumen", category: "orga", estimate: 25, priority: "normal" },
-    { day: 4, title: "Date Night", category: "familie", estimate: 120, priority: "normal" },
+    { day: 4, title: "Date Night", category: "familie", estimate: 120, priority: "normal", time: "19:30" },
     { day: 5, title: "Wocheneinkauf", category: "haushalt", estimate: 45, priority: "normal" },
     { day: 5, title: "Filmabend", category: "erholung", estimate: 120, priority: "low" },
     { day: 6, title: "Spaziergang & Wochenstart planen", category: "privat", estimate: 50, priority: "normal" },
@@ -123,6 +124,7 @@ export function createSeedState() {
     done: Boolean(seed.done),
     completedAt: seed.done ? now - ((seeds.length - index) * 12 * 60 * 1000) : null,
     createdAt: now - ((seeds.length - index) * 60000),
+    time: seed.time || null,
     repeat: null,
   }));
 
@@ -198,6 +200,9 @@ export function normalizeState(raw) {
       createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
       // How often the task already wandered from a past day to a later one.
       deferrals: clamp(Math.round(Number(task.deferrals) || 0), 0, 999),
+      // Fixed start time ("HH:MM", local wall clock) or null for a flexible task.
+      // Independent of priority: importance and timing are separate questions.
+      time: isClockTime(task.time) ? task.time : null,
       repeat: normalizeRepeat(task.repeat, task.day),
     };
   }).filter(Boolean);

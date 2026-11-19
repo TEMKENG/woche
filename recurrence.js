@@ -16,7 +16,7 @@ import { isISODate } from "./date-utils.js";
      occurrences: { [ruleKey]: record }
    }
    record = { done, completedAt, spent, skipped?, day?, title?, notes?,
-              estimate?, priority?, category?, snapshot? }
+              estimate?, priority?, category?, time?, snapshot? }
 
    The ruleKey is the date the rule generated. It never changes, so the
    occurrence id `${seriesId}~${ruleKey}` and its time bookings stay stable
@@ -32,7 +32,7 @@ export const MAX_INTERVAL = 99;
 /** Upper bound for one expansion, protects against accidental huge ranges. */
 export const MAX_RANGE_DAYS = 800;
 /** Fields of a single occurrence that may differ from its series. */
-export const OVERRIDE_FIELDS = ["title", "notes", "estimate", "priority", "category"];
+export const OVERRIDE_FIELDS = ["title", "notes", "estimate", "priority", "category", "time"];
 
 const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 

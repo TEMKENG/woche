@@ -65,7 +65,7 @@
 - **Woche**: Wochenboard Montag bis Sonntag mit Karten, Wochenfortschritt, Wochen-Wetter und Fokus-Panel.
 - **Rückblick**: Erledigungsquote, Fokuszeit pro Tag (geplant gegen erfasst), stärkster Tag, Kategorien, erledigte Aufgaben und alle Fokussessions.
 
-Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3`. Die zuletzt gewählte Ansicht wird gemerkt.
+Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` (Tag, Woche, Kalender, Rückblick). Die zuletzt gewählte Ansicht wird gemerkt.
 
 ### Weichenstellung: Liegengebliebenes bewusst entscheiden
 
@@ -106,6 +106,7 @@ Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3`. Die zuletzt gewä
 |---|---|
 | Tag | `heute`, `morgen`, `übermorgen`, `freitag`, `fr.`, `24.11.` |
 | Dauer mit Einheit | `45min`, `1,5h`, `1h30` |
+| Feste Uhrzeit | `um 16:30`, `16:30 Uhr`, `16 Uhr`, `@16:30` (ohne Marker bleibt `1:30` im Titel) |
 | Kategorie | `#finanzen`, auch abgekürzt (`#fin`) |
 | Hohe Priorität | `!` |
 
@@ -138,6 +139,8 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 
 - **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
 - **Fokus-Suche:** Im Fokusmodus der Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben der Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). `Enter` oder Klick wählt die Fokusaufgabe, `Esc` oder × setzt zurück. Die Suche verändert keine Aufgabe.
+- **Zeitliche Bindung:** Jede Aufgabe ist entweder **flexibel** (irgendwann am Tag) oder hat eine **feste Uhrzeit** (Beginn + Dauer, z. B. Karate 16:30–17:30, Gebete, Arzttermine). Die Priorität ist davon unabhängig: Sie sagt, wie wichtig etwas ist, nie, wann es stattfindet. Feste Termine stehen in jeder Liste zuerst und nach Uhrzeit sortiert, mit dunkler Uhrzeit-Marke; flexible folgen nach Priorität. Uhrzeiten werden als lokale Uhrzeit („16:30“) gespeichert und bleiben über die Zeitumstellung gleich.
+- **Kalender** (`3`): Tag, Woche und Monat. Feste Termine stehen an ihrer Uhrzeit (Überschneidungen nebeneinander und rot markiert), flexible Aufgaben in der Zeile „Flexibel“. Klick auf eine freie Stelle plant einen festen Termin, Karten lassen sich auf eine Uhrzeit oder in die Flexibel-Zeile ziehen. Überfällige Einzelaufgaben sind rot markiert, im Monat werden tägliche Serien zu einer Zeile zusammengefasst. Gebetszeiten werden als feste (wiederkehrende) Termine mit manuell gesetzter Uhrzeit gepflegt; eine automatische Berechnung nach Standort ist bewusst nicht eingebaut (siehe Einschränkungen).
 - **Wiederkehrende Aufgaben:** täglich, an bestimmten Wochentagen (z. B. Karate Mo + Fr), alle 2 Wochen, monatlich oder individuell (alle N Tage/Wochen/Monate), mit Startdatum, optionalem Enddatum und optionalem Zeitfenster. Jeder Termin wird einzeln abgehakt und zeitlich erfasst. Ein einzelner Termin lässt sich unabhängig ändern, verschieben (auch per Drag & Drop) oder überspringen; „Serie ab hier beenden“ lässt erledigte Termine stehen. Änderungen an der ganzen Serie schreiben erledigte Termine nicht um.
 - **Verschieben per Drag & Drop** zwischen den Tagen im Wochenboard.
 - **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Einmal pro Woche erinnert `woche.` an ein Backup.
@@ -153,7 +156,7 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 | `N` | Neue Aufgabe |
 | `←` / `→` | Tag (Tagesansicht) bzw. Woche wechseln |
 | `T` | Heute |
-| `1` / `2` / `3` | Tag / Woche / Rückblick |
+| `1` / `2` / `3` / `4` | Tag / Woche / Kalender / Rückblick |
 | `Esc` | Dialog oder Menü schließen |
 
 ---
@@ -407,6 +410,7 @@ Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
 - **Nur lokal und ein Gerät.** Keine Synchronisierung zwischen Geräten. Der Weg dorthin ist Export und Import.
 - **Der Server braucht Windows** (PowerShell 5.1). Auf anderen Systemen lässt sich `index.html` direkt öffnen, mit den genannten Speicher-Nachteilen.
 - **Verschieben per Drag & Drop** funktioniert mit der Maus, nicht per Touch oder Tastatur. Dort bleiben der Aufgabendialog und die Weichenstellung.
+- **Gebetszeiten** werden nicht automatisch nach Datum und Standort berechnet. Das bräuchte den Standort (Datenschutz), eine Berechnungsmethode (z. B. MWL, Umm al-Qura) und eine astronomische Bibliothek oder einen Online-Dienst – beides passt nicht zur bisherigen Architektur ohne Abhängigkeiten und ohne Netz. Heute: feste Uhrzeit pro Serie, bei Bedarf einzelne Termine anpassen.
 - **Wiederholungen:** „Dieser und alle folgenden Termine“ ändern ist nicht vorgesehen (nur ein Termin oder die ganze Serie; Serie beenden und neu anlegen geht). Offene Termine vergangener Tage erscheinen nicht in der Weichenstellung – der nächste Termin ersetzt sie.
 - **Das Wochen-Wetter** braucht 5 erledigte Aufgaben mit Timer, die Kapazität 5 Tage mit erfasster Arbeit. Die Wahrscheinlichkeit bewertet die gesamte Woche, Verschieben innerhalb der Woche ändert nur die Tageszustände.
 - **Löschen** im Aufgabendialog fragt per Bestätigungsdialog und bietet kein Rückgängig (B15). *Loslassen* in der Weichenstellung hat eines.

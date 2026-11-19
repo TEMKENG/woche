@@ -28,6 +28,7 @@
     <symbol id="i-cat-kreativ" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5L9 20H4v-5z"/><path d="m12.5 6.5 5 5"/></symbol>
     <symbol id="i-cat-sonstiges" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M9 9.5V21M15 9.5V21M3 15h18"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
@@ -74,6 +75,10 @@
         <button type="button" class="view-tab is-active" data-view="week" aria-pressed="true">
           <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
           <span>Woche</span>
+        </button>
+        <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+          <span>Kalender</span>
         </button>
         <button type="button" class="view-tab" data-view="review" aria-pressed="false">
           <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
@@ -465,6 +470,39 @@
       </section>
     </section>
 
+    <section class="view calendar-view" id="calendarView" hidden aria-labelledby="calendarHeading">
+      <header class="cal-header">
+        <div class="cal-header-copy">
+          <p class="section-kicker">Kalender</p>
+          <h1 id="calendarHeading">Wann passiert was?</h1>
+          <p class="cal-intro">Feste Termine stehen zu ihrer Uhrzeit, flexible Aufgaben oben in ihrer eigenen Zeile. Die Priorität (<span class="cal-prio" aria-hidden="true">!</span> = hoch) sagt, wie wichtig etwas ist – nie, wann es stattfindet.</p>
+        </div>
+        <div class="cal-controls">
+          <nav class="week-nav" aria-label="Zeitraum wechseln">
+            <button type="button" class="week-arrow" data-cal-shift="-1" aria-label="Zurück">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+            </button>
+            <button type="button" class="week-label" id="calendarLabelBtn" title="Zu heute">
+              <span class="week-kw" id="calendarKw">KW</span>
+              <strong id="calendarLabel"></strong>
+            </button>
+            <button type="button" class="week-arrow" data-cal-shift="1" aria-label="Weiter">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+            <button type="button" class="today-btn" id="calendarTodayBtn">Heute</button>
+          </nav>
+          <div class="cal-modes" id="calendarModes" role="group" aria-label="Kalenderansicht">
+            <button type="button" data-cal-mode="day" aria-pressed="false">Tag</button>
+            <button type="button" data-cal-mode="week" aria-pressed="true">Woche</button>
+            <button type="button" data-cal-mode="month" aria-pressed="false">Monat</button>
+          </div>
+        </div>
+        <p class="cal-summary" id="calendarSummary" aria-live="polite"></p>
+      </header>
+      <div class="cal-body" id="calendarBody"></div>
+      <p class="cal-help">Tipp: Auf eine freie Stelle klicken plant einen festen Termin. Karten lassen sich auf eine Uhrzeit ziehen (wird fest) oder in die Zeile „Flexibel“ (ohne Uhrzeit).</p>
+    </section>
+
     <section class="view" id="reviewView" hidden>
       <header class="review-hero">
         <div class="review-copy">
@@ -604,6 +642,21 @@
           <input type="date" id="taskDayInput" name="day">
         </div>
         <p class="day-origin" id="taskDayOrigin" aria-live="polite" hidden></p>
+      </fieldset>
+
+      <fieldset class="field timing-field">
+        <legend>Zeitliche Bindung</legend>
+        <div class="timing-row">
+          <div class="segmented" id="taskTiming" role="radiogroup" aria-label="Zeitliche Bindung">
+            <label><input type="radio" name="timing" value="flexible" checked><span>Flexibel</span></label>
+            <label><input type="radio" name="timing" value="fixed"><span>Feste Uhrzeit</span></label>
+          </div>
+          <label class="timing-time" id="timingTimeWrap" hidden>
+            <span>Beginn</span>
+            <input type="time" id="taskTime" name="time" step="300">
+          </label>
+        </div>
+        <p class="timing-hint" id="timingHint" aria-live="polite"></p>
       </fieldset>
 
       <div class="field-row">

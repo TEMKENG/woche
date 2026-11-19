@@ -165,6 +165,31 @@ function parseDayToken(token, todayKey) {
   return key;
 }
 
+const CLOCK_TOKEN = /^([01]?\d|2[0-3])(?::([0-5]\d))?$/;
+
+function clockOf(match) {
+  return `${match[1].padStart(2, "0")}:${match[2] || "00"}`;
+}
+
+/**
+ * A time needs an explicit marker, like every other token here, so
+ * "Steuer 1:30" keeps its title: "um 16:30", "16:30 Uhr", "16 Uhr",
+ * "16:30uhr", "@16:30". Returns { time, consumed } or null.
+ */
+function parseTimeToken(tokens, index) {
+  const word = (offset) => fold(tokens[index + offset] || "").replace(/[.,]$/, "");
+  const isUhr = (offset) => word(offset) === "uhr";
+  let match = word(0).match(/^@([01]?\d|2[0-3])(?::([0-5]\d))?$/) || word(0).match(/^([01]?\d|2[0-3])(?::([0-5]\d))?uhr$/);
+  if (match) return { time: clockOf(match), consumed: 1 };
+  match = word(0).match(CLOCK_TOKEN);
+  if (match && isUhr(1)) return { time: clockOf(match), consumed: 2 };
+  if (word(0) === "um") {
+    match = word(1).match(CLOCK_TOKEN) || word(1).match(/^([01]?\d|2[0-3])(?::([0-5]\d))?uhr$/);
+    if (match) return { time: clockOf(match), consumed: isUhr(2) ? 3 : 2 };
+  }
+  return null;
+}
+
 function parseDurationToken(token, nextToken) {
   const word = fold(token);
   let match = word.match(/^(\d+(?:[.,]\d+)?)(h|std|m|min)$/);
@@ -194,6 +219,7 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
   let durationTokens = null;
   let category = null;
   let priority = "normal";
+  let time = null;
 
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
@@ -222,6 +248,14 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
       }
       day = parsedDay;
       dayToken = token;
+      continue;
+    }
+
+    const clock = parseTimeToken(tokens, index);
+    if (clock) {
+      if (time) hints.push("Mehrere Uhrzeiten – die letzte gilt.");
+      time = clock.time;
+      index += clock.consumed - 1;
       continue;
     }
 
@@ -273,6 +307,7 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
     category,
     categorySource,
     priority,
+    time,
     hints,
     valid: Boolean(title),
   };
