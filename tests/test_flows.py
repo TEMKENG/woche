@@ -354,12 +354,17 @@ def test_timer_over_midnight_is_split_by_day(page):
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#focusToggle")
+    started_at = page.evaluate("state.activeTimer.startedAt")
     page.clock.fast_forward("02:00")
     page.click("#focusToggle")
     sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
     assert [(x["date"], x["source"]) for x in sessions] == [(MON, "timer"), (TUE, "timer")]
     total = sum(x["seconds"] for x in sessions)
-    assert abs(total - 120) <= 2 and all(abs(x["seconds"] - 60) <= 2 for x in sessions)
+    # The fake clock keeps running in real time (page load, clicks), so the
+    # Monday part is measured from the real start, not assumed to be 60 s.
+    midnight = int(datetime.fromisoformat(f"{TUE}T00:00:00").replace(tzinfo=BERLIN).timestamp() * 1000)
+    assert abs(sessions[0]["seconds"] - (midnight - started_at) / 1000) <= 1
+    assert abs(total - 120) <= TIMER_SLACK
     assert next(t for t in stored(page)["tasks"] if t["id"] == "a")["spent"] == total
 
 
