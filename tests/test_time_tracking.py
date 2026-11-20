@@ -41,17 +41,15 @@ def book(page, duration, date=None, note="", expect_saved=True):
     if date:
         page.fill("#timeEntryDate", date)
     page.fill("#timeEntryNote", note)
-    # Fills must have landed before saving; on slow CI runners a click right
-    # after a re-render could otherwise save an empty form.
-    page.wait_for_function("v => document.getElementById('timeEntryDuration').value === v", arg=duration)
     page.click("#timeEntrySave")
     if expect_saved:
+        # Polls from Python: requestAnimationFrame-based waits stall under the fake clock.
         try:
-            page.wait_for_function("n => document.querySelectorAll('#timeLogList .time-log-item').length > n",
-                                   arg=before, timeout=5000)
-        except Exception as error:  # surface the app's reason instead of a bare timeout
+            wait_for_condition(page, "n => document.querySelectorAll('#timeLogList .time-log-item').length > n", arg=before)
+        except AssertionError as error:  # surface the app's reason instead of a bare list mismatch
             hint = page.text_content("#timeEntryHint")
-            raise AssertionError(f"Buchung {duration!r} am {date} nicht gespeichert: {hint}") from error
+            value = page.input_value("#timeEntryDuration")
+            raise AssertionError(f"Buchung {duration!r} am {date} nicht gespeichert (Feld: {value!r}): {hint}") from error
 
 
 def open_task(page, task_id):
