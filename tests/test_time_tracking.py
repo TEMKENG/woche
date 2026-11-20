@@ -110,8 +110,11 @@ def test_timer_and_manual_bookings_add_up(page):
     open_task(page, "a")
     book(page, "20", WED)
     sources = sorted((e["source"], e["seconds"], e["date"]) for e in entries(page, "a"))
-    assert sources == [("manual", 1200, WED), ("timer", 600, WED)]
-    assert spent(page, "a") == 1800
+    assert [(source, date) for source, _, date in sources] == [("manual", WED), ("timer", WED)]
+    assert sources[0][1] == 1200
+    # The fake clock keeps running in real time: allow runner latency on the timer part.
+    assert abs(sources[1][1] - 600) <= 3
+    assert spent(page, "a") == sources[0][1] + sources[1][1]
     assert page.locator("#timeLogList .time-log-item").count() == 2
 
 
@@ -250,10 +253,10 @@ def test_timer_booking_respects_berlin_midnight_and_dst(page):
     page.click("#focusToggle")
     parts = [(e["date"], e["seconds"]) for e in entries(page, "n")]
     assert [date for date, _ in parts] == ["2026-10-24", "2026-10-25"]
-    # Start liegt Millisekunden nach der vollen Sekunde: Teile auf ±2 s, Summe gleich spent.
-    assert abs(parts[0][1] - 1800) <= 2 and abs(parts[1][1] - 16200) <= 2
+    # Start liegt etwas nach der vollen Sekunde und die Uhr läuft real weiter: Teile auf ±5 s, Summe gleich spent.
+    assert abs(parts[0][1] - 1800) <= 5 and abs(parts[1][1] - 16200) <= 5
     assert sum(seconds for _, seconds in parts) == spent(page, "n")
-    assert abs(spent(page, "n") - 18000) <= 2
+    assert abs(spent(page, "n") - 18000) <= 5
 
 
 def test_live_timer_counts_in_day_statistics(page):

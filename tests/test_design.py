@@ -58,7 +58,8 @@ def test_theme_choice_persists_and_follows_system(page):
     page.click("[data-theme-choice='system']")
     assert page.evaluate("document.documentElement.dataset.theme") is None
     assert page.evaluate("localStorage.getItem('woche.theme.v1')") is None
-    assert page.evaluate("getComputedStyle(document.body).backgroundColor") != dark_bg
+    # body fades its background (CSS transition): wait for it instead of reading mid-fade.
+    wait_for_condition(page, "bg => getComputedStyle(document.body).backgroundColor !== bg", arg=dark_bg)
 
 
 def test_system_dark_mode_switches_tokens(browser, server):
