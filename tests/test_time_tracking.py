@@ -35,12 +35,23 @@ def spent(page, task_id):
     return next(t for t in stored(page)["tasks"] if t["id"] == task_id)["spent"]
 
 
-def book(page, duration, date=None, note=""):
+def book(page, duration, date=None, note="", expect_saved=True):
+    before = page.locator("#timeLogList .time-log-item").count()
     page.fill("#timeEntryDuration", duration)
     if date:
         page.fill("#timeEntryDate", date)
     page.fill("#timeEntryNote", note)
+    # Fills must have landed before saving; on slow CI runners a click right
+    # after a re-render could otherwise save an empty form.
+    page.wait_for_function("v => document.getElementById('timeEntryDuration').value === v", arg=duration)
     page.click("#timeEntrySave")
+    if expect_saved:
+        try:
+            page.wait_for_function("n => document.querySelectorAll('#timeLogList .time-log-item').length > n",
+                                   arg=before, timeout=5000)
+        except Exception as error:  # surface the app's reason instead of a bare timeout
+            hint = page.text_content("#timeEntryHint")
+            raise AssertionError(f"Buchung {duration!r} am {date} nicht gespeichert: {hint}") from error
 
 
 def open_task(page, task_id):
@@ -137,7 +148,7 @@ def test_manual_booking_blocked_while_timer_runs_for_task(page):
     show_view(page, "week")
     page.click("#focusToggle")
     open_task(page, "a")
-    book(page, "15", WED)
+    book(page, "15", WED, expect_saved=False)
     assert entries(page, "a") == []
     assert "Timer" in page.text_content("#timeEntryHint")
 
@@ -190,7 +201,7 @@ def test_identical_booking_twice_is_rejected(page):
     open_app(page, base_state(), query=f"?week={MON}")
     open_task(page, "a")
     book(page, "45", MON, "gleich")
-    book(page, "45", MON, "gleich")
+    book(page, "45", MON, "gleich", expect_saved=False)
     assert len(entries(page, "a")) == 1
     assert "gerade eben" in page.text_content("#timeEntryHint")
 
@@ -199,12 +210,12 @@ def test_invalid_bookings_are_rejected_with_a_reason(page):
     at(page)
     open_app(page, base_state(), query=f"?week={MON}")
     open_task(page, "a")
-    book(page, "irgendwann")
+    book(page, "irgendwann", expect_saved=False)
     assert "Dauer" in page.text_content("#timeEntryHint")
-    book(page, "30", "2026-11-12")
+    book(page, "30", "2026-11-12", expect_saved=False)
     assert "Zukunft" in page.text_content("#timeEntryHint")
     book(page, "20:00", MON)
-    book(page, "5:00", MON)
+    book(page, "5:00", MON, expect_saved=False)
     assert "24 Stunden" in page.text_content("#timeEntryHint")
     assert [e["seconds"] for e in entries(page, "a")] == [72000]
 
