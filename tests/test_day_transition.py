@@ -208,7 +208,9 @@ def test_running_timer_continues_over_midnight(page):
     page.evaluate("document.querySelector('#focusToggle').click()")
     assert page.evaluate("state.activeTimer") is None
     split = page.evaluate("Object.fromEntries(state.sessions.map(s => [s.date, s.seconds]))")
-    assert split == {"2026-11-17": 600, "2026-11-18": 60}
+    assert split["2026-11-17"] == 600
+    # After midnight the fake clock keeps running in real time: allow runner latency.
+    assert set(split) == {"2026-11-17", "2026-11-18"} and abs(split["2026-11-18"] - 60) <= 3
 
 
 def test_open_dialog_and_draft_survive_midnight(page):
