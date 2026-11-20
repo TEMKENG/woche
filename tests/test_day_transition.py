@@ -119,7 +119,8 @@ def test_deliberately_chosen_day_is_kept(page):
 def test_inactive_tab_catches_up_on_return(page):
     boot(page, local(BERLIN, 2026, 11, 17, 21, 0, 0), EMPTY)
     # The machine sleeps / the tab is frozen: wall clock jumps, no timer fires.
-    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 0, 1))
+    # The fake clock runs in real time until paused; leave room for a slow page load.
+    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 1, 0))
     page.clock.set_system_time(local(BERLIN, 2026, 11, 19, 8, 30, 0))
     assert day_header(page)["anchor"] == "2026-11-17"
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -131,7 +132,8 @@ def test_inactive_tab_catches_up_on_return(page):
 @pytest.mark.parametrize("event", ["focus", "pageshow"])
 def test_focus_and_pageshow_also_check(page, event):
     boot(page, local(BERLIN, 2026, 11, 17, 21, 0, 0), EMPTY)
-    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 0, 1))
+    # The fake clock runs in real time until paused; leave room for a slow page load.
+    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 1, 0))
     page.clock.set_system_time(local(BERLIN, 2026, 11, 18, 7, 0, 0))
     page.evaluate(f"window.dispatchEvent(new Event('{event}'))")
     assert day_header(page)["anchor"] == "2026-11-18"
@@ -140,7 +142,8 @@ def test_focus_and_pageshow_also_check(page, event):
 def test_capped_recheck_catches_missed_timeout(page):
     """Without any event, the hourly re-check still notices the new day."""
     boot(page, local(BERLIN, 2026, 11, 17, 21, 0, 0), EMPTY)
-    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 0, 1))
+    # The fake clock runs in real time until paused; leave room for a slow page load.
+    page.clock.pause_at(local(BERLIN, 2026, 11, 17, 21, 1, 0))
     page.clock.set_system_time(local(BERLIN, 2026, 11, 18, 7, 0, 0))
     page.clock.fast_forward("01:00:05")
     assert day_header(page)["anchor"] == "2026-11-18"
