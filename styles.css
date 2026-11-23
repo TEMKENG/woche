@@ -7080,3 +7080,29 @@ button.session-item:hover {
     transition: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Close guard: unsaved input in a dialog closed with Esc or Alt+Q
+   -------------------------------------------------------------------------- */
+
+.close-guard {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  font-size: var(--fs-sm);
+}
+
+.close-guard p {
+  margin: 0;
+}
+
+.close-guard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

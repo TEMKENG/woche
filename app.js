@@ -3396,11 +3396,11 @@ function syncViewTabs() {
 
 const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas"];
 const KEYBOARD_HINTS = {
-  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
-  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
-  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
-  ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5", "Ansicht"]],
+  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
 };
 
 /**
@@ -3787,6 +3787,8 @@ function openIdeaDialog(ideaId = null) {
   dom.saveIdeaBtn.textContent = idea ? "Speichern" : "Parken";
   dom.deleteIdeaBtn.hidden = !idea;
   dom.convertIdeaBtn.hidden = !idea || Boolean(idea.convertedTo);
+  ui.ideaFormStart = ideaFormSnapshot();
+  hideCloseGuard(dom.ideaDialog);
   if (!dom.ideaDialog.open) dom.ideaDialog.showModal();
   document.body.classList.add("modal-open");
   window.setTimeout(() => {
@@ -3795,7 +3797,89 @@ function openIdeaDialog(ideaId = null) {
   }, 40);
 }
 
+function ideaFormSnapshot() {
+  return JSON.stringify([dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
+}
+
+/* --------------------------------------------------------------------------
+   Closing windows from the keyboard: Esc (as always) and Alt+Q.
+
+   Ctrl+Q is not used on purpose: Firefox on Linux quits the whole browser
+   with it (a page cannot stop that), macOS quits with Cmd+Q, and Firefox on
+   Windows quits with Ctrl+Shift+Q, one finger away. Alt+Q has no browser or
+   system meaning on Windows and does not collide with AltGr+Q ("@").
+   Unsaved changes are never dropped silently: the first press asks, a second
+   press (or "Verwerfen") discards. Closing never saves, deletes or changes data.
+   -------------------------------------------------------------------------- */
+
+const CLOSE_SHORTCUT_LABEL = "Alt+Q";
+
+function isCloseShortcut(event) {
+  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+    && event.code === "KeyQ" && !event.repeat && !event.isComposing;
+}
+
+function topOpenDialog() {
+  const open = Array.from(document.querySelectorAll("dialog[open]"));
+  return open.length ? open[open.length - 1] : null;
+}
+
+function dialogIsDirty(dialog) {
+  if (dialog === dom.taskDialog) {
+    return Boolean(ui.dialogFormStart) && !sameValue(dialogFormValues(), ui.dialogFormStart);
+  }
+  if (dialog === dom.ideaDialog) return Boolean(ui.ideaFormStart) && ideaFormSnapshot() !== ui.ideaFormStart;
+  return false;
+}
+
+function hideCloseGuard(dialog) {
+  if (!dialog) return;
+  delete dialog.dataset.closeGuard;
+  const guard = dialog.querySelector(".close-guard");
+  if (guard) guard.remove();
+}
+
+function showCloseGuard(dialog) {
+  hideCloseGuard(dialog);
+  dialog.dataset.closeGuard = "armed";
+  const guard = document.createElement("div");
+  guard.className = "close-guard";
+  guard.setAttribute("role", "alert");
+  guard.innerHTML = `
+    <p><strong>Ungespeicherte Änderungen.</strong> Noch einmal <kbd>Esc</kbd> oder <kbd>${CLOSE_SHORTCUT_LABEL}</kbd> verwirft sie.</p>
+    <div class="close-guard-actions">
+      <button type="button" class="btn btn-secondary" data-close-guard="keep">Weiter bearbeiten</button>
+      <button type="button" class="btn btn-primary" data-close-guard="discard">Verwerfen und schließen</button>
+    </div>`;
+  const card = dialog.querySelector(".modal-card") || dialog;
+  const head = card.querySelector(".modal-head");
+  if (head) head.after(guard);
+  else card.prepend(guard);
+  const keep = guard.querySelector("[data-close-guard='keep']");
+  if (keep) keep.focus();
+}
+
+function closeDialogNow(dialog) {
+  hideCloseGuard(dialog);
+  if (dialog === dom.taskDialog) closeTaskDialog();
+  else if (dialog === dom.ideaDialog) closeIdeaDialog();
+  else if (dialog === dom.importPreviewDialog) closeImportPreview();
+  else if (dialog.open) dialog.close();
+}
+
+/** Closes the dialog, or asks first when it holds unsaved input. Returns true when it closed. */
+function requestCloseDialog(dialog) {
+  if (dialogIsDirty(dialog) && dialog.dataset.closeGuard !== "armed") {
+    showCloseGuard(dialog);
+    return false;
+  }
+  closeDialogNow(dialog);
+  return true;
+}
+
 function closeIdeaDialog() {
+  hideCloseGuard(dom.ideaDialog);
+  ui.ideaFormStart = null;
   if (dom.ideaDialog.open) dom.ideaDialog.close();
   document.body.classList.remove("modal-open");
   ui.editingIdeaId = null;
@@ -4741,6 +4825,8 @@ function dialogFormValues() {
 
 function captureDialogBase(task, cloning) {
   hideDialogConflict();
+  // What the form showed when it opened: tells the close guard whether anything is unsaved.
+  ui.dialogFormStart = dialogFormValues();
   if (!task || cloning) {
     ui.dialogBase = null;
     return;
@@ -4957,7 +5043,9 @@ function closeTaskDialog() {
   if (dom.taskDialog.open) dom.taskDialog.close();
   document.body.classList.remove("modal-open");
   hideDialogConflict();
+  hideCloseGuard(dom.taskDialog);
   ui.dialogBase = null;
+  ui.dialogFormStart = null;
   ui.editingId = null;
   ui.editScope = null;
   ui.cloneMode = false;
@@ -6006,7 +6094,43 @@ dom.taskDialog.addEventListener("click", (event) => {
 
 dom.taskDialog.addEventListener("close", () => {
   document.body.classList.remove("modal-open");
+  // Closed by the browser (Esc): leave no editing state behind.
+  if (ui.editingId || ui.dialogBase || ui.dialogFormStart) closeTaskDialog();
 });
+
+// Esc keeps working as before; with unsaved input it asks first, like Alt+Q.
+[dom.taskDialog, dom.ideaDialog].forEach((dialog) => {
+  dialog.addEventListener("cancel", (event) => {
+    if (dialogIsDirty(dialog) && dialog.dataset.closeGuard !== "armed") {
+      event.preventDefault();
+      showCloseGuard(dialog);
+    }
+  });
+  dialog.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-close-guard]");
+    if (!action) return;
+    if (action.dataset.closeGuard === "discard") {
+      closeDialogNow(dialog);
+    } else {
+      hideCloseGuard(dialog);
+      const field = dialog.querySelector("input:not([type='hidden']), textarea");
+      if (field) field.focus();
+    }
+  });
+});
+
+window.addEventListener("keydown", (event) => {
+  if (!isCloseShortcut(event)) return;
+  const dialog = topOpenDialog();
+  if (dialog) {
+    event.preventDefault();
+    event.stopPropagation();
+    requestCloseDialog(dialog);
+  } else if (!dom.dataMenu.hidden) {
+    event.preventDefault();
+    setMenuOpen(false);
+  }
+}, true);
 
 dom.deleteTaskBtn.addEventListener("click", deleteEditingTask);
 dom.taskConflict.addEventListener("click", handleConflictAction);
