@@ -31,6 +31,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **CI-Fehlschläge der PRs #29–#34 behoben.** Drei Ursachen, jede im verursachenden Branch behoben und nach oben gemergt:
   - Das CI-Zeitlimit von 15 Minuten war für die gewachsene Suite zu knapp. Es liegt jetzt schon ab #26 bei 30 Minuten.
   - `serve.ps1` lud den JSON-Serializer beim Start. Auf kalten Runnern antwortete der Testserver dadurch nicht innerhalb von 15 Sekunden. Der Serializer wird jetzt erst bei der ersten API-Anfrage geladen (#28), und die Fixture wartet bis zu 60 Sekunden.
+  - Nach dem Schließen eines Dialogs verschiebt der Browser den Fokus erst beim nächsten Rendern. Eine schnelle Taste danach landete im verborgenen Feld. Der Fokus wird jetzt sofort aus dem Dialog genommen (#32).
   - Das `close`-Ereignis von `<dialog>` kommt asynchron. Nach `Esc` und sofortigem Wiederöffnen setzte der Aufräum-Handler den neuen Dialog zurück (#32). Ein Regressionstest ist ergänzt.
 
 ### Added
