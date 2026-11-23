@@ -15,9 +15,16 @@ Der Browser muss nicht heruntergeladen werden. Die Tests nutzen das installierte
 
 ```powershell
 cd tests
-..\.venv\Scripts\python -m pytest          # Testsuite, ca. 2 Minuten
+..\.venv\Scripts\python -m pytest          # Testsuite (rund 390 Tests), ca. 12 Minuten
 ..\.venv\Scripts\python audit.py           # axe, Performance mit 1 Jahr Daten, Screenshots -> reports/
+..\.venv\Scripts\python readme_screenshots.py  # README-Screenshots -> docs/assets/screenshots/
 ```
+
+Läuft schon ein anderer Server auf 4321, mit `$env:WOCHE_TEST_PORT = "4377"` einen freien Port wählen (nicht 4341 oder 4351: `test_server.py` beendet Server auf diesen Ports).
+
+**Neue Testdateien dieses Stands:** `test_focus_today.py` (Fokus nur heute, Test mit zwei Tabs gegen das Hin und Her beim Speichern), `test_day_week_search.py` (Suche in Tag und Woche), `test_ideas.py` (Ideen-Inbox), `test_deadline.py` (Fristen mit Kipppunkt), dazu Erweiterungen in `test_overdue_details.py` (ganze Zeile der Weichenstellung klickbar).
+
+Unter Last, etwa wenn viele Browser-Instanzen parallel laufen, können einzelne Playwright-Tests mit Timeout scheitern und beim erneuten Lauf grün sein. Bei einem einzelnen Fehlschlag zuerst die Datei allein wiederholen.
 
 JavaScript lint und Secret Scan benötigen Node.js. Im Projektstamm einmalig `npm ci`, danach:
 
