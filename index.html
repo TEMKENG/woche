@@ -297,6 +297,16 @@
             <p class="triage-intro" id="dayTriageIntro"></p>
             <ul class="triage-list" id="dayTriageList"></ul>
           </section>
+          <section class="triage deadline-watch" id="dayDeadlines" aria-labelledby="dayDeadlinesTitle" hidden>
+            <div class="triage-head">
+              <div>
+                <p class="section-kicker">Kipppunkte</p>
+                <h3 id="dayDeadlinesTitle">Fristen im Blick <span class="panel-count" id="dayDeadlinesCount">0</span></h3>
+              </div>
+            </div>
+            <p class="triage-intro" id="dayDeadlinesIntro"></p>
+            <ul class="triage-list" id="dayDeadlinesList"></ul>
+          </section>
           <div class="day-kanban" aria-label="Aufgaben nach Status">
             <section class="day-kanban-column" aria-labelledby="dayOpenTitle">
               <div class="day-kanban-head">
@@ -780,6 +790,15 @@
         </div>
         <p class="timing-hint" id="timingHint" aria-live="polite"></p>
       </fieldset>
+
+      <div class="field deadline-field" id="deadlineField">
+        <label for="taskDeadline">Spätestens fertig <small class="field-optional">optional</small></label>
+        <div class="deadline-row">
+          <input type="date" id="taskDeadline" name="deadline" aria-describedby="taskDeadlineHint">
+          <button type="button" class="triage-link" id="taskDeadlineClear" hidden>Keine Frist</button>
+        </div>
+        <p class="deadline-hint" id="taskDeadlineHint" aria-live="polite">Mit Frist rechnet woche. aus, wann du spätestens anfangen musst.</p>
+      </div>
 
       <div class="field-row">
         <label class="field">

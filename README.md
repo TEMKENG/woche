@@ -95,6 +95,21 @@ Nicht jeder Gedanke ist schon eine Aufgabe. Wer „Familienausflug an den See“
 - **Getrennt von der Planung:** Ideen erscheinen nicht im Fokus, blockieren keine Kalenderzeit und zählen weder zur Wochenlast noch zum Wochen-Wetter, zur Weichenstellung oder zum Lückenlotsen. Am Reiter zeigt eine Zahl, wie viele offen sind.
 - **Später entscheiden:** Ideen lassen sich durchsuchen, bearbeiten, archivieren und löschen (mit *Rückgängig*). **Zur Aufgabe** öffnet den normalen Aufgabendialog mit Titel, Notiz und Kategorie der Idee. Dort wählst du Tag, Uhrzeit und Priorität. Erst wenn die Aufgabe gespeichert ist, wandert die Idee ins Archiv und merkt sich „→ Aufgabe am …“.
 
+### Fristen mit Kipppunkt: Wann musst du spätestens anfangen?
+
+Eine Frist sagt, wann etwas fertig sein muss, aber nicht, wann du anfangen musst. Genau dort kippt es: Die Steuererklärung ist erst Freitag fällig, aber wenn Donnerstag voller Termine ist, war Mittwoch der letzte Tag, an dem ein Start noch gereicht hätte.
+
+- **Frist eintragen:** im Aufgabendialog unter *Spätestens fertig* oder in der Schnellzeile mit `bis fr`, `bis morgen`, `bis 30.11.` (`Steuer bis fr 3h`). Die Frist ist optional und vom Planungstag getrennt: Der Tag sagt, wann du es vorhast, die Frist, wann es spätestens fertig sein muss. Serien haben keine Frist.
+- **Kipppunkt:** `woche.` plant rückwärts von der Frist und so spät wie möglich, mit der Zeit, die ein Tag wirklich hat:
+  - freie Lücken zwischen festen Terminen im Tagesrahmen des Lückenlotsen,
+  - gedeckelt durch deine gelernte Tageskapazität, denn ein leerer Samstag hat 15 Stunden „frei“, aber nicht 15 Stunden Arbeitskraft,
+  - abzüglich der flexiblen Arbeit, die dort schon geplant ist.
+
+  Die Dauer ist realistisch (Schätzung × persönlicher Zeitfaktor − bereits erfasste Zeit). Mehrere Fristen teilen sich dieselbe Zeit.
+- **Fristen im Blick:** Die Tagesansicht von heute zeigt nur die Aufgaben, bei denen es jetzt darauf ankommt: Kipppunkt heute oder morgen, Zeit reicht schon nicht mehr, Frist vorbei. Dazu *Heute anfangen* (legt die Aufgabe auf heute, mit Rückgängig) oder *Fokus wählen*. In der Tagesliste steht eine leise Zeile, im Dialog die Erklärung mit Bedarf und freier Zeit.
+- **Zusammenspiel:** Die Weichenstellung schlägt nie einen Tag nach der Frist vor. Der Fokus startet weiter nur heutige Aufgaben, *Heute anfangen* macht die Aufgabe dafür bewusst zu einer von heute.
+- **Ehrlich und ruhig:** Es gibt nur einen Tag, keine Prozentzahl. Nichts wird automatisch verschoben. Fristen weiter als 21 Tage entfernt rechnet `woche.` noch nicht. Ohne gelernte Kapazität zählen nur die Lücken, und das Panel sagt dazu, dass die Rechnung dann eher optimistisch ist.
+
 ### Lückenlotse: Was passt in die nächste freie Lücke?
 
 Kapazität in Stunden sagt wenig, wenn der Tag aus Gebeten, Abholzeiten und Terminen besteht: „3 Stunden frei“ sind oft fünf Stücke à 35 Minuten. Der Lückenlotse in der Tagesansicht rechnet die **echten freien Lücken** zwischen den festen Terminen aus und sagt, welche flexiblen Aufgaben **realistisch** in die nächste passen.
@@ -128,6 +143,7 @@ Kapazität in Stunden sagt wenig, wenn der Tag aus Gebeten, Abholzeiten und Term
 | Feste Uhrzeit | `um 16:30`, `16:30 Uhr`, `16 Uhr`, `@16:30` (ohne Marker bleibt `1:30` im Titel) |
 | Kategorie | `#finanzen`, auch abgekürzt (`#fin`) |
 | Hohe Priorität | `!` |
+| Frist | `bis fr`, `bis morgen`, `bis 30.11.` |
 
 Ohne `#` schlägt `woche.` die Kategorie aus einem kleinen Wörterbuch und deinen eigenen früheren Titeln vor. Die erkannten Teile erscheinen sofort als Chips. `Enter` plant, `Strg+Enter` öffnet alle Felder, `Esc` leert.
 
@@ -315,6 +331,7 @@ flowchart LR
     "spent": 0,               // abgeleitet aus sessions
     "done": false, "completedAt": null, "createdAt": 1763452800000,
     "deferrals": 0,           // wie oft von einem vergangenen Tag weitergeschoben
+    "deadline": null,         // optional: spätestens fertig am (ISO), nur Einzelaufgaben
     "repeat": null            // oder { frequency: "daily", windowStart, windowEnd, occurrences }
   }],
   "sessions": [{
@@ -353,6 +370,7 @@ calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Übersch
 free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
 focus-policy.js         Fokus-Regel: nur Aufgaben von heute sind fokussierbar
 ideas.js                Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
+deadline.js             Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
 date-utils.js           Kalender- und Formatierungsfunktionen
 utils.js                escapeHtml, clamp, uid
 time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen

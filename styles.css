@@ -2691,12 +2691,19 @@ kbd {
 }
 
 .field > span,
-.field > legend {
+.field > legend,
+.deadline-field > label {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.deadline-field > label .field-optional {
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .field > span em {
@@ -6774,4 +6781,67 @@ button.session-item:hover {
   .idea-capture-btn {
     padding: 0 12px;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Fristen mit Kipppunkt
+   -------------------------------------------------------------------------- */
+
+.deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.deadline-row input {
+  max-width: 220px;
+}
+
+.deadline-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.deadline-hint.is-urgent {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.deadline-field[hidden] {
+  display: none;
+}
+
+.deadline-watch .triage-row {
+  border-left: 3px solid var(--line-strong);
+}
+
+.deadline-watch .triage-row.is-today,
+.deadline-watch .triage-row.is-short {
+  border-left-color: var(--orange);
+}
+
+.deadline-watch .triage-row.is-passed {
+  border-left-color: var(--red, #c4472d);
+}
+
+.deadline-kipp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.day-task-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-task-deadline.is-urgent {
+  color: var(--ink);
+  font-weight: 700;
 }

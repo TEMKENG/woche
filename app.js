@@ -93,6 +93,15 @@ import {
   wanderAgeDays,
 } from "./leftover-triage.js";
 import { focusBlockReason, focusCandidates, isFocusable, resolveFocus } from "./focus-policy.js";
+import {
+  DEADLINE_STATUS,
+  compareUrgency,
+  deadlineDays,
+  hasDeadline,
+  needsAttention,
+  planDeadlines,
+  usableMinutes,
+} from "./deadline.js";
 import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 
 /* ==========================================================================
@@ -136,6 +145,14 @@ const dom = {
   deleteIdeaBtn: document.getElementById("deleteIdeaBtn"),
   convertIdeaBtn: document.getElementById("convertIdeaBtn"),
   importIdeaCount: document.getElementById("importIdeaCount"),
+  deadlineField: document.getElementById("deadlineField"),
+  taskDeadline: document.getElementById("taskDeadline"),
+  taskDeadlineClear: document.getElementById("taskDeadlineClear"),
+  taskDeadlineHint: document.getElementById("taskDeadlineHint"),
+  dayDeadlines: document.getElementById("dayDeadlines"),
+  dayDeadlinesCount: document.getElementById("dayDeadlinesCount"),
+  dayDeadlinesIntro: document.getElementById("dayDeadlinesIntro"),
+  dayDeadlinesList: document.getElementById("dayDeadlinesList"),
   viewSwitch: document.getElementById("viewSwitch"),
   viewTabs: Array.from(document.querySelectorAll(".view-tab")),
   brandLink: document.getElementById("brandLink"),
@@ -359,6 +376,8 @@ const ui = {
   editingIdeaId: null,
   fromIdeaId: null,
   ideaQuery: "",
+  // Kipppunkte of all open tasks with a deadline, computed once per renderAll.
+  deadlines: new Map(),
   // "occurrence" or "series" while a single occurrence of a series is open.
   editScope: null,
   calendarMode: (() => {
@@ -724,6 +743,7 @@ function planTaskForToday(taskId) {
 
 function renderAll() {
   prepareTaskIndex();
+  ui.deadlines = deadlineModel();
   renderWeekChrome();
   renderDayView();
   renderHero();
@@ -821,6 +841,7 @@ function renderDayView() {
 
   renderDayStrip(day);
   renderDayTriage(dayKey, today);
+  renderDayDeadlines(dayKey, today);
   renderGapPilot(dayKey, tasks);
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
@@ -921,6 +942,7 @@ function dayTaskMarkup(task) {
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
+          ${deadlineMeta(task)}
           ${seconds > 0 || isActive ? `<span class="day-task-actual ${isActive ? "is-live" : ""}" data-day-elapsed="${escapeHtml(task.id)}">${formatTracked(seconds)}</span>` : ""}
         </div>
       </div>
@@ -1970,6 +1992,187 @@ function pickGapSuggestion(taskId) {
 }
 
 /* --------------------------------------------------------------------------
+   Fristen mit Kipppunkt: from a deadline back to the last day a start still
+   works, using only the time a day realistically has (free gaps between fixed
+   commitments, capped by the learned daily capacity, minus flexible work
+   already planned there). Information only – nothing moves by itself.
+   -------------------------------------------------------------------------- */
+
+/** Kipppunkte of all open tasks with a deadline: Map task id -> plan entry. */
+function deadlineModel() {
+  const todayKey = isoDate(new Date());
+  const days = deadlineDays(state.tasks, todayKey);
+  const withDeadline = state.tasks.filter((task) => hasDeadline(task) && !task.done);
+  if (!withDeadline.length) return new Map();
+
+  const calibration = buildCalibration(state.tasks);
+  const capacity = dailyCapacity(state.tasks, todayKey, state.sessions);
+  const capacityMinutes = capacity ? capacity.seconds / 60 : null;
+  const frame = loadDayFrame();
+  const usableByDay = new Map();
+  if (days.length) {
+    const byDay = tasksInRange(days[0], days[days.length - 1]);
+    days.forEach((day) => {
+      const tasks = byDay.get(day) || [];
+      const fixed = tasks.filter((task) => isFixed(task) && !task.done);
+      const gaps = computeGaps({ blocks: fixed.map(blockOf), frame, now: day === todayKey ? minutesNow() : null });
+      const gapMinutes = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
+      const fixedMinutes = fixed.reduce((sum, task) => sum + task.estimate, 0);
+      // Flexible work already planned that day, except tasks with a deadline: those are being planned here.
+      const plannedMinutes = tasks
+        .filter((task) => !isFixed(task) && !task.done && !hasDeadline(task))
+        .reduce((sum, task) => sum + neededMinutes({ ...task, spent: getTaskSeconds(task) }, calibration), 0);
+      usableByDay.set(day, usableMinutes({ gapMinutes, fixedMinutes, plannedMinutes, capacityMinutes }));
+    });
+  }
+  return planDeadlines({
+    tasks: withDeadline,
+    todayKey,
+    usableByDay,
+    needOf: (task) => neededMinutes({ ...task, spent: getTaskSeconds(task) }, calibration),
+  });
+}
+
+function kippText(entry, { short = false } = {}) {
+  const todayKey = isoDate(new Date());
+  const deadline = formatDayShort(parseISODate(entry.deadline));
+  if (entry.status === DEADLINE_STATUS.passed) return `Frist vorbei (${deadline})`;
+  if (entry.status === DEADLINE_STATUS.far) return `Frist ${deadline}`;
+  if (entry.status === DEADLINE_STATUS.short) {
+    return short ? `Frist ${deadline} · reicht nicht mehr` : `Frist ${deadline}: selbst ab heute fehlen ≈ ${formatDuration(entry.shortBy * 60, "short")}`;
+  }
+  if (entry.status === DEADLINE_STATUS.today) return `Frist ${deadline} · heute anfangen`;
+  const kipp = entry.kipp === isoDate(addDays(parseISODate(todayKey), 1)) ? "morgen" : formatDayShort(parseISODate(entry.kipp));
+  return `Frist ${deadline} · spätestens ${kipp} anfangen`;
+}
+
+/** The quiet line on a task in the day list. */
+function deadlineMeta(task) {
+  if (!hasDeadline(task) || task.done) return "";
+  const entry = ui.deadlines.get(task.id);
+  if (!entry) return "";
+  const urgent = needsAttention(entry);
+  return `<span class="day-task-deadline ${urgent ? "is-urgent" : ""}" title="Kipppunkt: letzter Tag, an dem ein Start bis zur Frist noch reicht">${escapeHtml(kippText(entry, { short: true }))}</span>`;
+}
+
+/** Day view of today: every task whose tipping point is today, tomorrow, or already behind. */
+function renderDayDeadlines(dayKey, todayKey) {
+  const entries = dayKey === todayKey
+    ? Array.from(ui.deadlines.entries())
+      .filter(([, entry]) => needsAttention(entry))
+      .map(([id, entry]) => ({ ...entry, task: taskById(id) }))
+      .filter((entry) => entry.task)
+      .sort(compareUrgency)
+    : [];
+  dom.dayDeadlines.hidden = entries.length === 0;
+  if (!entries.length) {
+    dom.dayDeadlinesList.innerHTML = "";
+    return;
+  }
+  const capacityKnown = Boolean(dailyCapacity(state.tasks, todayKey, state.sessions));
+  dom.dayDeadlinesCount.textContent = String(entries.length);
+  dom.dayDeadlinesIntro.textContent = `Bei ${entries.length === 1 ? "dieser Aufgabe" : "diesen Aufgaben"} entscheidet sich bald, ob die Frist hält. `
+    + (capacityKnown
+      ? "Gerechnet mit den freien Lücken zwischen deinen festen Terminen, gedeckelt durch deine übliche Tageskapazität."
+      : "Gerechnet mit den freien Lücken zwischen deinen festen Terminen – deine Tageskapazität kennt woche. noch nicht, also eher optimistisch.");
+  dom.dayDeadlinesList.innerHTML = entries.map((entry) => {
+    const { task } = entry;
+    const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    const title = escapeHtml(task.title);
+    const id = escapeHtml(task.id);
+    const statusClass = {
+      [DEADLINE_STATUS.today]: "is-today",
+      [DEADLINE_STATUS.short]: "is-short",
+      [DEADLINE_STATUS.passed]: "is-passed",
+    }[entry.status] || "";
+    const free = entry.available !== null && entry.status !== DEADLINE_STATUS.passed
+      ? ` · braucht ≈ ${formatDuration(entry.need * 60, "short")}, bis zur Frist frei ≈ ${formatDuration(entry.available * 60, "short")}`
+      : "";
+    const onToday = task.day === todayKey;
+    const action = entry.status === DEADLINE_STATUS.passed
+      ? `<button type="button" class="triage-btn" data-deadline-action="open" data-deadline-id="${id}" aria-label="„${title}“ öffnen: Frist oder Tag anpassen">Frist anpassen</button>`
+      : (onToday
+        ? `<button type="button" class="triage-btn is-primary" data-deadline-action="focus" data-deadline-id="${id}" aria-label="„${title}“ als Fokusaufgabe wählen">Fokus wählen</button>`
+        : `<button type="button" class="triage-btn is-primary" data-deadline-action="today" data-deadline-id="${id}" aria-label="„${title}“ auf heute legen und anfangen">Heute anfangen</button>`);
+    return `
+      <li class="triage-row ${statusClass}" data-deadline-row="${id}">
+        <div class="triage-task">
+          <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
+          <div class="triage-copy">
+            <button type="button" class="triage-open" data-deadline-action="open" data-deadline-id="${id}" aria-label="„${title}“ öffnen" aria-describedby="deadline-meta-${id}"><strong>${title}</strong></button>
+            <small id="deadline-meta-${id}"><span class="deadline-kipp">${escapeHtml(kippText(entry))}</span>${escapeHtml(free)} · geplant ${escapeHtml(formatDayShort(parseISODate(task.day)))}</small>
+          </div>
+        </div>
+        <div class="triage-actions" role="group" aria-label="Aktion für „${title}“">${action}</div>
+      </li>`;
+  }).join("");
+}
+
+function handleDeadlineClick(event) {
+  const button = event.target.closest("[data-deadline-action]");
+  const row = event.target.closest("[data-deadline-row]");
+  if (!button) {
+    if (row && !event.target.closest("button, .triage-actions")) openTaskDialog(row.dataset.deadlineRow);
+    return;
+  }
+  const task = taskById(button.dataset.deadlineId);
+  if (!task) return;
+  const action = button.dataset.deadlineAction;
+  if (action === "open") openTaskDialog(task.id, null, { focusDeadline: true });
+  else if (action === "today") planTaskForToday(task.id);
+  else if (action === "focus") {
+    if (state.activeTimer) {
+      showToast("Der Timer läuft noch – erst stoppen, dann die nächste Aufgabe wählen.");
+      return;
+    }
+    if (!guardFocusable(task)) return;
+    state.focusTaskId = task.id;
+    saveState();
+    renderAll();
+    dom.dayFocusToggle.focus();
+    showToast(`Fokus auf „${task.title}“ – starten mit Enter.`);
+  }
+}
+
+/** Task dialog: fill the optional deadline (single tasks only). */
+function fillDeadline(task, cloning = false) {
+  dom.taskDeadline.value = task && task.deadline && !cloning ? task.deadline : "";
+  dom.taskDeadline.setCustomValidity("");
+  dom.taskDeadline.dataset.saved = task && !cloning ? (task.deadline || "") : "";
+  syncDeadlineField();
+}
+
+function syncDeadlineField() {
+  const isSeries = dom.taskRepeat.value !== "none" || ui.editScope === "occurrence";
+  dom.deadlineField.hidden = isSeries;
+  renderDeadlineHint();
+}
+
+function renderDeadlineHint() {
+  const value = dom.taskDeadline.value;
+  dom.taskDeadlineClear.hidden = !value;
+  dom.taskDeadlineHint.classList.remove("is-urgent");
+  if (!value) {
+    dom.taskDeadlineHint.textContent = "Mit Frist rechnet woche. aus, wann du spätestens anfangen musst.";
+    return;
+  }
+  const entry = ui.editingId && value === dom.taskDeadline.dataset.saved ? ui.deadlines.get(taskSeries(taskById(ui.editingId))?.id) : null;
+  if (!entry) {
+    dom.taskDeadlineHint.textContent = "Nach dem Speichern rechnet woche. den Kipppunkt aus: den letzten Tag, an dem ein Start noch reicht.";
+    return;
+  }
+  dom.taskDeadlineHint.classList.toggle("is-urgent", needsAttention(entry));
+  const texts = {
+    [DEADLINE_STATUS.passed]: "Die Frist ist vorbei. Neue Frist setzen oder die Aufgabe loslassen?",
+    [DEADLINE_STATUS.far]: "Die Frist ist mehr als drei Wochen entfernt. Den Kipppunkt rechnet woche. ab drei Wochen vorher.",
+    [DEADLINE_STATUS.short]: `Selbst ab heute fehlen bis zur Frist ≈ ${formatDuration(entry.shortBy * 60, "short")}. Kleiner machen, Frist klären oder Platz schaffen.`,
+    [DEADLINE_STATUS.today]: "Kipppunkt heute: Fängst du später an, reicht die freie Zeit bis zur Frist nicht mehr.",
+  };
+  dom.taskDeadlineHint.textContent = texts[entry.status]
+    || `Kipppunkt ${formatDayLong(parseISODate(entry.kipp))}: bis dahin reicht ein Start. Braucht ≈ ${formatDuration(entry.need * 60, "short")}, bis zur Frist frei ≈ ${formatDuration(entry.available * 60, "short")}.`;
+}
+
+/* --------------------------------------------------------------------------
    Weichenstellung: decide every leftover (today, suggested day, done, let go)
    -------------------------------------------------------------------------- */
 
@@ -2073,7 +2276,7 @@ function renderDayTriage(dayKey, todayKey) {
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" aria-describedby="triage-meta-${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
-            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
+            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}</small>
             ${wanderer ? `
               <p class="triage-wander">
                 <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
@@ -3317,6 +3520,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     dom.saveTaskBtn.textContent = "Als Aufgabe planen";
   }
   fillTiming(options.time !== undefined ? options.time : (source ? source.time : null), task);
+  fillDeadline(source && !isSeries && ui.editScope !== "occurrence" ? source : null, cloning);
   renderScope(task);
   renderDayPicker(ui.modalDay);
   updateEstimateHint();
@@ -3337,6 +3541,10 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     }
     if (options.focusEstimate) {
       dom.taskEstimate.focus();
+      return;
+    }
+    if (options.focusDeadline && !dom.deadlineField.hidden) {
+      dom.taskDeadline.focus();
       return;
     }
     dom.taskTitle.focus();
@@ -3640,6 +3848,7 @@ function renderQuickChips(entry) {
     </label>
     ${draft.time ? `<span class="qe-chip is-time" data-qe="time"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${escapeHtml(timeRangeLabel(draft))} fest</span>` : ""}
     ${draft.priority === "high" ? '<span class="qe-chip is-priority" data-qe="priority">! Hoch</span>' : ""}
+    ${draft.deadline ? `<span class="qe-chip" data-qe="deadline">Frist ${escapeHtml(formatDayShort(parseISODate(draft.deadline)))}</span>` : ""}
     ${draft.valid ? "" : '<span class="qe-hint is-error">Es fehlt noch ein Titel.</span>'}
     ${draft.hints.map((hint) => `<span class="qe-hint">${escapeHtml(hint)}</span>`).join("")}
   `;
@@ -3662,6 +3871,7 @@ function newTaskFromDraft(draft) {
     estimate: draft.estimate,
     time: draft.time || null,
     repeat: null,
+    deadline: draft.deadline && draft.deadline >= draft.day ? draft.deadline : null,
     spent: 0,
     done: false,
     completedAt: null,
@@ -4026,6 +4236,15 @@ function saveTaskFromForm(event) {
   } else {
     payload.repeat = null;
   }
+  // A deadline belongs to single tasks only; a series has its own rhythm.
+  payload.deadline = payload.repeat ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null);
+  if (payload.deadline && payload.deadline < payload.day) {
+    dom.taskDeadline.setCustomValidity("Die Frist liegt vor dem geplanten Tag – Frist oder Tag anpassen.");
+    dom.taskDeadline.reportValidity();
+    dom.taskDeadline.focus();
+    return;
+  }
+  dom.taskDeadline.setCustomValidity("");
 
   if (task) {
     const target = taskSeries(task);
@@ -4839,7 +5058,21 @@ dom.taskTitle.addEventListener("input", () => {
 
 dom.taskForm.addEventListener("submit", saveTaskFromForm);
 dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
-dom.taskRepeat.addEventListener("change", syncRepeatForm);
+dom.taskRepeat.addEventListener("change", () => {
+  syncRepeatForm();
+  syncDeadlineField();
+});
+dom.taskDeadline.addEventListener("input", () => {
+  dom.taskDeadline.setCustomValidity("");
+  renderDeadlineHint();
+});
+dom.taskDeadlineClear.addEventListener("click", () => {
+  dom.taskDeadline.value = "";
+  dom.taskDeadline.setCustomValidity("");
+  renderDeadlineHint();
+  dom.taskDeadline.focus();
+});
+dom.dayDeadlinesList.addEventListener("click", handleDeadlineClick);
 dom.taskTiming.addEventListener("change", () => {
   syncTiming();
   if (selectedTiming() === "fixed") dom.taskTime.focus();
@@ -5163,6 +5396,9 @@ Object.assign(window, {
   startOfWeek,
   taskById,
   activateFocusTask,
+  planDeadlines,
+  usableMinutes,
+  deadlineModel,
   parseIdeaText,
   filterIdeas,
   addIdea,

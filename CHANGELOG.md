@@ -11,6 +11,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
+- **Fristen mit Kipppunkt** (`feat/deadline-tipping-point`), die Innovation aus der Multi-Agent-Analyse (siehe `docs/feature-ideas.md`): Eine Einzelaufgabe kann optional **spätestens fertig** am Tag X sein. Dialog-Feld *Spätestens fertig*, in der Schnellzeile `bis fr` / `bis 30.11.`. Der Planungstag bleibt davon getrennt. `woche.` rechnet rückwärts aus, an welchem Tag ein Start spätestens noch reicht (**Kipppunkt**). Grundlage ist nur die Zeit, die ein Tag wirklich hat: freie Lücken zwischen festen Terminen, gedeckelt durch die gelernte Tageskapazität, abzüglich bereits geplanter flexibler Arbeit. Realistische Dauer heißt Schätzung × persönlicher Zeitfaktor − erfasste Zeit. Mehrere Fristen teilen sich dieselbe Zeit.
+  - Die Tagesansicht von heute zeigt **Fristen im Blick**: Aufgaben, deren Kipppunkt heute oder morgen ist, für die die Zeit schon nicht mehr reicht oder deren Frist vorbei ist. Dazu *Heute anfangen* oder *Fokus wählen*.
+  - In der Tagesliste steht eine leise Zeile („Frist Fr · spätestens morgen anfangen“), im Dialog die Erklärung mit Bedarf und freier Zeit.
+  - Die Weichenstellung schlägt keinen Tag nach der Frist vor und nennt eine abgelaufene Frist.
+  - Nichts wird automatisch verschoben. Prognose, Lückenlotse und Kalender rechnen unverändert. Serien haben keine Frist. Horizont 21 Tage, Berechnung einmal pro Rendern.
+  - Neues reines Modul `deadline.js`. Neues optionales Aufgabenfeld `deadline` (ISO-Datum oder `null`). Ältere Exporte ohne das Feld bleiben gültig. Ein älterer Build verwirft das Feld beim Laden.
+
 - **Ideen-Inbox / Ideenparkplatz** (`feat/idea-inbox`): ein eigener Bereich (Reiter **Ideen**, Taste `5`) für Gedanken, die noch keine geplante Aufgabe sind. Eine Idee braucht nur einen Titel. Notiz und Kategorie sind optional, Datum, Dauer, Priorität und Uhrzeit gibt es nicht.
   - **Schnell erfassen:** von überall mit `I` (kleiner Dialog, `Enter` parkt, die aktuelle Ansicht bleibt) oder im Feld oben in der Ideen-Ansicht. `#kategorie` funktioniert wie in der Schnellzeile, alles andere bleibt Text („morgen“ oder „1h“ werden in einer Idee nicht als Termin gelesen).
   - **Verwalten:** ansehen und bearbeiten (Klick auf die Zeile), durchsuchen (Titel, Notiz, Kategorie, Umlaute egal), archivieren, zurückholen, löschen, jeweils mit *Rückgängig*.

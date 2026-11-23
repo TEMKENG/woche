@@ -120,7 +120,13 @@ export function planLeftovers(leftovers, { todayKey, openByDay = {}, calibration
 
   const plan = new Map();
   order.forEach(({ task, seconds }) => {
-    const days = isWeekend(task.day) ? anyDay : weekdays;
+    let days = isWeekend(task.day) ? anyDay : weekdays;
+    // Never suggest a day after the task's deadline; a passed deadline gets no suggestion.
+    if (task.deadline) {
+      days = days.filter((day) => day <= task.deadline);
+      if (!days.length) days = anyDay.filter((day) => day <= task.deadline);
+      if (!days.length) return;
+    }
     const suggestion = suggestDay({ loads, todayKey, capacitySeconds, seconds, days });
     if (!suggestion) return;
     loads.set(suggestion.day, loads.get(suggestion.day) + seconds);

@@ -267,6 +267,9 @@ export function normalizeState(raw) {
       // Independent of priority: importance and timing are separate questions.
       time: isClockTime(task.time) ? task.time : null,
       repeat: normalizeRepeat(task.repeat, task.day),
+      // Optional "spätestens fertig am"; only single tasks have one. A deadline
+      // before the planned day is kept: the task then shows it is too late.
+      deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
     };
   }).filter(Boolean);
 
