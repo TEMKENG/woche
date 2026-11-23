@@ -125,6 +125,7 @@ Ohne `#` schlägt `woche.` die Kategorie aus einem kleinen Wörterbuch und deine
 ### Fokus-Timer
 
 - Startet für die ausgewählte Aufgabe (Fokus-Panel oder Play-Knopf an der Karte).
+- **Nur für heute:** Auswählen und starten lassen sich ausschließlich offene Aufgaben, die für den heutigen Kalendertag geplant sind, auch heutige Serientermine und Termine, die auf heute verschoben wurden. Zukünftige und liegen gebliebene Aufgaben sind über keinen Weg startbar (Auswahl, Suche, Lückenlotse, Play-Knopf). Ein Hinweis bietet bei Einzelaufgaben **Auf heute legen** an, Liegengebliebenes geht dabei wie in der Weichenstellung. Ein Timer, der vor Mitternacht gestartet wurde, läuft weiter, bis du ihn stoppst. Die Regel steht in `focus-policy.js`.
 - Läuft nach einem Neuladen oder Browser-Neustart weiter, weil nur der Startzeitpunkt gespeichert wird.
 - Zeigt Fortschritt gegen die Schätzung und meldet Überzeit.
 - Eine Session über Mitternacht wird beim Stoppen an der lokalen Mitternacht geteilt und jedem Tag korrekt zugeordnet.
@@ -148,7 +149,7 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 ### Weitere Funktionen
 
 - **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
-- **Fokus-Suche:** Im Fokusmodus der Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben der Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). `Enter` oder Klick wählt die Fokusaufgabe, `Esc` oder × setzt zurück. Die Suche verändert keine Aufgabe.
+- **Fokus-Suche:** Im Fokusmodus der Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben der Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). Treffer von heute stehen oben, `Enter` oder Klick wählt sie als Fokusaufgabe. Treffer anderer Tage sind als „nicht heute“ markiert und öffnen die Details, `Esc` oder × setzt zurück. Die Suche verändert keine Aufgabe.
 - **Zeitliche Bindung:** Jede Aufgabe ist entweder **flexibel** (irgendwann am Tag) oder hat eine **feste Uhrzeit** (Beginn + Dauer, z. B. Karate 16:30–17:30, Gebete, Arzttermine). Die Priorität ist davon unabhängig: Sie sagt, wie wichtig etwas ist, nie, wann es stattfindet. Feste Termine stehen in jeder Liste zuerst und nach Uhrzeit sortiert, mit dunkler Uhrzeit-Marke; flexible folgen nach Priorität. Uhrzeiten werden als lokale Uhrzeit („16:30“) gespeichert und bleiben über die Zeitumstellung gleich.
 - **Kalender** (`3`): Tag, Woche und Monat. Feste Termine stehen an ihrer Uhrzeit (Überschneidungen nebeneinander und rot markiert), flexible Aufgaben in der Zeile „Flexibel“. Klick auf eine freie Stelle plant einen festen Termin, Karten lassen sich auf eine Uhrzeit oder in die Flexibel-Zeile ziehen. Überfällige Einzelaufgaben sind rot markiert, im Monat werden tägliche Serien zu einer Zeile zusammengefasst. Gebetszeiten werden als feste (wiederkehrende) Termine mit manuell gesetzter Uhrzeit gepflegt; eine automatische Berechnung nach Standort ist bewusst nicht eingebaut (siehe Einschränkungen).
 - **Wiederkehrende Aufgaben:** täglich, an bestimmten Wochentagen (z. B. Karate Mo + Fr), alle 2 Wochen, monatlich oder individuell (alle N Tage/Wochen/Monate), mit Startdatum, optionalem Enddatum und optionalem Zeitfenster. Jeder Termin wird einzeln abgehakt und zeitlich erfasst. Ein einzelner Termin lässt sich unabhängig ändern, verschieben (auch per Drag & Drop) oder überspringen; „Serie ab hier beenden“ lässt erledigte Termine stehen. Änderungen an der ganzen Serie schreiben erledigte Termine nicht um.
@@ -334,6 +335,7 @@ state-model.js          Kategorien, Schema, normalizeState, Beispielwoche
 recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
 calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
 free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
+focus-policy.js         Fokus-Regel: nur Aufgaben von heute sind fokussierbar
 date-utils.js           Kalender- und Formatierungsfunktionen
 utils.js                escapeHtml, clamp, uid
 time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen

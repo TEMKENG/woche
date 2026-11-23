@@ -1189,6 +1189,22 @@ kbd {
   box-shadow: inset 2px 0 0 rgba(244, 241, 231, 0.75);
 }
 
+/* Found, but planned for another day: it opens the details, it cannot become the focus. */
+.focus-result.is-other-day {
+  color: rgba(244, 241, 231, 0.62);
+}
+
+.focus-result.is-other-day .focus-result-dot {
+  opacity: 0.55;
+}
+
+.focus-result.is-other-day em {
+  font-style: normal;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: 0.625rem;
+}
+
 .focus-result-dot {
   width: 7px;
   height: 7px;

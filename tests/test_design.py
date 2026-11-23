@@ -3,6 +3,9 @@
 Prüft Eigenschaften, die das neue Designsystem garantiert: Theme-Wahl,
 Mindestschriftgröße, Tastaturbedienung der Tagesansicht und Kürzel.
 """
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from conftest import BASE, make_state, open_app, show_view, task, wait_for_condition
@@ -107,6 +110,8 @@ def test_day_task_card_opens_editor_by_click_and_keyboard(page):
 
 
 def test_day_play_button_starts_and_stops_timer(page):
+    # The play button only exists for tasks of today, so the clock stands on Monday.
+    page.clock.install(time=datetime(2026, 11, 9, 10, 0, tzinfo=ZoneInfo("Europe/Berlin")))
     open_app(page, state(), query=f"?week={MON}")
     show_view(page, "day")
     page.click("[data-day-focus-id='a']")

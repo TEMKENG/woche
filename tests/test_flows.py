@@ -24,6 +24,11 @@ def week_state(**kw):
     ], sessions=[{"id": "s1", "taskId": "b", "date": MON, "seconds": 600,
                   "endedAt": "2026-11-09T09:00:00Z"}], **kw)
 
+def on_day(state: dict, task_id: str, day: str) -> dict:
+    """Moves one task of a fixture onto the given day (the focus only starts today's tasks)."""
+    next(t for t in state["tasks"] if t["id"] == task_id)["day"] = day
+    return state
+
 
 # Timer tests use page.clock.install, whose time keeps running in real time;
 # CI runners need a little slack for the clicks between start and stop.
@@ -166,6 +171,7 @@ def test_day_tasks_are_grouped_by_status(page):
 
 
 def test_day_focus_toggle(page):
+    at(page, f"{MON}T10:00:00")  # the focus only starts tasks of today
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
     show_view(page, "day")
     page.click("#dayFocusToggle")
@@ -391,7 +397,7 @@ def test_moving_task_while_timer_runs_keeps_timer_and_books_day_worked(page):
 
 def test_session_is_dated_on_the_day_worked(page):
     at(page, f"{WED}T10:00:00")
-    open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
+    open_app(page, on_day(week_state(focusTaskId="a"), "a", WED), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#focusToggle")
     page.clock.fast_forward("10:00")

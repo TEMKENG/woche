@@ -92,6 +92,7 @@ import {
   triageHorizon,
   wanderAgeDays,
 } from "./leftover-triage.js";
+import { focusBlockReason, focusCandidates, isFocusable, resolveFocus } from "./focus-policy.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -629,9 +630,58 @@ function weekFocusSeconds() {
   return trackedOn(weekDays().map(isoDate));
 }
 
+/** Open tasks planned for today – the only ones the focus can pick or start. */
+function todayFocusCandidates() {
+  const today = isoDate(new Date());
+  return focusCandidates(tasksInRange(today, today).get(today) || [], today);
+}
+
+/** The focus task of both panels: running timer, else the chosen task of today, else today's first. */
 function getFocusTask() {
-  if (state.activeTimer) return taskById(state.activeTimer.taskId);
-  return taskById(state.focusTaskId);
+  return resolveFocus({
+    activeTask: state.activeTimer ? taskById(state.activeTimer.taskId) : null,
+    focusTaskId: state.focusTaskId,
+    candidates: todayFocusCandidates(),
+  });
+}
+
+/** Explains in a toast why a task cannot start in the focus; true when it can. */
+function guardFocusable(task) {
+  const today = isoDate(new Date());
+  if (isFocusable(task, today)) return true;
+  const reason = focusBlockReason(task, today);
+  if (task && !task.done && !task.seriesId && !task.repeat) {
+    showToast(reason, { label: "Auf heute legen", action: () => planTaskForToday(task.id) });
+  } else {
+    showToast(reason);
+  }
+  return false;
+}
+
+/** Deliberately re-plans a single task for today, so it can be focused (with undo). */
+function planTaskForToday(taskId) {
+  const task = taskById(taskId);
+  const today = isoDate(new Date());
+  if (!task || task.done || task.repeat || task.seriesId || task.day === today) return;
+  if (task.day < today) {
+    moveLeftover(task, today, `„${task.title}“ auf heute geholt.`);
+    return;
+  }
+  const previousDay = task.day;
+  task.day = today;
+  state.focusTaskId = task.id;
+  saveState();
+  renderAll();
+  showToast(`„${task.title}“ auf heute gelegt.`, {
+    label: "Rückgängig",
+    action: () => {
+      const current = taskById(taskId);
+      if (!current) return;
+      current.day = previousDay;
+      saveState();
+      renderAll();
+    },
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -770,19 +820,9 @@ function renderDayStrip(selectedDay) {
   }).join("");
 }
 
-function getDayFocusTask(tasks) {
-  const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
-  if (activeTask) return activeTask;
-
-  const selectedTask = taskById(state.focusTaskId);
-  const dayKey = isoDate(ui.anchor);
-  if (selectedTask && !selectedTask.done && selectedTask.day === dayKey) return selectedTask;
-
-  return tasks.find((task) => !task.done) || null;
-}
-
 function renderDayFocus(tasks) {
-  const task = getDayFocusTask(tasks);
+  const task = getFocusTask();
+  const isTodayShown = isoDate(ui.anchor) === isoDate(new Date());
   const isActive = Boolean(task && state.activeTimer && state.activeTimer.taskId === task.id);
   const seconds = task ? getTaskSeconds(task) : 0;
   const target = task ? task.estimate * 60 : 0;
@@ -797,7 +837,7 @@ function renderDayFocus(tasks) {
   dom.dayFocusTaskTitle.textContent = task ? task.title : "Noch keine Aufgabe";
   dom.dayFocusTaskMeta.textContent = task
     ? `${CATEGORIES[task.category].label} · ${formatDuration(task.estimate * 60, "short")} · ${formatDayShort(parseISODate(task.day))}`
-    : "Wähle unten eine Aufgabe für den Fokus.";
+    : (isTodayShown ? "Wähle unten eine Aufgabe für den Fokus." : "Im Fokus starten nur Aufgaben von heute.");
   dom.dayFocusDayLabel.textContent = task
     ? (task.day === isoDate(new Date()) ? "Heute" : formatDayShort(parseISODate(task.day)))
     : "Heute";
@@ -811,9 +851,13 @@ function renderDayFocus(tasks) {
 
   if (isActive) {
     dom.dayFocusHint.textContent = "Läuft weiter – auch wenn du die Seite neu lädst.";
+  } else if (!isTodayShown) {
+    dom.dayFocusHint.textContent = task
+      ? "Der Fokus gilt für heute – Aufgaben anderer Tage starten erst, wenn sie auf heute liegen."
+      : "Der Fokus gilt für heute, und für heute ist nichts offen.";
   } else if (!tasks.length) {
-    dom.dayFocusHint.textContent = "Plane zuerst eine Aufgabe für diesen Tag.";
-  } else if (!tasks.some((item) => !item.done)) {
+    dom.dayFocusHint.textContent = "Plane zuerst eine Aufgabe für heute.";
+  } else if (!task) {
     dom.dayFocusHint.textContent = "Alles erledigt. Zeit für eine Pause.";
   } else {
     dom.dayFocusHint.textContent = "Starte den Fokus direkt aus der Tagesliste.";
@@ -845,9 +889,9 @@ function dayTaskMarkup(task) {
         </div>
       </div>
       <div class="day-task-actions">
-        <button type="button" class="day-task-action ${isActive ? "is-active" : ""}" data-day-focus-id="${escapeHtml(task.id)}" aria-label="${isActive ? "Timer stoppen" : "Fokus starten"}" title="${isActive ? "Timer stoppen" : "Fokus starten"}">
+        ${isActive || isFocusable(task, isoDate(new Date())) ? `<button type="button" class="day-task-action ${isActive ? "is-active" : ""}" data-day-focus-id="${escapeHtml(task.id)}" aria-label="${isActive ? "Timer stoppen" : "Fokus starten"}" title="${isActive ? "Timer stoppen" : "Fokus starten"}">
           <svg class="icon" aria-hidden="true"><use href="${isActive ? "#i-pause" : "#i-play"}"/></svg>
-        </button>
+        </button>` : ""}
         <button type="button" class="day-task-action" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
@@ -931,40 +975,21 @@ function renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeco
    -------------------------------------------------------------------------- */
 
 function renderFocus() {
-  const days = weekDays();
   const tasks = weekTasks();
   const openTasks = tasks.filter((task) => !task.done);
+  const todayKey = isoDate(new Date());
+  // Only today's open tasks can be picked; rendering never changes the stored focus.
+  const todayTasks = todayFocusCandidates();
   const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
-  let selected = activeTask;
+  const selected = getFocusTask();
 
-  if (!selected) {
-    selected = openTasks.find((task) => task.id === state.focusTaskId) || null;
-    if (!selected) {
-      const today = isoDate(new Date());
-      selected = openTasks.find((task) => task.day === today) || openTasks[0] || null;
-      if (state.focusTaskId !== (selected ? selected.id : null)) {
-        state.focusTaskId = selected ? selected.id : null;
-        saveState();
-      }
-    }
-  }
-
-  const optionTasks = openTasks.slice();
+  const optionTasks = todayTasks.slice();
+  const groups = [];
   if (activeTask && !optionTasks.some((task) => task.id === activeTask.id)) {
     optionTasks.unshift(activeTask);
-  }
-
-  const groups = [];
-  if (activeTask && !days.some((day) => isoDate(day) === activeTask.day)) {
     groups.push({ label: "Laufender Timer", tasks: [activeTask] });
   }
-  days.forEach((day) => {
-    const dayKey = isoDate(day);
-    const items = optionTasks.filter((task) => task.day === dayKey);
-    if (items.length) {
-      groups.push({ label: formatDayShort(day), tasks: items });
-    }
-  });
+  if (todayTasks.length) groups.push({ label: `Heute · ${formatDayShort(parseISODate(todayKey))}`, tasks: todayTasks });
 
   if (optionTasks.length) {
     dom.focusTaskSelect.innerHTML = groups.map((group) => `
@@ -973,7 +998,7 @@ function renderFocus() {
       </optgroup>
     `).join("");
   } else {
-    const emptyLabel = tasks.length ? "Alle Aufgaben erledigt" : "Noch nichts geplant";
+    const emptyLabel = openTasks.length ? "Für heute ist nichts offen" : (tasks.length ? "Alle Aufgaben erledigt" : "Noch nichts geplant");
     dom.focusTaskSelect.innerHTML = `<option value="">${emptyLabel}</option>`;
   }
 
@@ -981,7 +1006,8 @@ function renderFocus() {
     dom.focusTaskSelect.value = selected.id;
   }
   dom.focusTaskSelect.disabled = Boolean(state.activeTimer) || optionTasks.length === 0;
-  ui.focusCandidates = optionTasks;
+  // The search finds every open task of the shown week; only today's can become the focus.
+  ui.focusCandidates = openTasks;
   renderFocusSearch();
 
   const seconds = selected ? getTaskSeconds(selected) : 0;
@@ -1022,6 +1048,8 @@ function renderFocus() {
     dom.focusHint.textContent = "Plane zuerst eine Aufgabe für diese Woche.";
   } else if (!openTasks.length) {
     dom.focusHint.textContent = "Alles erledigt. Zeit für eine Pause.";
+  } else if (!selected) {
+    dom.focusHint.textContent = "Für heute ist nichts offen. Im Fokus starten nur Aufgaben von heute – leg eine auf heute, um sie zu fokussieren.";
   } else if (selected && selected.spent > 0) {
     dom.focusHint.textContent = "Deine bisherige Zeit bleibt erhalten.";
   } else {
@@ -1094,15 +1122,31 @@ function renderFocusSearch() {
   }
 
   const selectedId = dom.focusTaskSelect.value;
+  const todayKey = isoDate(new Date());
+  // Today's tasks first: they are the ones the focus can start.
+  matches.sort((a, b) => Number(isFocusable(b, todayKey)) - Number(isFocusable(a, todayKey)));
   dom.focusResults.innerHTML = matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    const longDay = formatDayLong(parseISODate(task.day));
+    if (!isFocusable(task, todayKey)) {
+      // Not today: findable, but it opens the details instead of becoming the focus.
+      return `
+      <li>
+        <button type="button" class="focus-result is-other-day" data-focus-open="${escapeHtml(task.id)}"
+          aria-label="${escapeHtml(task.title)}, ${category.label}, ${longDay} – nicht heute geplant, Details öffnen">
+          <span class="focus-result-dot" style="--cat:${category.color}" aria-hidden="true"></span>
+          <span class="focus-result-title">${escapeHtml(task.title)}</span>
+          <span class="focus-result-meta">${category.label} · ${formatDayShort(parseISODate(task.day))} · <em>nicht heute</em></span>
+        </button>
+      </li>`;
+    }
     return `
       <li>
         <button type="button" class="focus-result ${task.id === selectedId ? "is-selected" : ""}" data-focus-pick="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(task.title)}, ${category.label}, ${formatDayLong(parseISODate(task.day))} – als Fokusaufgabe wählen">
+          aria-label="${escapeHtml(task.title)}, ${category.label}, heute – als Fokusaufgabe wählen">
           <span class="focus-result-dot" style="--cat:${category.color}" aria-hidden="true"></span>
           <span class="focus-result-title">${escapeHtml(task.title)}</span>
-          <span class="focus-result-meta">${category.label} · ${formatDayShort(parseISODate(task.day))}</span>
+          <span class="focus-result-meta">${category.label} · Heute</span>
         </button>
       </li>`;
   }).join("") + (matches.length > FOCUS_RESULT_LIMIT
@@ -1119,6 +1163,7 @@ function clearFocusSearch({ refocus = false } = {}) {
 function pickFocusResult(taskId) {
   const task = taskById(taskId);
   if (!task || task.done || state.activeTimer) return;
+  if (!guardFocusable(task)) return;
   state.focusTaskId = task.id;
   saveState();
   dom.focusSearch.value = "";
@@ -1844,6 +1889,7 @@ function pickGapSuggestion(taskId) {
     showToast("Der Timer läuft noch – erst stoppen, dann die nächste Aufgabe wählen.");
     return;
   }
+  if (!guardFocusable(task)) return;
   state.focusTaskId = task.id;
   saveState();
   renderAll();
@@ -2401,7 +2447,7 @@ function updateLiveUI() {
   dom.focusMetric.textContent = formatDuration(weekFocusSeconds(), "short");
 
   // The day view's focus panel and list tick as well.
-  const dayTask = dom.dayView.hidden ? null : getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  const dayTask = dom.dayView.hidden ? null : getFocusTask();
   if (dayTask && dayTask.id === task.id) {
     dom.dayFocusClock.textContent = formatClock(seconds);
     dom.dayFocusProgressText.textContent = `${Math.floor(seconds / 60)} von ${task.estimate} Min`;
@@ -2717,14 +2763,12 @@ function startTimer() {
   if (state.activeTimer) return;
   const task = getFocusTask();
   if (!task) {
-    showToast("Wähle zuerst eine Aufgabe für den Fokus.");
-    dom.focusTaskSelect.focus();
+    showToast(todayFocusCandidates().length ? "Wähle zuerst eine Aufgabe für den Fokus." : "Für heute ist nichts offen. Im Fokus starten nur Aufgaben von heute.");
+    if (!dom.focusTaskSelect.disabled) dom.focusTaskSelect.focus();
     return;
   }
-  if (task.done) {
-    showToast("Diese Aufgabe ist bereits erledigt.");
-    return;
-  }
+  // Business rule, not only UI: whatever path leads here, only today's tasks start.
+  if (!guardFocusable(task)) return;
 
   state.focusTaskId = task.id;
   state.activeTimer = { taskId: task.id, startedAt: Date.now() };
@@ -2777,6 +2821,7 @@ function toggleTimer() {
 
 function activateFocusTask(task) {
   if (!task || task.done) return;
+  if (!(state.activeTimer && state.activeTimer.taskId === task.id) && !guardFocusable(task)) return;
 
   if (state.activeTimer) {
     if (state.activeTimer.taskId === task.id) {
@@ -3995,6 +4040,11 @@ dom.addTodayBtn.addEventListener("click", () => {
 
 dom.focusTaskSelect.addEventListener("change", () => {
   if (state.activeTimer) return;
+  const picked = taskById(dom.focusTaskSelect.value);
+  if (picked && !guardFocusable(picked)) {
+    renderFocus();
+    return;
+  }
   state.focusTaskId = dom.focusTaskSelect.value || null;
   saveState();
   renderFocus();
@@ -4028,7 +4078,12 @@ dom.focusResults.addEventListener("click", (event) => {
     return;
   }
   const pick = event.target.closest("[data-focus-pick]");
-  if (pick) pickFocusResult(pick.dataset.focusPick);
+  if (pick) {
+    pickFocusResult(pick.dataset.focusPick);
+    return;
+  }
+  const open = event.target.closest("[data-focus-open]");
+  if (open) openTaskDialog(open.dataset.focusOpen);
 });
 dom.focusResults.addEventListener("keydown", (event) => {
   const buttons = Array.from(dom.focusResults.querySelectorAll("button"));
@@ -4186,12 +4241,12 @@ dom.dayFocusToggle.addEventListener("click", () => {
     stopTimer();
     return;
   }
-  const task = getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  const task = getFocusTask();
   if (task) activateFocusTask(task);
 });
 
 dom.dayFocusDone.addEventListener("click", (event) => {
-  const task = getDayFocusTask(tasksForDay(isoDate(ui.anchor)));
+  const task = getFocusTask();
   if (task) setTaskDone(task, true, event);
 });
 
@@ -4704,6 +4759,12 @@ Object.assign(window, {
   saveState,
   startOfWeek,
   taskById,
+  activateFocusTask,
+  pickGapSuggestion,
+  startTimer,
+  getFocusTask,
+  isFocusable,
+  focusCandidates,
   weekDays,
   isoDate,
 });

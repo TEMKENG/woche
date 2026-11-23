@@ -10,7 +10,11 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Changed
+- **Fokusmodus nur für heute** (`fix/focus-mode-today-only`): Auswählen und starten lassen sich nur noch offene Aufgaben, die für den heutigen Kalendertag geplant sind, einschließlich heutiger Serientermine und auf heute verschobener Termine. Zukünftige und überfällige Aufgaben sind auch über Suche, Lückenlotse, Play-Knopf oder direkte Aufrufe nicht startbar. Die Regel liegt als reines Modul in `focus-policy.js`, die Prüfung sitzt zusätzlich in `startTimer` und `activateFocusTask`. Ein Hinweis bietet *Auf heute legen* an (mit Rückgängig). Ein laufender Timer von gestern läuft weiter. Die Tagesansicht zeigt immer den Fokus von heute, auch wenn ein anderer Tag angezeigt wird. Play-Knöpfe gibt es nur noch an heutigen Aufgaben. Die Fokus-Suche findet weiter die ganze Woche, Treffer anderer Tage öffnen aber die Details statt den Fokus zu setzen.
+
 ### Fixed
+- **Speichern beim Rendern** (`fix/focus-mode-today-only`): `renderFocus()` wählte und speicherte einen neuen Fokus, wenn der gespeicherte nicht in der angezeigten Woche lag. Zwei Tabs mit verschiedenen Wochen schrieben sich dadurch gegenseitig endlos den kompletten Bestand zurück (gemessen: 169 Schreibvorgänge in gut einer Sekunde). Schon das Blättern änderte den gespeicherten Fokus. Der Fokus wird jetzt nur noch abgeleitet.
 - **Weichenstellung:** Die ganze Zeile einer liegen gebliebenen Aufgabe öffnet den vollständigen Aufgabendialog, nicht nur der Titel. Buttons in der Zeile (*Heute*, *Vorschlag*, *Erledigt*, *Loslassen*, *Kleiner machen*) behalten ihre eigene Aktion, markierter Text öffnet nichts. Die Zeile hat einen Hover- und Fokuszustand, und der Öffnen-Button liest Tag, Dauer und Kategorie für Screenreader mit (`fix/triage-row-details`).
 
 ### Documentation
