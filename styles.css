@@ -6888,6 +6888,8 @@ button.session-item:hover {
 .task-conflict-field {
   display: grid;
   gap: 4px;
+  /* Fieldsets default to min-content width: long values would push the dialog sideways. */
+  min-width: 0;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--line-strong);
@@ -6904,6 +6906,8 @@ button.session-item:hover {
   display: flex;
   gap: 8px;
   align-items: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
