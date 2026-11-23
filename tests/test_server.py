@@ -110,7 +110,9 @@ def test_internal_files_not_served(server):
     assert get("/package.json")[0] == 404
 
 
-@pytest.mark.parametrize("path", ["/date-utils.js", "/state-model.js", "/utils.js"])
+@pytest.mark.parametrize("path", ["/date-utils.js", "/state-model.js", "/utils.js", "/insights.js",
+                                  "/time-entries.js", "/quick-entry.js", "/day-clock.js",
+                                  "/leftover-triage.js"])
 def test_browser_modules_are_served(server, path):
     status, head, body = get(path)
     assert status == 200

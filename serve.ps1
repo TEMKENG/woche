@@ -202,7 +202,7 @@ try {
 
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
-      $allowedStaticFiles = @("index.html", "app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "styles.css", "favicon.svg", "woche.ico")
+      $allowedStaticFiles = @("index.html", "app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "styles.css", "favicon.svg", "woche.ico")
       if ($relativePath -notin $allowedStaticFiles) {
         $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")
         Send-HttpResponse -Stream $stream -Method $method -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body

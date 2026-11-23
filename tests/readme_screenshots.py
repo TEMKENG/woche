@@ -1,0 +1,176 @@
+"""Erzeugt die Screenshots für die README aus der echten, laufenden App.
+
+    cd tests
+    python readme_screenshots.py
+
+Startet serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
+18.11.2026, 10:15 (Europe/Berlin) und lädt einen erfundenen, neutralen
+Datenstand: zwei Wochen erledigte Aufgaben mit Timer-Buchungen (damit das
+Wochen-Wetter lernen kann), die laufende Woche mit Liegengebliebenem und
+einem laufenden Fokus-Timer. Keine persönlichen Daten.
+
+Ergebnis: docs/assets/screenshots/*.png
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from playwright.sync_api import Page, sync_playwright
+
+import conftest as c
+
+PORT = 4392
+BASE = f"http://127.0.0.1:{PORT}"
+OUT = c.ROOT / "docs" / "assets" / "screenshots"
+BERLIN = ZoneInfo("Europe/Berlin")
+NOW = dt.datetime(2026, 11, 18, 10, 15, tzinfo=BERLIN)
+TODAY = NOW.date()
+
+
+def ms(day: dt.date, hour: int, minute: int = 0) -> int:
+    return int(dt.datetime(day.year, day.month, day.day, hour, minute, tzinfo=BERLIN).timestamp() * 1000)
+
+
+def iso_utc(epoch_ms: int) -> str:
+    return dt.datetime.fromtimestamp(epoch_ms / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+HISTORY = [  # title, category, estimate (min), real factor
+    ("Wochenbericht schreiben", "arbeit", 60, 1.4),
+    ("Code-Review Login-Formular", "arbeit", 45, 1.3),
+    ("Kapitel 4 lesen", "lernen", 30, 1.1),
+    ("Wäsche und Bad", "haushalt", 45, 0.9),
+    ("Rechnungen ablegen", "finanzen", 30, 1.2),
+    ("Laufen im Park", "gesundheit", 40, 1.0),
+    ("Skizzen fürs Poster", "kreativ", 60, 1.5),
+    ("Einkaufsliste und Einkauf", "orga", 30, 1.1),
+]
+
+
+def demo_state() -> dict:
+    tasks: list[dict] = []
+    sessions: list[dict] = []
+
+    def done_task(tid: str, day: dt.date, title: str, cat: str, est: int, factor: float, hour: int):
+        seconds = int(est * 60 * factor)
+        end = ms(day, hour) + seconds * 1000
+        tasks.append(c.task(tid, day.isoformat(), title=title, category=cat, estimate=est,
+                            done=True, completedAt=end, createdAt=ms(day, 7)))
+        sessions.append({"id": f"s-{tid}", "taskId": tid, "date": day.isoformat(), "seconds": seconds,
+                         "endedAt": iso_utc(end), "source": "timer", "note": "", "createdAt": end})
+
+    # Two finished weeks: Mon 2.11. – Sun 15.11.
+    start = dt.date(2026, 11, 2)
+    for offset in range(14):
+        day = start + dt.timedelta(days=offset)
+        weekend = day.weekday() >= 5
+        picks = [5, 3, 7] if weekend else [0, 1, 2 + offset % 3, 4 + offset % 4, offset % 2]
+        for slot, pick in enumerate(picks):
+            title, cat, est, factor = HISTORY[pick]
+            done_task(f"h{offset}-{slot}", day, title, cat, est, factor, 8 + slot * 2)
+
+    monday = dt.date(2026, 11, 16)
+    tuesday = dt.date(2026, 11, 17)
+    done_task("m1", monday, "Sprint-Planung", "arbeit", 60, 1.3, 9)
+    done_task("m2", monday, "Vokabeln wiederholen", "lernen", 20, 1.0, 18)
+    done_task("d1", tuesday, "Kundentermin vorbereiten", "arbeit", 45, 1.2, 9)
+    done_task("d2", tuesday, "Yoga", "gesundheit", 45, 1.0, 19)
+    tasks.extend([
+        c.task("l1", monday.isoformat(), title="Steuerunterlagen sortieren", category="finanzen",
+               estimate=90, deferrals=4, createdAt=ms(dt.date(2026, 11, 5), 8)),
+        c.task("l2", tuesday.isoformat(), title="Angebot an Kunden schicken", category="arbeit",
+               estimate=60, priority="high", createdAt=ms(tuesday, 8)),
+        c.task("l3", tuesday.isoformat(), title="Zahnarzttermin vereinbaren", category="gesundheit",
+               estimate=15, createdAt=ms(tuesday, 8)),
+        c.task("w1", TODAY.isoformat(), title="Team-Sync vorbereiten", category="arbeit", estimate=45,
+               priority="high", createdAt=ms(TODAY, 7)),
+        c.task("w2", TODAY.isoformat(), title="Kapitel 5 lesen", category="lernen", estimate=40,
+               createdAt=ms(TODAY, 7)),
+        c.task("w3", TODAY.isoformat(), title="Geburtstagsgeschenk für Mama", category="familie",
+               estimate=30, notes="Buch oder Konzertkarten?", createdAt=ms(TODAY, 7)),
+        c.task("f1", "2026-11-19", title="Präsentation überarbeiten", category="arbeit", estimate=150,
+               createdAt=ms(TODAY, 7)),
+        c.task("f2", "2026-11-19", title="Abendessen mit Freunden", category="soziales", estimate=120,
+               createdAt=ms(TODAY, 7)),
+        c.task("f3", "2026-11-20", title="Wochenrückblick und Planung", category="orga", estimate=30,
+               createdAt=ms(TODAY, 7)),
+        c.task("f4", "2026-11-21", title="Fenster putzen", category="haushalt", estimate=60,
+               priority="low", createdAt=ms(TODAY, 7)),
+        c.task("f5", "2026-11-22", title="Ausflug an den See", category="erholung", estimate=180,
+               createdAt=ms(TODAY, 7)),
+        c.task("r1", monday.isoformat(), title="Spaziergang", category="gesundheit", estimate=30,
+               repeat={"frequency": "daily", "windowStart": "12:30", "windowEnd": "13:30", "occurrences": {
+                   monday.isoformat(): {"done": True, "completedAt": ms(monday, 13), "spent": 0},
+                   tuesday.isoformat(): {"done": True, "completedAt": ms(tuesday, 13), "spent": 0},
+               }}, createdAt=ms(monday, 7)),
+    ])
+    return c.make_state(tasks, sessions, focusTaskId="w1",
+                        activeTimer={"taskId": "w1", "startedAt": ms(TODAY, 9, 52)})
+
+
+def open_page(browser, width: int, height: int, scheme: str = "light", query: str = "?view=day") -> Page:
+    ctx = browser.new_context(timezone_id="Europe/Berlin", locale="de-DE", color_scheme=scheme,
+                              viewport={"width": width, "height": height}, device_scale_factor=2)
+    page = ctx.new_page()
+    page.clock.install(time=NOW)
+    state = json.dumps(json.dumps(demo_state()))
+    page.add_init_script(f"""
+        localStorage.setItem({json.dumps(c.STORAGE_KEY)}, {state});
+        localStorage.setItem('woche.backup.exportedAt.v1', String(Date.now()));
+    """)
+    page.goto(f"{BASE}/{query}")
+    page.clock.run_for(1500)  # entrance animation + one timer tick
+    return page
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    proc = c.start_server(PORT)
+    c.wait_health(BASE)
+    try:
+        with sync_playwright() as pw:
+            kwargs = {} if c.CHANNEL == "chromium" else {"channel": c.CHANNEL}
+            browser = pw.chromium.launch(**kwargs)
+
+            page = open_page(browser, 1440, 1180)
+            page.screenshot(path=OUT / "day-view.png")
+            page.locator("#dayTriage").screenshot(path=OUT / "weichenstellung.png")
+            page.fill("#quickEntryDay", "Steuer morgen 1,5h #finanzen !")
+            page.wait_for_timeout(100)
+            page.locator("[data-quick-entry='day']").screenshot(path=OUT / "quick-entry.png")
+            page.fill("#quickEntryDay", "")
+            page.evaluate("openTaskDialog('d1')")
+            page.wait_for_timeout(300)
+            page.locator("#taskForm").screenshot(path=OUT / "task-dialog.png")
+            page.context.close()
+
+            page = open_page(browser, 1440, 1180, query="?view=week")
+            page.screenshot(path=OUT / "week-view.png")
+            page.locator("#forecastPanel").screenshot(path=OUT / "forecast.png")
+            page.context.close()
+
+            page = open_page(browser, 1440, 1180, query="?view=review")
+            page.screenshot(path=OUT / "review.png", full_page=True)
+            page.context.close()
+
+            page = open_page(browser, 1440, 1000, scheme="dark", query="?view=week")
+            page.screenshot(path=OUT / "week-dark.png")
+            page.context.close()
+
+            for name, query in [("mobile-day.png", "?view=day"), ("mobile-week.png", "?view=week")]:
+                page = open_page(browser, 390, 844, query=query)
+                page.screenshot(path=OUT / name)
+                page.context.close()
+
+            browser.close()
+    finally:
+        c.stop_server(BASE, proc)
+    for path in sorted(OUT.glob("*.png")):
+        print(path.relative_to(c.ROOT))
+
+
+if __name__ == "__main__":
+    main()

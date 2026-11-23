@@ -47,6 +47,17 @@ import {
   factorFor,
   forecastWeek,
 } from "./insights.js";
+import { createDayWatcher, followAnchor, msUntilNextLocalDay } from "./day-clock.js";
+import {
+  applyDeferral,
+  candidateDays,
+  collectLeftovers,
+  isWanderer,
+  planLeftovers,
+  suggestDay,
+  triageHorizon,
+  wanderAgeDays,
+} from "./leftover-triage.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -137,6 +148,12 @@ const dom = {
   forecastLeftover: document.getElementById("forecastLeftover"),
   forecastLeftoverText: document.getElementById("forecastLeftoverText"),
   forecastCarryBtn: document.getElementById("forecastCarryBtn"),
+  dayTriage: document.getElementById("dayTriage"),
+  dayTriageList: document.getElementById("dayTriageList"),
+  dayTriageIntro: document.getElementById("dayTriageIntro"),
+  dayTriageCount: document.getElementById("dayTriageCount"),
+  dayTriageAllBtn: document.getElementById("dayTriageAllBtn"),
+  dayOpenTitle: document.getElementById("dayOpenTitle"),
   estimateHint: document.getElementById("estimateHint"),
   quickEntryStatus: document.getElementById("quickEntryStatus"),
   timeLog: document.getElementById("timeLog"),
@@ -281,7 +298,6 @@ if (initialParams.get("week") && isISODate(initialParams.get("week"))) {
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let toastTimer = null;
 let freshlySeeded = false;
-let lastKnownDay = isoDate(new Date());
 let pendingImport = null;
 let state = loadState();
 let tasksByDate = new Map();
@@ -482,6 +498,7 @@ function renderAll() {
   renderForecast();
   renderReview();
   updateDocumentTitle();
+  syncLiveTicker();
 }
 
 function renderWeekChrome() {
@@ -566,6 +583,7 @@ function renderDayView() {
   dom.dayProgressBar.setAttribute("aria-valuetext", `${doneTasks.length} von ${tasks.length} Aufgaben erledigt`);
 
   renderDayStrip(day);
+  renderDayTriage(dayKey, today);
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
@@ -664,6 +682,7 @@ function dayTaskMarkup(task) {
           <span class="task-cat" style="--cat:${category.color}"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? `<span class="repeat-badge">Täglich ${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
+          ${wandererBadge(task)}
         </div>
         <h3>${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
@@ -892,6 +911,7 @@ function taskCardMarkup(task, index) {
         <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
         ${task.seriesId ? `<span class="repeat-badge" title="Täglich wiederholen" aria-label="Täglich wiederholen zwischen ${escapeHtml(task.repeat.windowStart)} und ${escapeHtml(task.repeat.windowEnd)}">${escapeHtml(task.repeat.windowStart)}–${escapeHtml(task.repeat.windowEnd)}</span>` : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
+        ${wandererBadge(task, true)}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
@@ -978,8 +998,6 @@ const FORECAST_DAY_DESCRIPTIONS = {
   over: "überbucht",
   unknown: "noch keine Kapazität bekannt",
 };
-const LEFTOVER_LOOKBACK_DAYS = 13;
-
 function formatFactor(factor) {
   return `×${factor.toFixed(1).replace(".", ",")}`;
 }
@@ -992,11 +1010,7 @@ function formatRange(low, high) {
 
 function leftoverTasks() {
   if (!isCurrentWeek()) return [];
-  const today = isoDate(new Date());
-  const earliest = isoDate(addDays(new Date(), -LEFTOVER_LOOKBACK_DAYS));
-  return state.tasks
-    .filter((task) => !task.repeat && !task.done && task.day < today && task.day >= earliest)
-    .sort((a, b) => a.day.localeCompare(b.day) || (a.createdAt || 0) - (b.createdAt || 0));
+  return collectLeftovers(state.tasks, isoDate(new Date()));
 }
 
 function currentForecast() {
@@ -1143,8 +1157,8 @@ function carryOverLeftovers() {
   const tasks = leftoverTasks();
   if (!tasks.length) return;
   const today = isoDate(new Date());
-  const previous = tasks.map((task) => ({ id: task.id, day: task.day }));
-  tasks.forEach((task) => { task.day = today; });
+  const previous = snapshotPlacement(tasks);
+  tasks.forEach((task) => Object.assign(task, applyDeferral(task, today, today)));
   state.isDemo = false;
   saveState();
   renderAll();
@@ -1152,15 +1166,248 @@ function carryOverLeftovers() {
     label: "Rückgängig",
     duration: 6000,
     action: () => {
-      previous.forEach(({ id, day }) => {
-        const task = state.tasks.find((item) => item.id === id);
-        if (task && !task.done && task.day === today) task.day = day;
-      });
-      saveState();
-      renderAll();
+      restorePlacement(previous);
       showToast("Aufgaben liegen wieder an ihrem alten Tag.");
     },
   });
+}
+
+/* --------------------------------------------------------------------------
+   Weichenstellung: decide every leftover (today, suggested day, done, let go)
+   -------------------------------------------------------------------------- */
+
+/** Quiet trace on a card once a task has wandered forward at least three times. */
+function wandererBadge(task, compact = false) {
+  if (task.seriesId || !isWanderer(task)) return "";
+  const text = `${task.deferrals}× gewandert`;
+  const detail = `${text}: schon ${task.deferrals}-mal von einem vergangenen Tag weitergeschoben`;
+  return `<span class="wander-badge" title="${detail}" aria-label="${detail}">${compact ? `${task.deferrals}×` : text}</span>`;
+}
+
+const TRIAGE_REASONS = {
+  fits: "passt noch rein",
+  lightest: "leichtester Tag",
+};
+
+function snapshotPlacement(tasks) {
+  return tasks.map((task) => ({ id: task.id, day: task.day, deferrals: Number(task.deferrals) || 0 }));
+}
+
+/** Undo for moves: only tasks still open and still where we put them go back. */
+function restorePlacement(previous, movedTo = null) {
+  previous.forEach(({ id, day, deferrals }) => {
+    const task = state.tasks.find((item) => item.id === id);
+    if (!task || task.done) return;
+    if (movedTo && movedTo.get(id) !== task.day) return;
+    task.day = day;
+    task.deferrals = deferrals;
+  });
+  saveState();
+  renderAll();
+}
+
+/** Open tasks (single and series occurrences) for arbitrary days, also outside the shown week. */
+function openTasksByDay(days) {
+  const result = Object.fromEntries(days.map((day) => [day, []]));
+  state.tasks.forEach((task) => {
+    if (task.repeat) {
+      days.forEach((day) => {
+        if (day < task.day) return;
+        const occurrence = createTaskOccurrence(task, day);
+        if (!occurrence.done) result[day].push(occurrence);
+      });
+    } else if (!task.done && result[task.day]) {
+      result[task.day].push(task);
+    }
+  });
+  return result;
+}
+
+function triagePlan(todayKey) {
+  const leftovers = collectLeftovers(state.tasks, todayKey);
+  if (!leftovers.length) return { leftovers, plan: new Map(), capacitySeconds: null };
+  const calibration = buildCalibration(state.tasks);
+  const capacity = dailyCapacity(state.tasks, todayKey, state.sessions);
+  const capacitySeconds = capacity ? capacity.seconds : null;
+  const plan = planLeftovers(leftovers, {
+    todayKey,
+    openByDay: openTasksByDay(triageHorizon(todayKey)),
+    calibration,
+    capacitySeconds,
+  });
+  return { leftovers, plan: new Map(plan.map((entry) => [entry.id, entry])), capacitySeconds };
+}
+
+function triageDayLabel(entry) {
+  const date = parseISODate(entry.day);
+  const day = `${WEEKDAYS_SHORT[(date.getDay() + 6) % 7]} ${date.getDate()}.`;
+  return { day, reason: entry.nextWeek ? "neue Woche" : TRIAGE_REASONS[entry.reason] };
+}
+
+function renderDayTriage(dayKey, todayKey) {
+  const { leftovers, plan, capacitySeconds } = dayKey === todayKey
+    ? triagePlan(todayKey)
+    : { leftovers: [], plan: new Map(), capacitySeconds: null };
+  dom.dayTriage.hidden = leftovers.length === 0;
+  if (!leftovers.length) {
+    dom.dayTriageList.innerHTML = "";
+    return;
+  }
+
+  const count = `${leftovers.length} ${plural(leftovers.length, "Aufgabe", "Aufgaben")}`;
+  dom.dayTriageCount.textContent = String(leftovers.length);
+  dom.dayTriageIntro.textContent = `${count} von vergangenen Tagen ${plural(leftovers.length, "wartet", "warten")} auf eine Entscheidung. `
+    + (capacitySeconds
+      ? `Vorschläge berücksichtigen, was auf den Tagen schon liegt, und deine Tageskapazität von ${formatDuration(capacitySeconds, "long")}.`
+      : "Vorschläge legen sie auf die Tage, auf denen am wenigsten liegt.");
+  dom.dayTriageAllBtn.hidden = leftovers.length < 2;
+
+  dom.dayTriageList.innerHTML = leftovers.map((task) => {
+    const entry = plan.get(task.id);
+    const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    const title = escapeHtml(task.title);
+    const wanderer = isWanderer(task);
+    const age = wanderAgeDays(task, todayKey);
+    const label = entry ? triageDayLabel(entry) : null;
+    const longDay = entry ? formatDayLong(parseISODate(entry.day)) : "";
+    return `
+      <li class="triage-row ${wanderer ? "is-wanderer" : ""}" data-triage-row="${escapeHtml(task.id)}">
+        <div class="triage-task">
+          <span class="triage-dot" style="--cat:${category.color}" aria-hidden="true"></span>
+          <div class="triage-copy">
+            <strong>${title}</strong>
+            <small>${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
+            ${wanderer ? `
+              <p class="triage-wander">
+                <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
+                <button type="button" class="triage-link" data-triage-action="shrink" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ kleiner machen: Schätzung ändern">Kleiner machen</button>
+              </p>` : ""}
+          </div>
+        </div>
+        <div class="triage-actions" role="group" aria-label="Entscheidung für „${title}“">
+          <button type="button" class="triage-btn is-primary" data-triage-action="today" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ auf heute holen">Heute</button>
+          ${entry ? `<button type="button" class="triage-btn" data-triage-action="suggest" data-triage-id="${escapeHtml(task.id)}" data-triage-day="${entry.day}" aria-label="„${title}“ auf ${longDay} legen, ${label.reason}" title="${escapeHtml(label.reason)}">${label.day} <small>${escapeHtml(label.reason)}</small></button>` : ""}
+          <button type="button" class="triage-btn" data-triage-action="done" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ als erledigt markieren">Erledigt</button>
+          <button type="button" class="triage-btn is-quiet" data-triage-action="drop" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ loslassen">Loslassen</button>
+        </div>
+      </li>
+    `;
+  }).join("");
+}
+
+/** After a decision the keyboard focus stays in the list instead of falling to <body>. */
+function focusTriageRow(index) {
+  const rows = dom.dayTriageList.querySelectorAll("[data-triage-row]");
+  const row = rows[Math.min(index, rows.length - 1)];
+  const target = row ? row.querySelector("[data-triage-action='today']") : dom.dayOpenTitle;
+  if (target) {
+    if (!row) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: !row });
+  }
+}
+
+function moveLeftover(task, day, message) {
+  const today = isoDate(new Date());
+  const previous = snapshotPlacement([task]);
+  Object.assign(task, applyDeferral(task, day, today));
+  state.isDemo = false;
+  saveState();
+  ui.justMovedId = task.id;
+  renderAll();
+  ui.justMovedId = null;
+  showToast(message, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      restorePlacement(previous, new Map([[task.id, day]]));
+      showToast("Aufgabe liegt wieder an ihrem alten Tag.");
+    },
+  });
+}
+
+/**
+ * Lets a task go: removed together with its bookings, restorable for a few
+ * seconds. Without a confirm dialog because the undo is the safety net.
+ */
+function letGoTask(task) {
+  if (state.activeTimer && state.activeTimer.taskId === task.id) stopTimer({ silent: true });
+  const index = state.tasks.indexOf(task);
+  const sessions = state.sessions.filter((session) => session.taskId === task.id);
+  const wasFocus = state.focusTaskId === task.id;
+  state.tasks = state.tasks.filter((item) => item !== task);
+  state.sessions = state.sessions.filter((session) => session.taskId !== task.id);
+  if (wasFocus) state.focusTaskId = null;
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`„${task.title}“ losgelassen.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      if (!taskById(task.id)) state.tasks.splice(Math.min(index, state.tasks.length), 0, task);
+      const known = new Set(state.sessions.map((session) => session.id));
+      state.sessions.push(...sessions.filter((session) => !known.has(session.id)));
+      if (wasFocus && !state.focusTaskId) state.focusTaskId = task.id;
+      syncTrackedTime(state);
+      saveState();
+      renderAll();
+      showToast("Aufgabe ist wieder da.");
+    },
+  });
+}
+
+function distributeLeftovers() {
+  const today = isoDate(new Date());
+  const { leftovers, plan } = triagePlan(today);
+  const tasks = leftovers.filter((task) => plan.has(task.id));
+  if (!tasks.length) return;
+  const previous = snapshotPlacement(tasks);
+  const movedTo = new Map();
+  tasks.forEach((task) => {
+    const { day } = plan.get(task.id);
+    Object.assign(task, applyDeferral(task, day, today));
+    movedTo.set(task.id, day);
+  });
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  const days = new Set(movedTo.values()).size;
+  showToast(`${tasks.length} ${plural(tasks.length, "Aufgabe", "Aufgaben")} auf ${days} ${plural(days, "Tag", "Tage")} verteilt.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => {
+      restorePlacement(previous, movedTo);
+      showToast("Aufgaben liegen wieder an ihrem alten Tag.");
+    },
+  });
+  dom.dayOpenTitle.setAttribute("tabindex", "-1");
+  dom.dayOpenTitle.focus({ preventScroll: true });
+}
+
+function handleTriageClick(event) {
+  const button = event.target.closest("[data-triage-action]");
+  if (!button) return;
+  const task = taskById(button.dataset.triageId);
+  if (!task) return;
+  const rows = Array.from(dom.dayTriageList.querySelectorAll("[data-triage-row]"));
+  const index = rows.findIndex((row) => row.dataset.triageRow === task.id);
+  const action = button.dataset.triageAction;
+  const today = isoDate(new Date());
+
+  if (action === "today") {
+    moveLeftover(task, today, `„${task.title}“ auf heute geholt.`);
+  } else if (action === "suggest" && isISODate(button.dataset.triageDay)) {
+    const day = button.dataset.triageDay;
+    moveLeftover(task, day, `„${task.title}“ auf ${formatDayLong(parseISODate(day))} gelegt.`);
+  } else if (action === "done") {
+    setTaskDone(task, true, event);
+  } else if (action === "drop") {
+    letGoTask(task);
+  } else if (action === "shrink") {
+    openTaskDialog(task.id, null, { focusEstimate: true });
+    return;
+  }
+  focusTriageRow(Math.max(0, index));
 }
 
 function selectedEstimateMinutes() {
@@ -1731,7 +1978,7 @@ function setTaskDone(task, done, event) {
 function moveTask(taskId, day) {
   const task = taskById(taskId);
   if (!task || task.seriesId || !isISODate(day) || task.day === day) return;
-  task.day = day;
+  Object.assign(task, applyDeferral(task, day, isoDate(new Date())));
   state.isDemo = false;
   saveState();
   ui.justMovedId = task.id;
@@ -1919,6 +2166,10 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
       dom.timeLog.scrollIntoView({ block: "nearest" });
       dom.timeEntryDuration.focus();
       dom.timeEntryDuration.select();
+      return;
+    }
+    if (options.focusEstimate) {
+      dom.taskEstimate.focus();
       return;
     }
     dom.taskTitle.focus();
@@ -3007,6 +3258,8 @@ dom.taskEstimate.addEventListener("change", () => {
 dom.taskEstimateCustom.addEventListener("input", updateEstimateHint);
 dom.taskCategory.addEventListener("change", updateEstimateHint);
 dom.forecastCarryBtn.addEventListener("click", carryOverLeftovers);
+dom.dayTriageList.addEventListener("click", handleTriageClick);
+dom.dayTriageAllBtn.addEventListener("click", distributeLeftovers);
 dom.completeTaskBtn.addEventListener("click", () => {
   const task = ui.editingId ? taskById(ui.editingId) : null;
   if (!task) return;
@@ -3153,14 +3406,40 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-window.setInterval(() => {
-  const today = isoDate(new Date());
-  if (today !== lastKnownDay) {
-    lastKnownDay = today;
-    renderAll();
+// The one-second tick only exists while a focus timer runs; day changes are
+// handled by the day watcher below. renderAll() runs after every state change
+// (start, stop, import, sync from another tab) and keeps the tick in step.
+let liveTicker = null;
+
+function syncLiveTicker() {
+  if (state.activeTimer && liveTicker === null) {
+    liveTicker = window.setInterval(() => {
+      if (state.activeTimer) updateLiveUI();
+      else syncLiveTicker();
+    }, 1000);
+  } else if (!state.activeTimer && liveTicker !== null) {
+    window.clearInterval(liveTicker);
+    liveTicker = null;
   }
+}
+
+/**
+ * A new calendar day began while the app was open. Views that showed today
+ * move on to the new today; a day or week picked on purpose stays, but every
+ * "today" marker, metric and the forecast are recomputed. Open dialogs,
+ * drafts in the quick entry and a running timer are left untouched.
+ */
+function handleDayChange(todayKey, previousKey) {
+  const anchor = followAnchor(ui.anchor, previousKey, ui.view, new Date());
+  if (anchor) ui.anchor = anchor;
+  dom.timeEntryDate.max = todayKey;
+  dom.dayPicker.querySelectorAll("[data-modal-day]").forEach((button) => {
+    button.classList.toggle("is-today", button.dataset.modalDay === todayKey);
+  });
+  renderAll();
+  quickEntries.forEach((entry) => renderQuickChips(entry));
   if (state.activeTimer) updateLiveUI();
-}, 1000);
+}
 
 /* --------------------------------------------------------------------------
    Init
@@ -3178,6 +3457,7 @@ if (!isLocalServer && dom.quitAppMenuItem) {
 
 renderAll();
 if (state.activeTimer) updateLiveUI();
+const dayWatcher = createDayWatcher({ onDayChange: handleDayChange });
 maybeShowBackupReminder();
 // After the first paint the entrance stagger is done; re-renders stay still.
 window.setTimeout(() => document.body.classList.add("is-booted"), 900);
@@ -3188,6 +3468,15 @@ Object.defineProperties(window, {
   dom: { configurable: true, get: () => dom },
 });
 Object.assign(window, {
+  dayWatcher,
+  followAnchor,
+  applyDeferral,
+  candidateDays,
+  collectLeftovers,
+  planLeftovers,
+  suggestDay,
+  wanderAgeDays,
+  msUntilNextLocalDay,
   addDays,
   buildCategoryIndex,
   parseQuickEntry,

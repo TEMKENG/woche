@@ -35,12 +35,21 @@ def spent(page, task_id):
     return next(t for t in stored(page)["tasks"] if t["id"] == task_id)["spent"]
 
 
-def book(page, duration, date=None, note=""):
+def book(page, duration, date=None, note="", expect_saved=True):
+    before = page.locator("#timeLogList .time-log-item").count()
     page.fill("#timeEntryDuration", duration)
     if date:
         page.fill("#timeEntryDate", date)
     page.fill("#timeEntryNote", note)
     page.click("#timeEntrySave")
+    if expect_saved:
+        # Polls from Python: requestAnimationFrame-based waits stall under the fake clock.
+        try:
+            wait_for_condition(page, "n => document.querySelectorAll('#timeLogList .time-log-item').length > n", arg=before)
+        except AssertionError as error:  # surface the app's reason instead of a bare list mismatch
+            hint = page.text_content("#timeEntryHint")
+            value = page.input_value("#timeEntryDuration")
+            raise AssertionError(f"Buchung {duration!r} am {date} nicht gespeichert (Feld: {value!r}): {hint}") from error
 
 
 def open_task(page, task_id):
@@ -110,8 +119,11 @@ def test_timer_and_manual_bookings_add_up(page):
     open_task(page, "a")
     book(page, "20", WED)
     sources = sorted((e["source"], e["seconds"], e["date"]) for e in entries(page, "a"))
-    assert sources == [("manual", 1200, WED), ("timer", 600, WED)]
-    assert spent(page, "a") == 1800
+    assert [(source, date) for source, _, date in sources] == [("manual", WED), ("timer", WED)]
+    assert sources[0][1] == 1200
+    # The fake clock keeps running in real time: allow runner latency on the timer part.
+    assert abs(sources[1][1] - 600) <= 3
+    assert spent(page, "a") == sources[0][1] + sources[1][1]
     assert page.locator("#timeLogList .time-log-item").count() == 2
 
 
@@ -134,7 +146,7 @@ def test_manual_booking_blocked_while_timer_runs_for_task(page):
     show_view(page, "week")
     page.click("#focusToggle")
     open_task(page, "a")
-    book(page, "15", WED)
+    book(page, "15", WED, expect_saved=False)
     assert entries(page, "a") == []
     assert "Timer" in page.text_content("#timeEntryHint")
 
@@ -187,7 +199,7 @@ def test_identical_booking_twice_is_rejected(page):
     open_app(page, base_state(), query=f"?week={MON}")
     open_task(page, "a")
     book(page, "45", MON, "gleich")
-    book(page, "45", MON, "gleich")
+    book(page, "45", MON, "gleich", expect_saved=False)
     assert len(entries(page, "a")) == 1
     assert "gerade eben" in page.text_content("#timeEntryHint")
 
@@ -196,12 +208,12 @@ def test_invalid_bookings_are_rejected_with_a_reason(page):
     at(page)
     open_app(page, base_state(), query=f"?week={MON}")
     open_task(page, "a")
-    book(page, "irgendwann")
+    book(page, "irgendwann", expect_saved=False)
     assert "Dauer" in page.text_content("#timeEntryHint")
-    book(page, "30", "2026-11-12")
+    book(page, "30", "2026-11-12", expect_saved=False)
     assert "Zukunft" in page.text_content("#timeEntryHint")
     book(page, "20:00", MON)
-    book(page, "5:00", MON)
+    book(page, "5:00", MON, expect_saved=False)
     assert "24 Stunden" in page.text_content("#timeEntryHint")
     assert [e["seconds"] for e in entries(page, "a")] == [72000]
 
@@ -250,10 +262,10 @@ def test_timer_booking_respects_berlin_midnight_and_dst(page):
     page.click("#focusToggle")
     parts = [(e["date"], e["seconds"]) for e in entries(page, "n")]
     assert [date for date, _ in parts] == ["2026-10-24", "2026-10-25"]
-    # Start liegt Millisekunden nach der vollen Sekunde: Teile auf ±2 s, Summe gleich spent.
-    assert abs(parts[0][1] - 1800) <= 2 and abs(parts[1][1] - 16200) <= 2
+    # Start liegt etwas nach der vollen Sekunde und die Uhr läuft real weiter: Teile auf ±5 s, Summe gleich spent.
+    assert abs(parts[0][1] - 1800) <= 5 and abs(parts[1][1] - 16200) <= 5
     assert sum(seconds for _, seconds in parts) == spent(page, "n")
-    assert abs(spent(page, "n") - 18000) <= 2
+    assert abs(spent(page, "n") - 18000) <= 5
 
 
 def test_live_timer_counts_in_day_statistics(page):

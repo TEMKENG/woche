@@ -25,6 +25,11 @@ def week_state(**kw):
                   "endedAt": "2026-11-09T09:00:00Z"}], **kw)
 
 
+# Timer tests use page.clock.install, whose time keeps running in real time;
+# CI runners need a little slack for the clicks between start and stop.
+TIMER_SLACK = 3
+
+
 def at(page, iso: str):
     page.clock.install(time=datetime.fromisoformat(iso).replace(tzinfo=BERLIN))
 
@@ -302,6 +307,8 @@ def test_undo_toast_keyboard(page, size):
     assert page.evaluate("taskById('a').done") is False
 
 
+@pytest.mark.xfail(strict=False, reason="Native HTML5-Drag-Events löst Playwright in Edge nicht zuverlässig aus "
+                   "(lokal nie, im CI nur manchmal). test_drag_and_drop_event_flow_moves_task prüft die Handler.")
 def test_native_drag_and_drop_moves_task(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
@@ -347,12 +354,17 @@ def test_timer_over_midnight_is_split_by_day(page):
     open_app(page, week_state(focusTaskId="a"), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#focusToggle")
+    started_at = page.evaluate("state.activeTimer.startedAt")
     page.clock.fast_forward("02:00")
     page.click("#focusToggle")
     sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
     assert [(x["date"], x["source"]) for x in sessions] == [(MON, "timer"), (TUE, "timer")]
     total = sum(x["seconds"] for x in sessions)
-    assert abs(total - 120) <= 2 and all(abs(x["seconds"] - 60) <= 2 for x in sessions)
+    # The fake clock keeps running in real time (page load, clicks), so the
+    # Monday part is measured from the real start, not assumed to be 60 s.
+    midnight = int(datetime.fromisoformat(f"{TUE}T00:00:00").replace(tzinfo=BERLIN).timestamp() * 1000)
+    assert abs(sessions[0]["seconds"] - (midnight - started_at) / 1000) <= 1
+    assert abs(total - 120) <= TIMER_SLACK
     assert next(t for t in stored(page)["tasks"] if t["id"] == "a")["spent"] == total
 
 
@@ -369,7 +381,8 @@ def test_moving_task_while_timer_runs_keeps_timer_and_books_day_worked(page):
     page.click("#focusToggle")
     sessions = [x for x in stored(page)["sessions"] if x["taskId"] == "a"]
     assert sessions[-1]["date"] == MON  # worked on Monday, even though the task now sits on Tuesday
-    assert sessions[-1]["seconds"] == 120
+    # The fake clock keeps running in real time: a slow runner adds a second or two.
+    assert abs(sessions[-1]["seconds"] - 120) <= TIMER_SLACK
 
 
 def test_session_is_dated_on_the_day_worked(page):
@@ -383,7 +396,6 @@ def test_session_is_dated_on_the_day_worked(page):
     assert sessions and sessions[-1]["date"] == WED
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B10: Tagesansicht bleibt nach Mitternacht auf dem alten Tag")
 def test_day_view_follows_midnight(page):
     at(page, f"{MON}T23:59:00")
     open_app(page, week_state())
