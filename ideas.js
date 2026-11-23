@@ -1,0 +1,81 @@
+/*
+ * Ideen-Inbox (Ideenparkplatz): Gedanken festhalten, ohne sie zu planen.
+ *
+ * Eine Idee ist bewusst KEINE Aufgabe: Sie hat keinen Tag, keine Dauer,
+ * keine Priorität und keine Uhrzeit. Ideen liegen deshalb in einer eigenen
+ * Liste `state.ideas` und tauchen weder im Fokus noch im Kalender, in der
+ * Prognose, der Weichenstellung oder im Lückenlotsen auf. Erst eine bewusste
+ * Umwandlung macht aus einer Idee eine Aufgabe; die Idee wird dann archiviert
+ * und merkt sich, wohin sie gewandert ist.
+ *
+ * Reine Funktionen ohne DOM.
+ */
+import { CATEGORIES, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
+import { fold, resolveCategoryTag } from "./quick-entry.js";
+
+export { IDEA_LIMIT, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea, normalizeIdeas } from "./state-model.js";
+
+/**
+ * Reads a quick capture like "Podcast über Gärtnern #kreativ".
+ * `#kategorie` works like in the Schnellzeile (also abbreviated); unknown
+ * #words stay in the title. Nothing else is interpreted: an idea has no day,
+ * so "morgen" or "1h" remain words of the thought.
+ */
+export function parseIdeaText(text) {
+  const parts = String(text || "").trim().split(/\s+/).filter(Boolean);
+  let category = null;
+  const titleParts = [];
+  for (const part of parts) {
+    if (part.startsWith("#") && part.length > 1) {
+      const resolved = resolveCategoryTag(part.slice(1));
+      if (resolved && !category) {
+        category = resolved;
+        continue;
+      }
+    }
+    titleParts.push(part);
+  }
+  return { title: titleParts.join(" ").slice(0, IDEA_TITLE_MAX), category };
+}
+
+export function createIdea({ id, title, notes = "", category = null, now = Date.now() }) {
+  return normalizeIdea({ id, title, notes, category, createdAt: now, updatedAt: now }, now);
+}
+
+function ideaSearchText(idea) {
+  const category = idea.category ? CATEGORIES[idea.category] : null;
+  return fold([idea.title, idea.notes, category ? category.label : "", idea.category || ""].join(" | "));
+}
+
+/** Every word of the query must appear (AND), umlauts folded, like the focus search. */
+export function filterIdeas(ideas, query) {
+  const words = fold(query || "").split(/\s+/).filter(Boolean);
+  if (!words.length) return ideas.slice();
+  return ideas.filter((idea) => {
+    const text = ideaSearchText(idea);
+    return words.every((word) => text.includes(word));
+  });
+}
+
+/** Newest first: the latest thought is the one you are most likely to look for. */
+export function sortIdeas(ideas) {
+  return ideas.slice().sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Splits into the open inbox and the archive (converted ideas belong to the archive). */
+export function partitionIdeas(ideas) {
+  const open = [];
+  const archived = [];
+  ideas.forEach((idea) => (idea.archived ? archived : open).push(idea));
+  return { open: sortIdeas(open), archived: sortIdeas(archived) };
+}
+
+/** Marks an idea as turned into a task; content stays so nothing is lost. */
+export function markConverted(idea, task, now = Date.now()) {
+  return { ...idea, archived: true, convertedTo: { taskId: task.id, day: task.day }, updatedAt: now };
+}
+
+/** Prefill for the task dialog: title and notes carry over, the category if the idea had one. */
+export function taskDraftFromIdea(idea) {
+  return { title: idea.title, notes: idea.notes, category: idea.category };
+}

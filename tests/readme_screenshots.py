@@ -7,7 +7,9 @@ Startet serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
 18.11.2026, 10:15 (Europe/Berlin) und lädt einen erfundenen, neutralen
 Datenstand: zwei Wochen erledigte Aufgaben mit Timer-Buchungen (damit das
 Wochen-Wetter lernen kann), die laufende Woche mit Liegengebliebenem und
-einem laufenden Fokus-Timer. Keine persönlichen Daten.
+einem laufenden Fokus-Timer, festen Terminen (Mittagsgebet, Kinder
+abholen), zwei Aufgaben mit Frist und einigen geparkten Ideen. Keine
+persönlichen Daten.
 
 Ergebnis: docs/assets/screenshots/*.png
 """
@@ -80,7 +82,11 @@ def demo_state() -> dict:
     done_task("d2", tuesday, "Yoga", "gesundheit", 45, 1.0, 19)
     tasks.extend([
         c.task("l1", monday.isoformat(), title="Steuerunterlagen sortieren", category="finanzen",
-               estimate=90, deferrals=4, createdAt=ms(dt.date(2026, 11, 5), 8)),
+               estimate=90, deferrals=4, deadline="2026-11-27", createdAt=ms(dt.date(2026, 11, 5), 8)),
+        c.task("k1", "2026-11-19", title="Reisepass-Antrag ausfüllen", category="verwaltung", estimate=75,
+               deadline="2026-11-19", notes="Foto, alter Pass, Meldebescheinigung", createdAt=ms(monday, 8)),
+        c.task("pick", TODAY.isoformat(), title="Kinder vom Karate abholen", category="familie",
+               estimate=30, time="16:30", createdAt=ms(monday, 8)),
         c.task("l2", tuesday.isoformat(), title="Angebot an Kunden schicken", category="arbeit",
                estimate=60, priority="high", createdAt=ms(tuesday, 8)),
         c.task("l3", tuesday.isoformat(), title="Zahnarzttermin vereinbaren", category="gesundheit",
@@ -106,8 +112,21 @@ def demo_state() -> dict:
                    monday.isoformat(): {"done": True, "completedAt": ms(monday, 13), "spent": 0},
                    tuesday.isoformat(): {"done": True, "completedAt": ms(tuesday, 13), "spent": 0},
                }}, createdAt=ms(monday, 7)),
+        c.task("pray", "2026-11-02", title="Mittagsgebet", category="glaube", estimate=20, time="13:00",
+               repeat={"frequency": "daily", "interval": 1, "occurrences": {}}, createdAt=ms(start, 7)),
     ])
-    return c.make_state(tasks, sessions, focusTaskId="w1",
+    ideas = [
+        {"id": "i1", "title": "Hochbeet auf dem Balkon bauen", "category": "haushalt",
+         "notes": "Lärchenholz? Erst im Frühjahr.", "createdAt": ms(dt.date(2026, 11, 16), 20)},
+        {"id": "i2", "title": "Podcast über Gartenplanung anhören", "category": "lernen",
+         "createdAt": ms(dt.date(2026, 11, 13), 21)},
+        {"id": "i3", "title": "Familienausflug an den See im Frühling", "category": "reisen",
+         "notes": "Picknick, Fahrräder", "createdAt": ms(dt.date(2026, 11, 9), 19)},
+        {"id": "i4", "title": "Ablagesystem für Behördenpost", "createdAt": ms(dt.date(2026, 11, 4), 18)},
+        {"id": "i5", "title": "Fotobuch vom Sommer gestalten", "category": "kreativ", "archived": True,
+         "convertedTo": {"taskId": "f4", "day": "2026-11-21"}, "createdAt": ms(dt.date(2026, 10, 28), 18)},
+    ]
+    return c.make_state(tasks, sessions, ideas=ideas, focusTaskId="w1",
                         activeTimer={"taskId": "w1", "startedAt": ms(TODAY, 9, 52)})
 
 
@@ -137,19 +156,45 @@ def main() -> None:
 
             page = open_page(browser, 1440, 1180)
             page.screenshot(path=OUT / "day-view.png")
+            page.screenshot(path=OUT / "day-full.png", full_page=True)
             page.locator("#dayTriage").screenshot(path=OUT / "weichenstellung.png")
-            page.fill("#quickEntryDay", "Steuer morgen 1,5h #finanzen !")
+            page.locator("#dayDeadlines").screenshot(path=OUT / "kipppunkte.png")
+            page.locator("#gapPilot").screenshot(path=OUT / "lueckenlotse.png")
+            page.fill("#quickEntryDay", "Kita-Antrag bis fr 1h #verwaltung !")
             page.wait_for_timeout(100)
             page.locator("[data-quick-entry='day']").screenshot(path=OUT / "quick-entry.png")
             page.fill("#quickEntryDay", "")
-            page.evaluate("openTaskDialog('d1')")
+            page.evaluate("openTaskDialog('l1')")
             page.wait_for_timeout(300)
             page.locator("#taskForm").screenshot(path=OUT / "task-dialog.png")
+            page.keyboard.press("Escape")
+            page.context.close()
+
+            page = open_page(browser, 1440, 1180)
+            page.evaluate("state.activeTimer = null; renderAll();")  # the search is locked while a timer runs
+            page.wait_for_timeout(1300)  # CSS transitions run in real time, not on the fake clock
+            page.fill("#dayFocusSearch", "ka")
+            page.wait_for_timeout(200)
+            page.locator("#dayFocusPanel").screenshot(path=OUT / "fokus-suche.png")
             page.context.close()
 
             page = open_page(browser, 1440, 1180, query="?view=week")
             page.screenshot(path=OUT / "week-view.png")
             page.locator("#forecastPanel").screenshot(path=OUT / "forecast.png")
+            page.context.close()
+
+            page = open_page(browser, 1440, 1180, query="?view=calendar&cal=week")
+            page.screenshot(path=OUT / "kalender-woche.png")
+            page.context.close()
+
+            page = open_page(browser, 1440, 1000, query="?view=ideas")
+            page.evaluate("document.getElementById('ideasArchive').open = true")
+            page.screenshot(path=OUT / "ideen.png", full_page=True)
+            page.keyboard.press("1")  # in the Ideen view itself, I focuses the capture field instead
+            page.keyboard.press("i")
+            page.wait_for_timeout(300)
+            page.fill("#ideaTitle", "Geburtstagsfeier für Lina planen #familie")
+            page.locator("#ideaForm").screenshot(path=OUT / "idee-parken.png")
             page.context.close()
 
             page = open_page(browser, 1440, 1180, query="?view=review")
@@ -160,7 +205,8 @@ def main() -> None:
             page.screenshot(path=OUT / "week-dark.png")
             page.context.close()
 
-            for name, query in [("mobile-day.png", "?view=day"), ("mobile-week.png", "?view=week")]:
+            for name, query in [("mobile-day.png", "?view=day"), ("mobile-week.png", "?view=week"),
+                                ("mobile-ideen.png", "?view=ideas")]:
                 page = open_page(browser, 390, 844, query=query)
                 page.screenshot(path=OUT / name)
                 page.context.close()

@@ -75,3 +75,48 @@ def test_done_items_in_day_view_open_details(page):
     boot(page, state)
     page.click(".day-done-open[data-day-edit-id='a']")
     assert page.input_value("#taskTitle") == "Team-Sync"
+
+
+def test_whole_triage_row_opens_details(page):
+    boot(page, scenario())
+    # A click on the meta line (not on the title) opens the same full dialog.
+    page.click("[data-triage-row='late'] .triage-copy small")
+    assert page.evaluate("document.getElementById('taskDialog').open")
+    assert page.input_value("#taskTitle") == "Angebot schicken"
+    page.keyboard.press("Escape")
+    # Empty space of the row works as well.
+    box = page.locator("[data-triage-row='late']").bounding_box()
+    actions = page.locator("[data-triage-row='late'] .triage-actions").bounding_box()
+    page.mouse.click(actions["x"] - 8, box["y"] + box["height"] - 6)
+    assert page.evaluate("document.getElementById('taskDialog').open")
+    assert not page.errors
+
+
+def test_triage_buttons_keep_their_own_action(page):
+    boot(page, scenario())
+    page.click("[data-triage-action='today'][data-triage-id='late']")
+    assert not page.evaluate("document.getElementById('taskDialog').open")
+    late = next(t for t in stored(page)["tasks"] if t["id"] == "late")
+    assert late["day"] == TODAY
+
+
+def test_open_button_describes_the_row(page):
+    boot(page, scenario())
+    described = page.get_attribute("[data-triage-action='open'][data-triage-id='late']", "aria-describedby")
+    assert "Finanzen" in page.text_content(f"#{described}")
+
+
+def test_gap_between_decision_buttons_does_not_open(page):
+    boot(page, scenario())
+    # The click lands on .triage-actions itself, i.e. in the gap between two buttons.
+    page.dispatch_event("[data-triage-row='late'] .triage-actions", "click")
+    assert not page.evaluate("document.getElementById('taskDialog').open")
+
+
+def test_text_selection_elsewhere_does_not_block_row_click(page):
+    boot(page, scenario())
+    page.evaluate("""() => { const r = document.createRange();
+        r.selectNodeContents(document.querySelector('h1') || document.body.firstElementChild);
+        getSelection().removeAllRanges(); getSelection().addRange(r); }""")
+    page.click("[data-triage-row='late'] .triage-copy small")
+    assert page.evaluate("document.getElementById('taskDialog').open")

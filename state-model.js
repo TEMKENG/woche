@@ -89,6 +89,60 @@ function occurrenceReference(taskId, taskMap) {
   return { task: series, day };
 }
 
+/* Ideen-Inbox: validated here (not in ideas.js) so normalizeState keeps them
+   without an import cycle through quick-entry.js. */
+export const IDEA_TITLE_MAX = 120;
+export const IDEA_NOTES_MAX = 500;
+export const IDEA_LIMIT = 2000;
+
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
+
+function cleanCategory(value) {
+  return Object.prototype.hasOwnProperty.call(CATEGORIES, value) ? value : null;
+}
+
+function cleanTime(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+}
+
+/** Validates one stored idea; returns null for anything unusable. */
+export function normalizeIdea(raw, now = Date.now()) {
+  if (!raw || typeof raw !== "object" || typeof raw.title !== "string") return null;
+  const title = raw.title.trim().slice(0, IDEA_TITLE_MAX);
+  if (!title || typeof raw.id !== "string" || !ID_PATTERN.test(raw.id)) return null;
+  const createdAt = cleanTime(raw.createdAt, now);
+  const converted = raw.convertedTo && typeof raw.convertedTo === "object"
+    && typeof raw.convertedTo.taskId === "string" && ID_PATTERN.test(raw.convertedTo.taskId.split("~")[0])
+    ? { taskId: raw.convertedTo.taskId.slice(0, 100), day: /^\d{4}-\d{2}-\d{2}$/.test(raw.convertedTo.day) ? raw.convertedTo.day : null }
+    : null;
+  return {
+    id: raw.id,
+    title,
+    notes: String(raw.notes || "").slice(0, IDEA_NOTES_MAX),
+    category: cleanCategory(raw.category),
+    archived: Boolean(raw.archived) || Boolean(converted),
+    convertedTo: converted,
+    createdAt,
+    updatedAt: cleanTime(raw.updatedAt, createdAt),
+  };
+}
+
+/** The idea list of a stored state; older exports without ideas give an empty list. */
+export function normalizeIdeas(raw, now = Date.now()) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const ideas = [];
+  for (const entry of raw) {
+    const idea = normalizeIdea(entry, now);
+    if (!idea || seen.has(idea.id)) continue;
+    seen.add(idea.id);
+    ideas.push(idea);
+    if (ideas.length >= IDEA_LIMIT) break;
+  }
+  return ideas;
+}
+
 export function createSeedState() {
   const monday = startOfWeek(new Date());
   const now = Date.now();
@@ -140,10 +194,18 @@ export function createSeedState() {
       note: "",
     }));
 
+  // A few parked thoughts, so the Ideen-Inbox does not start empty in the demo.
+  const ideas = [
+    { id: "seed-idea-1", title: "Podcast über Gartenplanung anhören", category: "lernen", ago: 2 },
+    { id: "seed-idea-2", title: "Familienausflug an den See im Frühling", notes: "Picknick, Fahrräder? Wetter abwarten.", category: "reisen", ago: 5 },
+    { id: "seed-idea-3", title: "Ablagesystem für Behördenpost überlegen", ago: 9 },
+  ].map((idea) => normalizeIdea({ ...idea, createdAt: now - idea.ago * 86400000 }, now)).filter(Boolean);
+
   return {
     version: 1,
     tasks,
     sessions,
+    ideas,
     focusTaskId: tasks[2] ? tasks[2].id : null,
     activeTimer: null,
     isDemo: true,
@@ -155,6 +217,7 @@ export function createEmptyState() {
     version: 1,
     tasks: [],
     sessions: [],
+    ideas: [],
     focusTaskId: null,
     activeTimer: null,
     isDemo: false,
@@ -204,6 +267,9 @@ export function normalizeState(raw) {
       // Independent of priority: importance and timing are separate questions.
       time: isClockTime(task.time) ? task.time : null,
       repeat: normalizeRepeat(task.repeat, task.day),
+      // Optional "spätestens fertig am"; only single tasks have one. A deadline
+      // before the planned day is kept: the task then shows it is too late.
+      deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
     };
   }).filter(Boolean);
 
@@ -306,6 +372,8 @@ export function normalizeState(raw) {
     version: 1,
     tasks,
     sessions,
+    // Ideas are kept apart from tasks; older data without them gets an empty inbox.
+    ideas: normalizeIdeas(source.ideas),
     focusTaskId,
     activeTimer,
     isDemo: Boolean(source.isDemo),

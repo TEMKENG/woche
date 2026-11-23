@@ -1189,6 +1189,22 @@ kbd {
   box-shadow: inset 2px 0 0 rgba(244, 241, 231, 0.75);
 }
 
+/* Found, but planned for another day: it opens the details, it cannot become the focus. */
+.focus-result.is-other-day {
+  color: rgba(244, 241, 231, 0.62);
+}
+
+.focus-result.is-other-day .focus-result-dot {
+  opacity: 0.55;
+}
+
+.focus-result.is-other-day em {
+  font-style: normal;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: 0.625rem;
+}
+
 .focus-result-dot {
   width: 7px;
   height: 7px;
@@ -2675,12 +2691,19 @@ kbd {
 }
 
 .field > span,
-.field > legend {
+.field > legend,
+.deadline-field > label {
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.deadline-field > label .field-optional {
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .field > span em {
@@ -5456,6 +5479,29 @@ button.session-item:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
   background: var(--surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.triage-row:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-strong);
+}
+
+/* Over the decision buttons a click decides, it does not open the details. */
+.triage-row:has(.triage-actions:hover, .triage-link:hover) {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.triage-row:has(.triage-open:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.triage-row:hover:not(:has(.triage-actions:hover, .triage-link:hover)) .triage-open strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .triage-row.is-wanderer {
@@ -6412,4 +6458,390 @@ button.session-item:hover {
 .gap-frame-body small {
   flex-basis: 100%;
   color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Ideen-Inbox: parked thoughts without day, duration or priority
+   -------------------------------------------------------------------------- */
+
+.view-tab-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 99px;
+  color: var(--surface);
+  font-size: 0.625rem;
+  font-weight: 800;
+  background: var(--ink);
+}
+
+.ideas-view {
+  max-width: 880px;
+}
+
+.ideas-header {
+  margin: var(--space-4) 0;
+}
+
+.ideas-header h1 {
+  margin: 4px 0 6px;
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.ideas-intro {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.idea-capture {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 6px 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-tint);
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+
+.idea-capture:focus-within {
+  border-color: var(--ink);
+  background: var(--surface-strong);
+}
+
+.idea-capture-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.idea-capture input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px 0;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  background: transparent;
+  outline: none;
+}
+
+.idea-capture-btn {
+  flex: none;
+  min-height: 40px;
+}
+
+.idea-capture-hint {
+  margin: 6px 0 var(--space-4) var(--space-1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.ideas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ideas-search {
+  display: flex;
+  min-width: min(100%, 300px);
+  min-height: 40px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 6px 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.ideas-search:focus-within {
+  border-color: var(--ink);
+}
+
+.ideas-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  background: transparent;
+  outline: none;
+}
+
+.ideas-search .focus-search-clear {
+  color: var(--muted);
+}
+
+.ideas-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.ideas-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.idea-row:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-strong);
+}
+
+.idea-row:has(.idea-actions:hover) {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.idea-row:has(.idea-open:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.idea-row.is-archived {
+  border-style: dashed;
+  background: transparent;
+}
+
+.idea-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.idea-open {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.idea-open strong {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+}
+
+.idea-row:hover:not(:has(.idea-actions:hover)) .idea-open strong,
+.idea-open:focus-visible strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.idea-row.is-archived .idea-open strong {
+  color: var(--ink-soft);
+}
+
+.idea-notes {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.idea-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.idea-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cat-ink, var(--muted));
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+}
+
+.idea-cat .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.idea-converted {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.idea-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  cursor: default;
+}
+
+.ideas-empty {
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.ideas-archive {
+  margin-top: var(--space-5);
+}
+
+.ideas-archive summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ideas-archive-note {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.idea-dialog .modal-card {
+  max-width: 520px;
+}
+
+.idea-dialog-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.field-optional {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (max-width: 620px) {
+  /* Five tabs on a phone: no gaps between them, so the bar never scrolls sideways. */
+  .view-switch {
+    gap: 0;
+  }
+
+  .view-tab-count {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 0.5625rem;
+  }
+
+  .idea-row {
+    grid-template-columns: 1fr;
+  }
+
+  .idea-actions {
+    justify-content: flex-start;
+  }
+
+  .idea-capture-btn {
+    padding: 0 12px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Fristen mit Kipppunkt
+   -------------------------------------------------------------------------- */
+
+.deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.deadline-row input {
+  max-width: 220px;
+}
+
+.deadline-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.deadline-hint.is-urgent {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.deadline-field[hidden] {
+  display: none;
+}
+
+.deadline-watch .triage-row {
+  border-left: 3px solid var(--line-strong);
+}
+
+.deadline-watch .triage-row.is-today,
+.deadline-watch .triage-row.is-short {
+  border-left-color: var(--orange);
+}
+
+.deadline-watch .triage-row.is-passed {
+  border-left-color: var(--red, #c4472d);
+}
+
+.deadline-kipp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.day-task-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-task-deadline.is-urgent {
+  color: var(--ink);
+  font-weight: 700;
 }

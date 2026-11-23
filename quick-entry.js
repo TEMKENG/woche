@@ -125,7 +125,7 @@ export function suggestCategory(title, categoryIndex = new Map()) {
   return { category, votes: best, total };
 }
 
-function resolveCategoryTag(raw) {
+export function resolveCategoryTag(raw) {
   const wanted = fold(raw);
   if (!wanted) return null;
   if (CATEGORY_KEYS.includes(wanted)) return wanted;
@@ -220,9 +220,24 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
   let category = null;
   let priority = "normal";
   let time = null;
+  let deadline = null;
 
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
+
+    // "bis fr" / "bis 30.11." is a deadline, read before the day words, so
+    // "Steuer bis fr" does not plan the task on Friday.
+    if (fold(token) === "bis" && tokens[index + 1]) {
+      // After "bis" a short weekday needs no dot: "bis fr" is unambiguous.
+      const next = tokens[index + 1];
+      const until = parseDayToken(next, todayKey) || (/^[a-z]{2}$/i.test(next) ? parseDayToken(`${next}.`, todayKey) : null);
+      if (until) {
+        if (deadline) hints.push("Mehrere Fristen – die letzte gilt.");
+        deadline = until;
+        index += 1;
+        continue;
+      }
+    }
 
     if (/^!+$/.test(token)) {
       priority = "high";
@@ -308,6 +323,7 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
     categorySource,
     priority,
     time,
+    deadline,
     hints,
     valid: Boolean(title),
   };

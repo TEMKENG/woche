@@ -15,6 +15,9 @@ on:
       - recurrence.js
       - calendar.js
       - free-time.js
+      - focus-policy.js
+      - ideas.js
+      - deadline.js
       - index.html
       - styles.css
       - serve.ps1

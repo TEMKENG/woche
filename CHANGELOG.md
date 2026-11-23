@@ -1,0 +1,118 @@
+# Changelog
+
+Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) mit den Abschnitten *Added*, *Changed*, *Fixed*, *Improved*, *Security* und *Documentation*.
+
+`woche.` hat bisher keine Versionsnummern und keine Git-Tags. Die Einträge sind deshalb **nach Datum** gegliedert: das Datum, an dem die Änderung in `develop` angekommen ist. PR-Nummern verweisen auf [TEMKENG/woche](https://github.com/TEMKENG/woche/pulls). Neue Änderungen kommen zuerst unter **Unreleased** und wandern beim Merge unter ihr Datum.
+
+> **Herkunft der historischen Einträge (bis 2026-11-23).** Sie wurden am 2026-11-23 nachträglich aus der Git-History von `develop` rekonstruiert, aus Commit-Betreffen, Commit-Texten, geänderten Dateien und Pull Requests. Wo nur der Betreff vorlag, steht hier nur das, was sich aus dem Diff belegen lässt. **Abgeleitet** markiert eine Einordnung, die nicht wörtlich in der History steht. Die Git-History selbst wurde nicht verändert.
+
+---
+
+## [Unreleased]
+
+### Added
+- **Fristen mit Kipppunkt** (#23, `feat/deadline-tipping-point`), die Innovation aus der Multi-Agent-Analyse (siehe `docs/feature-ideas.md`): Eine Einzelaufgabe kann optional **spätestens fertig** am Tag X sein. Dialog-Feld *Spätestens fertig*, in der Schnellzeile `bis fr` / `bis 30.11.`. Der Planungstag bleibt davon getrennt. `woche.` rechnet rückwärts aus, an welchem Tag ein Start spätestens noch reicht (**Kipppunkt**). Grundlage ist nur die Zeit, die ein Tag wirklich hat: freie Lücken zwischen festen Terminen, gedeckelt durch die gelernte Tageskapazität, abzüglich bereits geplanter flexibler Arbeit. Realistische Dauer heißt Schätzung × persönlicher Zeitfaktor − erfasste Zeit. Mehrere Fristen teilen sich dieselbe Zeit.
+  - Die Tagesansicht von heute zeigt **Fristen im Blick**: Aufgaben, deren Kipppunkt heute oder morgen ist, für die die Zeit schon nicht mehr reicht oder deren Frist vorbei ist. Dazu *Heute anfangen* oder *Fokus wählen*.
+  - In der Tagesliste steht eine leise Zeile („Frist Fr · spätestens morgen anfangen“), im Dialog die Erklärung mit Bedarf und freier Zeit.
+  - Die Weichenstellung schlägt keinen Tag nach der Frist vor und nennt eine abgelaufene Frist.
+  - Nichts wird automatisch verschoben. Prognose, Lückenlotse und Kalender rechnen unverändert. Serien haben keine Frist. Horizont 21 Tage, Berechnung einmal pro Rendern.
+  - Neues reines Modul `deadline.js`. Neues optionales Aufgabenfeld `deadline` (ISO-Datum oder `null`). Ältere Exporte ohne das Feld bleiben gültig. Ein älterer Build verwirft das Feld beim Laden.
+
+- **Ideen-Inbox / Ideenparkplatz** (#22, `feat/idea-inbox`): ein eigener Bereich (Reiter **Ideen**, Taste `5`) für Gedanken, die noch keine geplante Aufgabe sind. Eine Idee braucht nur einen Titel. Notiz und Kategorie sind optional, Datum, Dauer, Priorität und Uhrzeit gibt es nicht.
+  - **Schnell erfassen:** von überall mit `I` (kleiner Dialog, `Enter` parkt, die aktuelle Ansicht bleibt) oder im Feld oben in der Ideen-Ansicht. `#kategorie` funktioniert wie in der Schnellzeile, alles andere bleibt Text („morgen“ oder „1h“ werden in einer Idee nicht als Termin gelesen).
+  - **Verwalten:** ansehen und bearbeiten (Klick auf die Zeile), durchsuchen (Titel, Notiz, Kategorie, Umlaute egal), archivieren, zurückholen, löschen, jeweils mit *Rückgängig*.
+  - **Zur Aufgabe:** öffnet den normalen Aufgabendialog mit Titel, Notiz und Kategorie der Idee. Tag, Uhrzeit und Priorität wählst du dort. Erst beim Speichern wird die Idee archiviert und merkt sich „→ Aufgabe am …“. Abbrechen lässt sie geparkt.
+  - **Getrennt von Aufgaben:** Ideen liegen in einer eigenen Liste `state.ideas`. Sie erscheinen nicht im Fokus, blockieren keine Kalenderzeit und zählen weder zur Wochenlast, zur Prognose, zur Weichenstellung noch zum Lückenlotsen.
+  - Neues reines Modul `ideas.js`. `normalizeState` erhält die Ideen (validiert in `state-model.js`). Export und Import enthalten sie, die Import-Vorschau zählt sie. Ältere Exporte ohne Ideen importieren weiter mit leerer Inbox.
+
+- **Suche in Tages- und Wochenansicht** (#21, `feat/day-week-search`): Das Fokus-Panel der Tagesansicht hat jetzt dasselbe Suchfeld wie die Woche. In der Tagesansicht durchsucht es den angezeigten Tag, in der Wochenansicht die angezeigte Woche. Der Suchbegriff bleibt beim Wechsel zwischen Tag und Woche stehen und lässt sich mit × oder `Esc` löschen. `/` setzt den Cursor in das sichtbare Feld. Findet die Tagessuche nichts, bietet sie **In der ganzen Woche suchen** an. Beide Panels nutzen eine gemeinsame Implementierung, keine zweite Suche.
+
+### Changed
+- **Export-Format:** Exporte enthalten zusätzlich `ideas`. Ein Build vor der Ideen-Inbox liest solche Exporte weiter, verwirft die Ideen aber beim Import.
+- **Fokusmodus nur für heute** (#20, `fix/focus-mode-today-only`): Auswählen und starten lassen sich nur noch offene Aufgaben, die für den heutigen Kalendertag geplant sind, einschließlich heutiger Serientermine und auf heute verschobener Termine. Zukünftige und überfällige Aufgaben sind auch über Suche, Lückenlotse, Play-Knopf oder direkte Aufrufe nicht startbar. Die Regel liegt als reines Modul in `focus-policy.js`, die Prüfung sitzt zusätzlich in `startTimer` und `activateFocusTask`. Ein Hinweis bietet *Auf heute legen* an (mit Rückgängig). Ein laufender Timer von gestern läuft weiter. Die Tagesansicht zeigt immer den Fokus von heute, auch wenn ein anderer Tag angezeigt wird. Play-Knöpfe gibt es nur noch an heutigen Aufgaben. Die Fokus-Suche findet weiter die ganze Woche, Treffer anderer Tage öffnen aber die Details statt den Fokus zu setzen.
+
+### Fixed
+- **Speichern beim Rendern** (#20, `fix/focus-mode-today-only`): `renderFocus()` wählte und speicherte einen neuen Fokus, wenn der gespeicherte nicht in der angezeigten Woche lag. Zwei Tabs mit verschiedenen Wochen schrieben sich dadurch gegenseitig endlos den kompletten Bestand zurück (gemessen: 169 Schreibvorgänge in gut einer Sekunde). Schon das Blättern änderte den gespeicherten Fokus. Der Fokus wird jetzt nur noch abgeleitet.
+- **Weichenstellung:** Die ganze Zeile einer liegen gebliebenen Aufgabe öffnet den vollständigen Aufgabendialog, nicht nur der Titel. Buttons in der Zeile (*Heute*, *Vorschlag*, *Erledigt*, *Loslassen*, *Kleiner machen*) behalten ihre eigene Aktion, markierter Text öffnet nichts. Die Zeile hat einen Hover- und Fokuszustand, und der Öffnen-Button liest Tag, Dauer und Kategorie für Screenreader mit (#19, `fix/triage-row-details`).
+
+### Documentation
+- **Abschließende Dokumentation** (#25, `docs/full-documentation-update`): Die README beschreibt den fertigen Stand: fünf Ansichten, Ideen-Inbox, Fristen mit Kipppunkt, Fokus nur heute, Suche in Tag und Woche. Neu ist der Abschnitt **Wie alles zusammenhängt** (Idee → Aufgabe → Fokus → Zeiterfassung → Zeitfaktor, Kapazität, Lückenlotse, Kipppunkt, Weichenstellung). Aktualisiert wurden Benutzerhandbuch (Rückblick ist Taste `4`, nicht `3`), Architekturdiagramm, Datenmodell, Einschränkungen (mehrere Tabs, Kipppunkt) und Erweiterungen (Verweis auf `docs/feature-ideas.md`). `tests/README.md` nennt die neuen Testdateien.
+- **Screenshots neu erzeugt** mit `tests/readme_screenshots.py` aus der laufenden App, mit erfundenen Daten: Ideen, Fristen, feste Termine. Neu sind `ideen.png`, `idee-parken.png`, `kipppunkte.png`, `fokus-suche.png`, `lueckenlotse.png`, `kalender-woche.png`, `day-full.png` und `mobile-ideen.png`. Entfernt wurden veraltete Bilder ohne Verweis: `kalender-monat`, `liegen-geblieben-*`, `tag-gesamt`, `wiederholung-dialog` und der alte Ordner `screenshots/`.
+- **`docs/synchronization-analysis.md`** (#24, `docs/sync-analysis-and-ideas`): Analyse, wie `woche.` sich mit mehreren Tabs, Browsern, Profilen und Geräten verhält. Sie zeigt, wo die Daten liegen, wo Änderungen verloren gehen können (offener Dialog, Löschen in einem anderen Tab, Speichern beim Rendern), welche Optionen es gibt (von gehärteten Tabs bis zum eigenen Backend, mit Aufwand, Kosten, Komplexität und Zuverlässigkeit), wie Konflikte zu behandeln sind, und gibt eine Empfehlung in Stufen. Es wurde keine Synchronisierungsinfrastruktur gebaut.
+- **`docs/feature-ideas.md`** (#24, `docs/sync-analysis-and-ideas`): alle Ideen der fünf Subagents (Produkt, UX, Architektur, Innovation, Review) mit Bewertungsmatrix, Status (implementiert, empfohlen, zurückgestellt, verworfen) und Begründung. Dazu der konsolidierte Vorschlag für „Fristen mit Kipppunkt“. Die Datei dient als Produktideen-Backlog.
+- `CHANGELOG.md` eingeführt, mit der rekonstruierten Historie seit dem ersten Commit (#18).
+
+---
+
+## 2026-11-23: Feature-Stapel in `develop`
+
+PR #13 (Basis) und PR #14 bringen den Stapel vom 18. bis 20. November nach `develop`. Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt.
+
+### Added
+- **Lückenlotse** (#10, `99c1c98`): Die Tagesansicht berechnet die echten freien Lücken zwischen festen Terminen innerhalb eines Tagesrahmens und schlägt bis zu drei flexible Aufgaben vor, die realistisch in die nächste Lücke passen. Neues Modul `free-time.js`. Die Entscheidung des Teams dazu steht in `docs/lueckenlotse-team-entscheidung.md`.
+- **Kalender** Tag/Woche/Monat mit festen Terminen (#9, `96de8a6`): Jede Aufgabe ist entweder *flexibel* oder hat eine *feste Uhrzeit*, unabhängig von der Priorität. Überschneidungen werden markiert. Freie Stellen anklicken oder Karten auf eine Uhrzeit ziehen plant einen Termin. Neues Modul `calendar.js`.
+- **Wiederkehrende Aufgaben** (#8, `7501a65`): täglich, an Wochentagen, wöchentlich, zweiwöchentlich, monatlich oder individuell, mit Start- und Enddatum. Einzelne Termine lassen sich ändern, verschieben und überspringen. Neues Modul `recurrence.js`.
+- **Suche im Fokusmodus** (#7, `a9cd08a`): filtert die offenen Aufgaben der Woche nach Titel, Kategorie, Notiz, Wochentag und Priorität.
+- **Neue Kategorien** *Reisen & Ausflüge*, *Glaube & Gebet* und *Behörden & Papiere*, mit Symbolen für alle Kategorien (#12, `d44e728`).
+
+### Fixed
+- Liegen gebliebene Aufgaben lassen sich aus der Weichenstellung im vollständigen Aufgabendialog öffnen, bearbeiten und neu planen (#11, `8684e0c`).
+
+### Improved
+- Zeitabhängige Tests unter Playwrights Fake-Clock sind auf dem Windows-Runner jetzt deterministisch: Timer-Toleranz, Polling aus Python und der native Drag-Test als nicht-strikter `xfail` (`de8bbb6`, `dc268f7`, `a107d63`, `d16569d`). Die Fixes wurden per Merge durch den ganzen Stapel gereicht.
+- `recurrence.js`, `calendar.js` und `free-time.js` werden mit den Lint-Regeln für Browser-Module geprüft (`999ab7f`, `d438152`, `4f9f0fe`).
+
+### Documentation
+- Screenshots der neuen Planungsfunktionen für das Review (`6210f58`).
+
+---
+
+## 2026-11-19: Dokumentation
+
+### Documentation
+- README grundlegend überarbeitet: Überblick, Szenarien, Benutzerhandbuch, Architektur und Datenmodell. Erste README-Screenshots unter `docs/assets/screenshots/` sowie das Skript `tests/readme_screenshots.py`, das sie aus der laufenden App erzeugt (`51b8bf6`, #13).
+
+---
+
+## 2026-11-18: Schnellzeile, Zeiterfassung, Tageswechsel, Weichenstellung
+
+### Added
+- **Schnellzeile** (`3135c18`, Branch `feature/schnellzeile`): legt eine Aufgabe in einem Satz an (`Steuer morgen 1,5h #finanzen !`) und erkennt Tag, Dauer, Uhrzeit, Kategorie und Priorität. Ein lernender Kategorievorschlag nutzt ein Wörterbuch und frühere Titel. Neues Modul `quick-entry.js`.
+- **Zeiterfassung ohne Timer** (`3135c18`): Zeit lässt sich manuell nachtragen, mit Arbeitsdatum und Notiz, und korrigieren. Neues Modul `time-entries.js`. *Abgeleitet:* Seit diesem Commit sind Buchungen (`sessions`) die Quelle für `task.spent`.
+- **Weichenstellung** (`2ab966e`, #13): Offene Aufgaben der letzten 13 Tage bekommen in der Tagesansicht genau eine Entscheidung: *Heute*, *Vorschlag*, *Erledigt* oder *Loslassen*. Dazu kommen realistische Tageslast, deterministische Vorschläge, „Alle nach Vorschlag verteilen“ und ein Wanderer-Zähler (`deferrals`). Neues Modul `leftover-triage.js`.
+
+### Fixed
+- **Automatischer Tageswechsel** nach Mitternacht (`25ece22`, #13): Tages- und Wochenansicht blieben vorher auf dem alten Tag. Neues Modul `day-clock.js` mit einem Timeout auf die nächste lokale Mitternacht plus Prüfung bei `visibilitychange`, `focus` und `pageshow`.
+- Das Wanderer-Abzeichen bleibt auf schmalen Wochenkarten kompakt („4×“) (`aa90afa`).
+
+### Changed
+- Abhängigkeiten aktualisiert: `actions/setup-python` 5 → 7 (#4), Playwright ≥ 1.65.1 (#5), `minimatch` und `eslint` (#6).
+
+---
+
+## 2026-11-16: Wochen-Wetter und Redesign
+
+### Added
+- **Wochen-Wetter / Prognose** (`39c347b`): persönlicher Zeitfaktor aus Schätzung gegen gemessene Dauer, insgesamt und je Kategorie, Tageskapazität aus den letzten Wochen und eine Monte-Carlo-Wahrscheinlichkeit, dass der Wochenplan aufgeht. Neues Modul `insights.js`.
+- **Darstellung Hell/Dunkel** („Wochenblatt“ / „Nachtausgabe“), wählbar über das Menü (`9266134`).
+
+### Changed
+- **Redesign** der Wochenplanung (`9266134`): neues Layout und Stylesheet, gestalterische Tests in `tests/test_design.py`.
+
+---
+
+## 2026-11-09: Erste Version
+
+### Added
+- **Ausgangsstand** (`816aa02`): lokaler Wochen-Tracker mit Aufgaben, Kategorien, Fokus-Timer, Rückblick, Drag & Drop, JSON-Export/-Import und Beispielwoche. Persistenz in `localStorage`, Auslieferung durch den PowerShell-Server `serve.ps1`, Testsuite mit pytest und Playwright.
+- **Import-Vorschau** und wöchentliche Backup-Erinnerung (`67bfa8c`, #3).
+- **Qualitäts-Workflow** in GitHub Actions (ESLint, Secretlint, PSScriptAnalyzer, pytest) und Dependabot (`cea43d4`, #3; zusammengeführt aus dem nicht gemergten #1).
+
+### Changed
+- `app.js` in ES-Module aufgeteilt (`date-utils.js`, `state-model.js`, `utils.js` u. a.) (`a3cc755`).
+
+### Security
+- Lokaler Server gehärtet (`395960b`, #3; zusammengeführt aus dem nicht gemergten #2): Prüfung des `Host`-Headers (421 bei fremdem Host), Datei-Whitelist, Sicherheits-Header (CSP, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) und ein Shutdown-Endpunkt nur per `POST` mit passendem Origin, eigenem Header und `Sec-Fetch-Site: same-origin`.
+
+### Fixed
+- Überholte `xfail`-Markierung des nativen Drag-Tests entfernt (`b529d95`).

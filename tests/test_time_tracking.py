@@ -26,6 +26,11 @@ def base_state(**kw):
         task("c", TUE, title="Einkauf", category="haushalt"),
     ], **kw)
 
+def on_day(state: dict, task_id: str, day: str) -> dict:
+    """Moves one task of a fixture onto the given day (the focus only starts today's tasks)."""
+    next(t for t in state["tasks"] if t["id"] == task_id)["day"] = day
+    return state
+
 
 def entries(page, task_id):
     return [e for e in stored(page)["sessions"] if e["taskId"] == task_id]
@@ -111,7 +116,7 @@ def test_enter_in_booking_field_books_and_keeps_dialog_open(page):
 
 def test_timer_and_manual_bookings_add_up(page):
     at(page)
-    open_app(page, base_state(focusTaskId="a"), query=f"?week={MON}")
+    open_app(page, on_day(base_state(focusTaskId="a"), "a", WED), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#focusToggle")
     page.clock.fast_forward("10:00")
@@ -142,7 +147,7 @@ def test_work_over_several_days_is_shown_per_day(page):
 
 def test_manual_booking_blocked_while_timer_runs_for_task(page):
     at(page)
-    open_app(page, base_state(focusTaskId="a"), query=f"?week={MON}")
+    open_app(page, on_day(base_state(focusTaskId="a"), "a", WED), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#focusToggle")
     open_task(page, "a")
@@ -270,7 +275,7 @@ def test_timer_booking_respects_berlin_midnight_and_dst(page):
 
 def test_live_timer_counts_in_day_statistics(page):
     at(page)
-    open_app(page, base_state(focusTaskId="a"), query=f"?week={WED}")
+    open_app(page, on_day(base_state(focusTaskId="a"), "a", WED), query=f"?week={WED}")
     show_view(page, "week")
     page.click("#focusToggle")
     page.clock.fast_forward("20:00")

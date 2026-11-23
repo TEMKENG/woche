@@ -1,5 +1,6 @@
 """Suche im Fokusmodus (Wochenansicht): filtert sofort beim Tippen, ändert
-keine Aufgabe, lässt sich zurücksetzen und hat einen Leerzustand.
+keine Aufgabe, lässt sich zurücksetzen und hat einen Leerzustand. Als Fokus
+wählbar sind nur Treffer von heute; die übrigen öffnen die Details.
 
 Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 """
@@ -20,7 +21,9 @@ def week() -> dict:
 
 
 def results(page) -> list[str]:
-    return page.eval_on_selector_all("#focusResults [data-focus-pick]", "els => els.map(e => e.dataset.focusPick)")
+    """All hits: today's can be picked (data-focus-pick), other days open the details (data-focus-open)."""
+    return page.eval_on_selector_all("#focusResults button[data-focus-pick], #focusResults button[data-focus-open]",
+                                     "els => els.map(e => e.dataset.focusPick || e.dataset.focusOpen)")
 
 
 def test_filters_while_typing_by_title_category_notes_day(page):
@@ -56,7 +59,7 @@ def test_empty_state_and_reset(page):
     boot(page, week(), query="?view=week")
     page.fill("#focusSearch", "gibtsnicht")
     assert "Keine offene Aufgabe" in page.text_content("#focusResults")
-    page.click("[data-focus-search-reset]")
+    page.click("#focusResults [data-focus-search-reset]")
     assert page.input_value("#focusSearch") == ""
     assert page.is_hidden("#focusResults")
 
@@ -74,10 +77,11 @@ def test_escape_and_clear_button(page):
 
 def test_pick_by_enter_selects_focus_task(page):
     boot(page, week(), query="?view=week")
-    page.fill("#focusSearch", "zahn")
+    # Only today's tasks can become the focus (Mittwoch: "Steuer sortieren").
+    page.fill("#focusSearch", "steu")
     page.press("#focusSearch", "Enter")
-    assert page.evaluate("state.focusTaskId") == "d"
-    assert page.input_value("#focusTaskSelect") == "d"
+    assert page.evaluate("state.focusTaskId") == "b"
+    assert page.input_value("#focusTaskSelect") == "b"
     assert page.input_value("#focusSearch") == ""
 
 
@@ -86,10 +90,10 @@ def test_arrow_keys_and_click(page):
     page.fill("#focusSearch", "a")  # many hits
     page.press("#focusSearch", "ArrowDown")
     page.keyboard.press("ArrowDown")
-    focused = page.evaluate("document.activeElement.dataset.focusPick")
+    focused = page.evaluate("document.activeElement.dataset.focusPick || document.activeElement.dataset.focusOpen")
     assert focused == results(page)[1]
-    page.click(f"[data-focus-pick='c']")
-    assert page.evaluate("state.focusTaskId") == "c"
+    page.click("#focusResults [data-focus-pick='b']")
+    assert page.evaluate("state.focusTaskId") == "b"
 
 
 def test_slash_shortcut_and_disabled_while_timer_runs(page):
