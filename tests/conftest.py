@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -24,11 +25,18 @@ DEVICE_KEY = "woche.device.v1"
 CHANNEL = os.environ.get("WOCHE_BROWSER", "msedge")  # msedge | chrome | chromium
 
 
-def start_server(port: int) -> subprocess.Popen:
+def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
+    """Startet serve.ps1. Der gemeinsame Speicher (/api/state) ist für Tests
+    standardmäßig aus und zeigt nie auf die echte Datei unter %LOCALAPPDATA%;
+    test_shared_state.py schaltet ihn mit eigenem Datenordner ein."""
+    server_env = dict(os.environ)
+    server_env["WOCHE_SHARED_STATE"] = "off"
+    server_env["WOCHE_DATA_DIR"] = tempfile.mkdtemp(prefix="woche-test-data-")
+    server_env.update(env or {})
     proc = subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
          "-File", str(ROOT / "serve.ps1"), "-Port", str(port), "-NoBrowser"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=server_env,
     )
     return proc
 

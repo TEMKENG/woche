@@ -117,6 +117,7 @@ import {
   stableStringify,
   stampChanges,
 } from "./sync-merge.js";
+import { createSharedStore } from "./shared-store.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -136,6 +137,13 @@ const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const dom = {
+  syncStatus: document.getElementById("syncStatus"),
+  backupsMenuItem: document.getElementById("backupsMenuItem"),
+  backupDialog: document.getElementById("backupDialog"),
+  backupList: document.getElementById("backupList"),
+  backupFile: document.getElementById("backupFile"),
+  backupEmpty: document.getElementById("backupEmpty"),
+  backupClose: document.getElementById("backupClose"),
   taskConflict: document.getElementById("taskConflict"),
   taskConflictTitle: document.getElementById("taskConflictTitle"),
   taskConflictText: document.getElementById("taskConflictText"),
@@ -467,6 +475,20 @@ let persistedRaw = null;
 let persistedDeviceRaw = null;
 let state = loadState();
 let baseline = clone(state);
+
+// Shared local file (Stufe 2). Declared up here: saveState may run during start-up.
+const SHARED_POLL_MS = 4000;
+const sharedSync = {
+  store: createSharedStore(),
+  // pending | connected | local (no API) | offline (no answer) | error
+  status: "pending",
+  // The shared document as last seen on the server: the common ancestor for the merge.
+  base: null,
+  pushTimer: null,
+  pushing: null,
+  again: false,
+  pollTimer: null,
+};
 let tasksByDate = new Map();
 let categoryIndex = new Map();
 let quickCategoryIndex = null;
@@ -564,7 +586,7 @@ function writeDeviceState() {
  * whatever another tab wrote meanwhile (re-read before write), then write the
  * shared document and the device-local part separately.
  */
-function saveState() {
+function saveState(options = {}) {
   try {
     const now = Date.now();
     stampChanges(state, baseline, now);
@@ -583,6 +605,7 @@ function saveState() {
     persistedRaw = raw;
     baseline = clone(state);
     writeDeviceState();
+    if (options.push !== false) scheduleSharedPush();
     return true;
   } catch (error) {
     if (!ui.storageWarned) {
@@ -590,6 +613,221 @@ function saveState() {
       showToast("Der Browser blockiert lokales Speichern. Deine Änderungen bleiben nur in dieser Sitzung.");
     }
     return false;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Shared local file (Stufe 2 of docs/synchronization-analysis.md)
+
+   serve.ps1 keeps one JSON file for all browsers on this computer
+   (%LOCALAPPDATA%\woche\state.json). Every tab pulls it on start, every few
+   seconds while visible and on focus, merges it with sync-merge.js and pushes
+   its own changes with If-Match. A 412 means someone else wrote first: pull
+   that version, merge, try again. localStorage stays the offline cache, so
+   the app works unchanged when the file cannot be reached.
+   -------------------------------------------------------------------------- */
+
+function sharedSyncPossible() {
+  return /^https?:$/.test(window.location.protocol);
+}
+
+const SYNC_STATUS_TEXT = {
+  pending: "Gemeinsamer Speicher wird geprüft …",
+  connected: "Gemeinsamer Speicher aktiv: Alle Browser auf diesem Computer sehen dieselben Daten.",
+  local: "Nur dieser Browser: Der Server bietet keinen gemeinsamen Speicher an.",
+  offline: "Gemeinsamer Speicher gerade nicht erreichbar. Änderungen bleiben in diesem Browser und werden nachgereicht.",
+  error: "Gemeinsamer Speicher meldet einen Fehler. Deine Daten bleiben in diesem Browser.",
+};
+
+function setSyncStatus(status, detail = "") {
+  sharedSync.status = status;
+  if (dom.syncStatus) {
+    dom.syncStatus.textContent = detail && status === "error" ? `${SYNC_STATUS_TEXT.error} (${detail})` : SYNC_STATUS_TEXT[status];
+    dom.syncStatus.dataset.status = status;
+  }
+  if (dom.backupsMenuItem) dom.backupsMenuItem.hidden = status !== "connected";
+}
+
+/** An untouched example week in a browser that never saved anything. */
+function isUntouchedDemo() {
+  return persistedRaw === null && state.isDemo;
+}
+
+/** Merges a document from the shared file into this tab and keeps the result locally. */
+function adoptSharedDoc(doc) {
+  const remote = normalizeState(doc);
+  if (isUntouchedDemo()) {
+    // A new browser: the shared data simply take over, the example week is not merged in.
+    applyInPlace(state, { ...remote, activeTimer: null, focusTaskId: null });
+  } else {
+    stampChanges(state, baseline, Date.now());
+    const { state: merged, conflicts } = mergeStates(state, remote, sharedSync.base);
+    applyInPlace(state, merged);
+    reportMergeConflicts(conflicts);
+  }
+  settleDeviceFields();
+  sharedSync.base = clone(sharedDocument(remote));
+  const holdsMore = sharedFingerprint(state) !== sharedFingerprint(remote);
+  saveState({ push: false });
+  renderAll();
+  refreshOpenTaskDialog();
+  return holdsMore;
+}
+
+async function pullShared() {
+  if (!sharedSyncPossible() || sharedSync.status === "local") return;
+  const result = await sharedSync.store.pull();
+  if (result.status === "unavailable") {
+    setSyncStatus(sharedSync.status === "pending" ? "local" : "offline");
+    return;
+  }
+  if (result.status === "offline") {
+    setSyncStatus("offline");
+    return;
+  }
+  if (result.status === "error") {
+    setSyncStatus("error", result.message);
+    return;
+  }
+  const wasOffline = sharedSync.status === "offline";
+  setSyncStatus("connected");
+  if (result.status === "corrupt") {
+    sharedSync.base = null;
+    showToast("Die gemeinsame Datei war beschädigt. Der Server hat sie gesichert; sie wird durch die Daten dieses Browsers ersetzt.");
+    scheduleSharedPush(0);
+  } else if (result.status === "empty") {
+    sharedSync.base = null;
+    // The first browser fills the file, unless it only shows the untouched example week.
+    if (!isUntouchedDemo()) scheduleSharedPush(0);
+  } else if (result.status === "changed") {
+    if (adoptSharedDoc(result.doc)) scheduleSharedPush(0);
+  } else if (wasOffline || !sharedSync.base || sharedFingerprint(state) !== sharedFingerprint(sharedSync.base)) {
+    // Unchanged on the server, but this tab holds something it never sent (offline, closed early).
+    scheduleSharedPush(0);
+  }
+}
+
+function scheduleSharedPush(delay = 400) {
+  if (sharedSync.status !== "connected" && sharedSync.status !== "offline") return;
+  if (isUntouchedDemo()) return;
+  window.clearTimeout(sharedSync.pushTimer);
+  sharedSync.pushTimer = window.setTimeout(() => {
+    sharedSync.pushTimer = null;
+    pushShared();
+  }, delay);
+}
+
+async function pushShared() {
+  if (sharedSync.pushing) {
+    sharedSync.again = true;
+    return sharedSync.pushing;
+  }
+  sharedSync.pushing = (async () => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const doc = sharedDocument(state);
+      const result = await sharedSync.store.push(JSON.stringify(doc));
+      if (result.status === "ok") {
+        sharedSync.base = clone(doc);
+        setSyncStatus("connected");
+        return;
+      }
+      if (result.status === "conflict") {
+        // Someone else wrote first: take their version in, then write the merge.
+        if (result.doc) adoptSharedDoc(result.doc);
+        continue;
+      }
+      if (result.status === "offline") {
+        setSyncStatus("offline");
+        return;
+      }
+      setSyncStatus(result.status === "unavailable" ? "local" : "error", result.message);
+      if (result.status === "error") showToast(`Gemeinsamer Speicher: ${result.message}`);
+      return;
+    }
+  })();
+  try {
+    await sharedSync.pushing;
+  } finally {
+    sharedSync.pushing = null;
+    if (sharedSync.again) {
+      sharedSync.again = false;
+      scheduleSharedPush(0);
+    }
+  }
+  return undefined;
+}
+
+/** Pull, then push whatever is pending: used on focus and by the tests. */
+async function syncSharedNow() {
+  if (sharedSync.pushTimer) {
+    window.clearTimeout(sharedSync.pushTimer);
+    sharedSync.pushTimer = null;
+    await pushShared();
+  }
+  await pullShared();
+  if (sharedSync.pushTimer) {
+    window.clearTimeout(sharedSync.pushTimer);
+    sharedSync.pushTimer = null;
+    await pushShared();
+  }
+  if (sharedSync.pushing) await sharedSync.pushing;
+}
+
+function startSharedSync() {
+  if (!sharedSyncPossible()) {
+    setSyncStatus("local");
+    return;
+  }
+  setSyncStatus("pending");
+  pullShared().then(() => {
+    if (sharedSync.status === "local") return;
+    sharedSync.pollTimer = window.setInterval(() => {
+      if (!document.hidden && !sharedSync.pushing) pullShared();
+    }, SHARED_POLL_MS);
+    const pullWhenVisible = () => {
+      if (!document.hidden && sharedSync.status !== "local") pullShared();
+    };
+    window.addEventListener("focus", pullWhenVisible);
+    document.addEventListener("visibilitychange", pullWhenVisible);
+  });
+}
+
+async function openBackupDialog() {
+  const listing = await sharedSync.store.listBackups();
+  if (!listing) {
+    showToast("Die Sicherungen sind gerade nicht erreichbar.");
+    return;
+  }
+  dom.backupFile.textContent = listing.file || "";
+  const backups = Array.isArray(listing.backups) ? listing.backups : [];
+  dom.backupEmpty.hidden = backups.length > 0;
+  dom.backupList.innerHTML = backups.map((backup) => {
+    const saved = new Date(backup.savedAt);
+    const when = Number.isNaN(saved.getTime()) ? backup.name
+      : `${formatDayLong(saved)}, ${saved.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
+    const corrupt = String(backup.name).startsWith("corrupt-") ? " · beschädigte Datei" : "";
+    return `<li class="backup-row">
+      <span class="backup-when">${escapeHtml(when)}<small>${escapeHtml(`${Math.max(1, Math.round(Number(backup.size) / 1024))} KB${corrupt}`)}</small></span>
+      <button type="button" class="btn btn-secondary" data-backup="${escapeHtml(backup.name)}">Prüfen und wiederherstellen</button>
+    </li>`;
+  }).join("");
+  dom.backupDialog.showModal();
+  document.body.classList.add("modal-open");
+}
+
+async function restoreBackup(name) {
+  const payload = await sharedSync.store.readBackup(name);
+  if (!payload) {
+    showToast("Diese Sicherung ließ sich nicht lesen.");
+    return;
+  }
+  try {
+    const imported = prepareImport(payload);
+    dom.backupDialog.close();
+    // Same preview as a file import: merge it in or replace everything.
+    openImportPreview(imported);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Diese Sicherung ließ sich nicht lesen.");
   }
 }
 
@@ -5671,10 +5909,19 @@ dom.dataMenu.addEventListener("click", (event) => {
       renderAll();
       showToast("Alle Daten gelöscht.");
     }
+  } else if (action === "backups") {
+    openBackupDialog();
   } else if (action === "quit") {
     quitApp();
   }
 });
+
+dom.backupList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-backup]");
+  if (button) restoreBackup(button.dataset.backup);
+});
+dom.backupClose.addEventListener("click", () => dom.backupDialog.close());
+dom.backupDialog.addEventListener("close", () => document.body.classList.remove("modal-open"));
 
 dom.importInput.addEventListener("change", () => {
   const file = dom.importInput.files && dom.importInput.files[0];
@@ -5856,6 +6103,8 @@ maybeShowBackupReminder();
 // After the first paint the entrance stagger is done; re-renders stay still.
 window.setTimeout(() => document.body.classList.add("is-booted"), 900);
 
+startSharedSync();
+
 Object.defineProperties(window, {
   state: { configurable: true, get: () => state, set: (value) => { state = value; } },
   ui: { configurable: true, get: () => ui },
@@ -5907,6 +6156,8 @@ Object.assign(window, {
   normalizeState,
   mergeStates,
   stampChanges,
+  syncSharedNow,
+  sharedSync,
   setTaskDone,
   openTaskDialog,
   parseISODate,

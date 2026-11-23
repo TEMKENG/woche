@@ -107,6 +107,7 @@
             </div>
             <div class="menu-sep"></div>
             <div class="menu-label">Deine Daten</div>
+            <p class="menu-sync" id="syncStatus" data-status="pending" role="status">Gemeinsamer Speicher wird geprüft …</p>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Daten exportieren</span>
@@ -114,6 +115,10 @@
             <button type="button" class="menu-item" role="menuitem" data-action="import">
               <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
               <span>Daten importieren</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-action="backups" id="backupsMenuItem" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span>Sicherungen der gemeinsamen Datei</span>
             </button>
             <div class="menu-sep"></div>
             <button type="button" class="menu-item" role="menuitem" data-action="demo">
@@ -1007,6 +1012,24 @@
         <button type="submit" class="btn btn-primary" id="importConfirmBtn" name="mode" value="replace">Alle Daten ersetzen</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="backupDialog" aria-labelledby="backupHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Gemeinsamer Speicher</p>
+          <h2 id="backupHeading">Sicherungen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="backupClose" aria-label="Sicherungen schließen">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="backup-intro">Der Server sichert die gemeinsame Datei höchstens alle zehn Minuten vor dem Überschreiben und behält die letzten 30 Stände. Eine Sicherung öffnet die bekannte Import-Vorschau: zusammenführen oder alles ersetzen.</p>
+      <p class="backup-file">Datei: <code id="backupFile"></code></p>
+      <ul class="backup-list" id="backupList"></ul>
+      <p class="backup-empty" id="backupEmpty" hidden>Noch keine Sicherung vorhanden.</p>
+    </div>
   </dialog>
 
   <input type="file" id="importInput" accept="application/json,.json" hidden>

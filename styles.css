@@ -6912,3 +6912,66 @@ button.session-item:hover {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* --------------------------------------------------------------------------
+   Shared local file: status in the data menu, backup dialog
+   -------------------------------------------------------------------------- */
+
+.menu-sync {
+  margin: 0 12px 8px;
+  max-width: 260px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.menu-sync[data-status="connected"]::before {
+  content: "● ";
+  color: var(--green);
+}
+
+.menu-sync[data-status="offline"]::before,
+.menu-sync[data-status="error"]::before {
+  content: "● ";
+  color: var(--danger);
+}
+
+.backup-intro,
+.backup-file,
+.backup-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.backup-file code {
+  word-break: break-all;
+}
+
+.backup-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.backup-when {
+  display: grid;
+  gap: 2px;
+}
+
+.backup-when small {
+  color: var(--muted);
+}

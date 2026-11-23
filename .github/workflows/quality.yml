@@ -19,6 +19,7 @@ on:
       - ideas.js
       - deadline.js
       - sync-merge.js
+      - shared-store.js
       - index.html
       - styles.css
       - serve.ps1
