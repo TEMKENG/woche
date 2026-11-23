@@ -982,7 +982,8 @@
         </button>
       </div>
       <p class="import-preview-notice" id="importPreviewNotice">
-        Der Import ersetzt alle Aufgaben, Zeiterfassungen und Ideen, nicht nur die angezeigte Woche.
+        <strong>Ersetzen</strong> ersetzt alle Aufgaben, Zeiterfassungen und Ideen, nicht nur die angezeigte Woche.
+        <strong>Zusammenführen</strong> behält deine Daten und übernimmt aus der Datei, was neu oder neuer ist.
         Deine bisherigen Daten bleiben bis zur Bestätigung unverändert.
       </p>
       <dl class="import-preview-grid">
@@ -995,7 +996,8 @@
       <div class="modal-actions">
         <span class="modal-spacer"></span>
         <button type="button" class="btn btn-secondary" id="importPreviewCancel">Abbrechen</button>
-        <button type="submit" class="btn btn-primary" id="importConfirmBtn">Alle Daten ersetzen</button>
+        <button type="submit" class="btn btn-secondary" id="importMergeBtn" name="mode" value="merge">Zusammenführen</button>
+        <button type="submit" class="btn btn-primary" id="importConfirmBtn" name="mode" value="replace">Alle Daten ersetzen</button>
       </div>
     </form>
   </dialog>

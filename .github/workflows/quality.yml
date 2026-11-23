@@ -18,6 +18,7 @@ on:
       - focus-policy.js
       - ideas.js
       - deadline.js
+      - sync-merge.js
       - index.html
       - styles.css
       - serve.ps1

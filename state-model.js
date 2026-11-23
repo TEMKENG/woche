@@ -2,6 +2,7 @@ import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-u
 import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
+import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js";
 
 export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
@@ -107,6 +108,22 @@ function cleanTime(value, fallback) {
 }
 
 /** Validates one stored idea; returns null for anything unusable. */
+const IDEA_FIELDS = new Set(["id", "title", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta"]);
+const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
+  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "meta",
+  // Shapes of an expanded occurrence; never stored on a task.
+  "seriesId", "occurrenceKey", "isOccurrence"]);
+const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
+// Top level: export metadata (app, exportedAt) and the import wrapper are not state.
+const STATE_FIELDS = new Set(["version", "tasks", "sessions", "ideas", "focusTaskId", "activeTimer", "isDemo",
+  "tombstones", "state", "app", "exportedAt"]);
+
+/** Revision data of a record; only kept when the stored record had some. */
+function withMeta(record, raw) {
+  if (raw && raw.meta && typeof raw.meta === "object") record.meta = normalizeMeta(raw.meta);
+  return record;
+}
+
 export function normalizeIdea(raw, now = Date.now()) {
   if (!raw || typeof raw !== "object" || typeof raw.title !== "string") return null;
   const title = raw.title.trim().slice(0, IDEA_TITLE_MAX);
@@ -116,7 +133,7 @@ export function normalizeIdea(raw, now = Date.now()) {
     && typeof raw.convertedTo.taskId === "string" && ID_PATTERN.test(raw.convertedTo.taskId.split("~")[0])
     ? { taskId: raw.convertedTo.taskId.slice(0, 100), day: /^\d{4}-\d{2}-\d{2}$/.test(raw.convertedTo.day) ? raw.convertedTo.day : null }
     : null;
-  return {
+  const idea = {
     id: raw.id,
     title,
     notes: String(raw.notes || "").slice(0, IDEA_NOTES_MAX),
@@ -126,6 +143,7 @@ export function normalizeIdea(raw, now = Date.now()) {
     createdAt,
     updatedAt: cleanTime(raw.updatedAt, createdAt),
   };
+  return passThrough(withMeta(idea, raw), raw, IDEA_FIELDS);
 }
 
 /** The idea list of a stored state; older exports without ideas give an empty list. */
@@ -209,6 +227,7 @@ export function createSeedState() {
     focusTaskId: tasks[2] ? tasks[2].id : null,
     activeTimer: null,
     isDemo: true,
+    tombstones: normalizeTombstones(null),
   };
 }
 
@@ -221,6 +240,7 @@ export function createEmptyState() {
     focusTaskId: null,
     activeTimer: null,
     isDemo: false,
+    tombstones: normalizeTombstones(null),
   };
 }
 
@@ -249,7 +269,7 @@ export function normalizeState(raw) {
     const category = Object.prototype.hasOwnProperty.call(CATEGORIES, task.category) ? task.category : "sonstiges";
     const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
 
-    return {
+    const clean = {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
@@ -271,6 +291,7 @@ export function normalizeState(raw) {
       // before the planned day is kept: the task then shows it is too late.
       deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
     };
+    return passThrough(withMeta(clean, task), task, TASK_FIELDS);
   }).filter(Boolean);
 
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
@@ -297,7 +318,7 @@ export function normalizeState(raw) {
         note: String(session.note || "").trim().slice(0, MAX_NOTE_LENGTH),
       };
       if (Number.isFinite(createdAt)) entry.createdAt = createdAt;
-      return entry;
+      return passThrough(withMeta(entry, session), session, SESSION_FIELDS);
     });
 
   // Older versions kept task.spent as a separate counter. Time that is not
@@ -368,7 +389,7 @@ export function normalizeState(raw) {
     }
   }
 
-  return {
+  const result = {
     version: 1,
     tasks,
     sessions,
@@ -377,5 +398,9 @@ export function normalizeState(raw) {
     focusTaskId,
     activeTimer,
     isDemo: Boolean(source.isDemo),
+    // Who deleted what when, so a merge does not bring deleted records back.
+    tombstones: normalizeTombstones(source.tombstones),
   };
+  // Lists or settings of a newer version survive a round trip through this one.
+  return passThrough(result, source, STATE_FIELDS);
 }

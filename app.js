@@ -103,6 +103,18 @@ import {
   usableMinutes,
 } from "./deadline.js";
 import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
+import {
+  applyInPlace,
+  clone,
+  markRestored,
+  mergeStates,
+  pruneTombstones,
+  restampRecord,
+  settleTombstones,
+  sharedDocument,
+  sharedFingerprint,
+  stampChanges,
+} from "./sync-merge.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -110,6 +122,9 @@ import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, 
    ========================================================================== */
 
 const STORAGE_KEY = "woche.tracker.v1";
+// Device-local running state (timer, chosen focus). Shared by the tabs of this
+// browser, but never part of the shared document, an import merge or the local file.
+const DEVICE_STORAGE_KEY = "woche.device.v1";
 const VIEW_STORAGE_KEY = "woche.view.v1";
 const CALENDAR_MODE_KEY = "woche.calendar.mode.v1";
 const DAY_FRAME_KEY = "woche.dayframe.v1";
@@ -439,7 +454,12 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let toastTimer = null;
 let freshlySeeded = false;
 let pendingImport = null;
+// Sync bookkeeping: the raw text last read or written, and the state it held.
+// The baseline is the common ancestor for stamping changes and spotting conflicts.
+let persistedRaw = null;
+let persistedDeviceRaw = null;
 let state = loadState();
+let baseline = clone(state);
 let tasksByDate = new Map();
 let categoryIndex = new Map();
 let quickCategoryIndex = null;
@@ -459,6 +479,17 @@ function weekRelation(anchor = ui.anchor) {
   return getWeekRelation(anchor);
 }
 
+function readDeviceState() {
+  try {
+    const raw = window.localStorage.getItem(DEVICE_STORAGE_KEY);
+    persistedDeviceRaw = raw;
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 function loadState() {
   let raw;
   try {
@@ -473,7 +504,20 @@ function loadState() {
   }
 
   try {
-    return normalizeState(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const device = readDeviceState();
+    // This version never writes timer and focus into the shared document. If
+    // they are there, an older version wrote it last: then they win and move
+    // to the device key on the next save.
+    const legacy = parsed && typeof parsed === "object"
+      && (Object.prototype.hasOwnProperty.call(parsed, "activeTimer") || Object.prototype.hasOwnProperty.call(parsed, "focusTaskId"));
+    if (device && !legacy && parsed && typeof parsed === "object") {
+      parsed.activeTimer = device.activeTimer || null;
+      parsed.focusTaskId = device.focusTaskId || null;
+    }
+    const loaded = normalizeState(parsed);
+    persistedRaw = raw;
+    return loaded;
   } catch (error) {
     console.warn("woche: gespeicherte Daten konnten nicht gelesen werden.", error);
     freshlySeeded = true;
@@ -481,9 +525,57 @@ function loadState() {
   }
 }
 
+/** Timer and focus may point at a task another tab deleted; then they are dropped. */
+function settleDeviceFields() {
+  if (state.activeTimer && !taskById(state.activeTimer.taskId)) state.activeTimer = null;
+  if (state.focusTaskId && !taskById(state.focusTaskId)) state.focusTaskId = null;
+}
+
+/**
+ * Merges a stored shared document (another tab's write) into the live state.
+ * Keeps object identities, reports what the user has to know and returns the
+ * normalized remote state.
+ */
+function mergeStoredState(raw) {
+  const remote = normalizeState(JSON.parse(raw));
+  const { state: merged, conflicts } = mergeStates(state, remote, baseline);
+  applyInPlace(state, merged);
+  settleDeviceFields();
+  reportMergeConflicts(conflicts);
+  return remote;
+}
+
+function writeDeviceState() {
+  const raw = JSON.stringify({ activeTimer: state.activeTimer || null, focusTaskId: state.focusTaskId || null });
+  if (raw === persistedDeviceRaw) return;
+  window.localStorage.setItem(DEVICE_STORAGE_KEY, raw);
+  persistedDeviceRaw = raw;
+}
+
+/**
+ * Persists the state: stamp what changed since the last sync point, merge in
+ * whatever another tab wrote meanwhile (re-read before write), then write the
+ * shared document and the device-local part separately.
+ */
 function saveState() {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const now = Date.now();
+    stampChanges(state, baseline, now);
+    reportMergeConflicts(settleTombstones(state));
+    pruneTombstones(state, now);
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored && stored !== persistedRaw) {
+      try {
+        mergeStoredState(stored);
+      } catch (error) {
+        console.warn("woche: gespeicherter Stand konnte nicht zusammengeführt werden.", error);
+      }
+    }
+    const raw = JSON.stringify(sharedDocument(state));
+    window.localStorage.setItem(STORAGE_KEY, raw);
+    persistedRaw = raw;
+    baseline = clone(state);
+    writeDeviceState();
     return true;
   } catch (error) {
     if (!ui.storageWarned) {
@@ -2344,9 +2436,12 @@ function letGoTask(task) {
     label: "Rückgängig",
     duration: 6000,
     action: () => {
-      if (!taskById(task.id)) state.tasks.splice(Math.min(index, state.tasks.length), 0, task);
+      // A deliberate restore: stamped so it also wins against the tombstone in other tabs.
+      const now = Date.now();
+      if (!taskById(task.id)) state.tasks.splice(Math.min(index, state.tasks.length), 0, markRestored(task, now));
       const known = new Set(state.sessions.map((session) => session.id));
-      state.sessions.push(...sessions.filter((session) => !known.has(session.id)));
+      state.sessions.push(...sessions.filter((session) => !known.has(session.id))
+        .map((session) => markRestored(session, now)));
       if (wasFocus && !state.focusTaskId) state.focusTaskId = task.id;
       syncTrackedTime(state);
       saveState();
@@ -2771,6 +2866,63 @@ function syncOvertime(task, percent) {
       },
     });
   }
+}
+
+const FIELD_LABELS = {
+  title: "Titel",
+  notes: "Notiz",
+  day: "Tag",
+  category: "Kategorie",
+  priority: "Priorität",
+  estimate: "Dauer",
+  time: "Uhrzeit",
+  deadline: "Frist",
+  repeat: "Wiederholung",
+  done: "Erledigt-Status",
+  archived: "Archiv-Status",
+  seconds: "Dauer",
+  note: "Notiz",
+  date: "Tag",
+};
+
+const COLLECTION_NOUNS = { tasks: "Aufgabe", sessions: "Zeitbuchung", ideas: "Idee" };
+
+function recordTitle(record) {
+  return record && (record.title || record.note) ? `„${record.title || record.note}“` : "Ein Eintrag";
+}
+
+/** Brings a record back that another tab or browser deleted, on explicit request only. */
+function restoreDeletedRecord(collection, record) {
+  const list = state[collection];
+  if (!Array.isArray(list) || list.some((item) => item.id === record.id)) return;
+  list.push(markRestored(clone(record), Date.now()));
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`${recordTitle(record)} ist wiederhergestellt.`);
+}
+
+/**
+ * Tells the user about merges that cost them something: a field another tab
+ * changed at the same time (the newer value wins), or a record deleted
+ * elsewhere after it was changed here (the deletion wins, restoring is offered).
+ */
+function reportMergeConflicts(conflicts) {
+  if (!conflicts || !conflicts.length) return;
+  const deleted = conflicts.find((conflict) => conflict.deleted);
+  if (deleted) {
+    const noun = COLLECTION_NOUNS[deleted.collection] || "Eintrag";
+    showToast(`${recordTitle(deleted.record)} (${noun}) wurde an anderer Stelle gelöscht. Deine Änderung daran ist nicht gespeichert.`, {
+      label: "Wiederherstellen",
+      duration: 10000,
+      action: () => restoreDeletedRecord(deleted.collection, deleted.record),
+    });
+    return;
+  }
+  const lost = conflicts.filter((conflict) => conflict.keptSide === "remote");
+  if (!lost.length) return;
+  const fields = [...new Set(lost.map((conflict) => FIELD_LABELS[conflict.field] || conflict.field))].join(", ");
+  showToast(`Gleichzeitig an anderer Stelle geändert (${fields}): Die neuere Fassung gilt.`, { duration: 8000 });
 }
 
 function showToast(message, options = {}) {
@@ -3324,7 +3476,7 @@ function deleteIdea(ideaId) {
     label: "Rückgängig",
     action: () => {
       if (ideaById(removed.id)) return;
-      state.ideas.splice(Math.min(index, state.ideas.length), 0, removed);
+      state.ideas.splice(Math.min(index, state.ideas.length), 0, markRestored(removed, Date.now()));
       saveState();
       renderAll();
     },
@@ -4146,7 +4298,7 @@ function undoDeleteTimeEntry() {
   const removed = ui.lastDeletedEntry;
   ui.lastDeletedEntry = null;
   if (!removed || state.sessions.some((item) => item.id === removed.id)) return;
-  state.sessions.push(removed);
+  state.sessions.push(markRestored(removed, Date.now()));
   afterBookingChange(timeLogTask());
   setTimeLogMessage("Buchung wiederhergestellt.");
 }
@@ -4580,9 +4732,33 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const previousState = state;
-  state = pendingImport;
+  const mode = event.submitter && event.submitter.value === "merge" ? "merge" : "replace";
+  const imported = pendingImport;
   pendingImport = null;
+  const previousState = clone(state);
+  const previousBaseline = baseline;
+  const countBefore = state.tasks.length;
+  const now = Date.now();
+  if (mode === "merge") {
+    // Field by field with the stamps of both sides; deletions recorded in the file count too.
+    const { state: merged, conflicts } = mergeStates({ ...state, isDemo: false }, { ...imported, isDemo: false }, null, { now });
+    applyInPlace(state, merged);
+    settleDeviceFields();
+    reportMergeConflicts(conflicts);
+  } else {
+    // Replace: the file becomes the current version everywhere. Its records are
+    // stamped as written now; everything else vanishes here (and gets a tombstone).
+    ["tasks", "sessions", "ideas"].forEach((collection) => {
+      imported[collection].forEach((record) => restampRecord(collection, record, now));
+    });
+    applyInPlace(state, {
+      ...imported,
+      tombstones: state.tombstones,
+      activeTimer: imported.activeTimer || null,
+      focusTaskId: imported.focusTaskId,
+    });
+    settleDeviceFields();
+  }
   state.isDemo = false;
   const firstOpenTask = state.tasks.find((task) => !task.done) || null;
   state.focusTaskId = state.focusTaskId || (firstOpenTask
@@ -4591,7 +4767,8 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
       : firstOpenTask.id)
     : null);
   if (!saveState()) {
-    state = previousState;
+    applyInPlace(state, previousState);
+    baseline = previousBaseline;
     renderAll();
     closeImportPreview();
     return;
@@ -4599,7 +4776,10 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
 
   closeImportPreview();
   renderAll();
-  showToast("Daten erfolgreich importiert.");
+  const added = Math.max(0, state.tasks.length - countBefore);
+  showToast(mode === "merge"
+    ? `Zusammengeführt: ${added} ${plural(added, "Aufgabe", "Aufgaben")} neu, ${state.tasks.length} insgesamt.`
+    : "Daten erfolgreich importiert.");
 });
 
 dom.importPreviewDialog.addEventListener("close", () => {
@@ -5183,7 +5363,8 @@ dom.dataMenu.addEventListener("click", (event) => {
     dom.importInput.click();
   } else if (action === "demo") {
     if (window.confirm("Beispielwoche laden? Deine aktuellen Daten werden ersetzt.")) {
-      state = createSeedState();
+      // Keep the deletion history: the replaced records stay deleted in other tabs too.
+      state = { ...createSeedState(), tombstones: state.tombstones };
       saveState();
       ui.anchor = new Date();
       switchView("week");
@@ -5192,7 +5373,7 @@ dom.dataMenu.addEventListener("click", (event) => {
     }
   } else if (action === "clear") {
     if (window.confirm("Wirklich alle Aufgaben und Zeiten löschen? Das lässt sich nicht rückgängig machen.")) {
-      state = createEmptyState();
+      state = { ...createEmptyState(), tombstones: state.tombstones };
       saveState();
       renderAll();
       showToast("Alle Daten gelöscht.");
@@ -5261,12 +5442,51 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-window.addEventListener("storage", (event) => {
-  if (event.key !== STORAGE_KEY || !event.newValue) return;
+// Guards against two tabs answering each other forever; a correct merge settles after one round.
+const echoWrites = [];
+
+function applyDeviceState(raw) {
+  persistedDeviceRaw = raw;
+  let device;
   try {
-    state = normalizeState(JSON.parse(event.newValue));
+    device = raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return;
+  }
+  const timer = device && device.activeTimer && typeof device.activeTimer.taskId === "string"
+    && Number.isFinite(Number(device.activeTimer.startedAt))
+    ? { taskId: device.activeTimer.taskId, startedAt: Number(device.activeTimer.startedAt) }
+    : null;
+  state.activeTimer = timer;
+  state.focusTaskId = device && typeof device.focusTaskId === "string" ? device.focusTaskId : null;
+  settleDeviceFields();
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key === DEVICE_STORAGE_KEY) {
+    applyDeviceState(event.newValue);
     renderAll();
-    showToast("Daten aus einem anderen Tab aktualisiert.");
+    return;
+  }
+  if (event.key !== STORAGE_KEY || !event.newValue || event.newValue === persistedRaw) return;
+  try {
+    // Anything changed here but not yet saved is stamped first, so the merge keeps it.
+    stampChanges(state, baseline, Date.now());
+    const remote = mergeStoredState(event.newValue);
+    if (sharedFingerprint(state) === sharedFingerprint(remote)) {
+      persistedRaw = event.newValue;
+      baseline = clone(state);
+    } else {
+      // This tab holds something the other write lacks (a race): write the merged state back once.
+      const now = Date.now();
+      while (echoWrites.length && now - echoWrites[0] > 2000) echoWrites.shift();
+      if (echoWrites.length < 5) {
+        echoWrites.push(now);
+        saveState();
+      }
+    }
+    renderAll();
+    showToast("Daten aus einem anderen Tab übernommen.");
   } catch (error) {
     console.warn("woche: storage sync failed", error);
   }
@@ -5389,6 +5609,8 @@ Object.assign(window, {
   isISODate,
   moveTask,
   normalizeState,
+  mergeStates,
+  stampChanges,
   openTaskDialog,
   parseISODate,
   renderAll,
