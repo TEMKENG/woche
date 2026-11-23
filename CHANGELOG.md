@@ -36,6 +36,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Weichenstellung:** Die ganze Zeile einer liegen gebliebenen Aufgabe öffnet den vollständigen Aufgabendialog, nicht nur der Titel. Buttons in der Zeile (*Heute*, *Vorschlag*, *Erledigt*, *Loslassen*, *Kleiner machen*) behalten ihre eigene Aktion, markierter Text öffnet nichts. Die Zeile hat einen Hover- und Fokuszustand, und der Öffnen-Button liest Tag, Dauer und Kategorie für Screenreader mit (`fix/triage-row-details`).
 
 ### Documentation
+- **`docs/synchronization-analysis.md`** (`docs/sync-analysis-and-ideas`): Analyse, wie `woche.` sich mit mehreren Tabs, Browsern, Profilen und Geräten verhält. Sie zeigt, wo die Daten liegen, wo Änderungen verloren gehen können (offener Dialog, Löschen in einem anderen Tab, Speichern beim Rendern), welche Optionen es gibt (von gehärteten Tabs bis zum eigenen Backend, mit Aufwand, Kosten, Komplexität und Zuverlässigkeit), wie Konflikte zu behandeln sind, und gibt eine Empfehlung in Stufen. Es wurde keine Synchronisierungsinfrastruktur gebaut.
+- **`docs/feature-ideas.md`** (`docs/sync-analysis-and-ideas`): alle Ideen der fünf Subagents (Produkt, UX, Architektur, Innovation, Review) mit Bewertungsmatrix, Status (implementiert, empfohlen, zurückgestellt, verworfen) und Begründung. Dazu der konsolidierte Vorschlag für „Fristen mit Kipppunkt“. Die Datei dient als Produktideen-Backlog.
 - `CHANGELOG.md` eingeführt, mit der rekonstruierten Historie seit dem ersten Commit.
 
 ---
