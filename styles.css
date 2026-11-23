@@ -5456,6 +5456,29 @@ button.session-item:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
   background: var(--surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.triage-row:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-strong);
+}
+
+/* Over the decision buttons a click decides, it does not open the details. */
+.triage-row:has(.triage-actions:hover, .triage-link:hover) {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.triage-row:has(.triage-open:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.triage-row:hover:not(:has(.triage-actions:hover, .triage-link:hover)) .triage-open strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .triage-row.is-wanderer {

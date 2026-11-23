@@ -1954,8 +1954,8 @@ function renderDayTriage(dayKey, todayKey) {
         <div class="triage-task">
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
-            <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
-            <small>${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
+            <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" aria-describedby="triage-meta-${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
+            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}</small>
             ${wanderer ? `
               <p class="triage-wander">
                 <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
@@ -2065,7 +2065,15 @@ function distributeLeftovers() {
 
 function handleTriageClick(event) {
   const button = event.target.closest("[data-triage-action]");
-  if (!button) return;
+  if (!button) {
+    // The whole row opens the details; buttons inside it keep their own action.
+    // Selecting text in the row is not a click on the task.
+    const row = event.target.closest("[data-triage-row]");
+    if (!row || event.target.closest("button, a, input, select, textarea")) return;
+    if (String(window.getSelection?.() || "").trim()) return;
+    if (taskById(row.dataset.triageRow)) openTaskDialog(row.dataset.triageRow);
+    return;
+  }
   const task = taskById(button.dataset.triageId);
   if (!task) return;
   const rows = Array.from(dom.dayTriageList.querySelectorAll("[data-triage-row]"));

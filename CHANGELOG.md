@@ -10,6 +10,9 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Fixed
+- **Weichenstellung:** Die ganze Zeile einer liegen gebliebenen Aufgabe öffnet den vollständigen Aufgabendialog, nicht nur der Titel. Buttons in der Zeile (*Heute*, *Vorschlag*, *Erledigt*, *Loslassen*, *Kleiner machen*) behalten ihre eigene Aktion, markierter Text öffnet nichts. Die Zeile hat einen Hover- und Fokuszustand, und der Öffnen-Button liest Tag, Dauer und Kategorie für Screenreader mit (`fix/triage-row-details`).
+
 ### Documentation
 - `CHANGELOG.md` eingeführt, mit der rekonstruierten Historie seit dem ersten Commit.
 
