@@ -1,0 +1,89 @@
+# Changelog
+
+Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) mit den Abschnitten *Added*, *Changed*, *Fixed*, *Improved*, *Security* und *Documentation*.
+
+`woche.` hat bisher keine Versionsnummern und keine Git-Tags. Die Einträge sind deshalb **nach Datum** gegliedert: das Datum, an dem die Änderung in `develop` angekommen ist. PR-Nummern verweisen auf [TEMKENG/woche](https://github.com/TEMKENG/woche/pulls). Neue Änderungen kommen zuerst unter **Unreleased** und wandern beim Merge unter ihr Datum.
+
+> **Herkunft der historischen Einträge (bis 2026-11-23).** Sie wurden am 2026-11-23 nachträglich aus der Git-History von `develop` rekonstruiert, aus Commit-Betreffen, Commit-Texten, geänderten Dateien und Pull Requests. Wo nur der Betreff vorlag, steht hier nur das, was sich aus dem Diff belegen lässt. **Abgeleitet** markiert eine Einordnung, die nicht wörtlich in der History steht. Die Git-History selbst wurde nicht verändert.
+
+---
+
+## [Unreleased]
+
+### Documentation
+- `CHANGELOG.md` eingeführt, mit der rekonstruierten Historie seit dem ersten Commit.
+
+---
+
+## 2026-11-23: Feature-Stapel in `develop`
+
+PR #13 (Basis) und PR #14 bringen den Stapel vom 18. bis 20. November nach `develop`. Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt.
+
+### Added
+- **Lückenlotse** (#10, `99c1c98`): Die Tagesansicht berechnet die echten freien Lücken zwischen festen Terminen innerhalb eines Tagesrahmens und schlägt bis zu drei flexible Aufgaben vor, die realistisch in die nächste Lücke passen. Neues Modul `free-time.js`. Die Entscheidung des Teams dazu steht in `docs/lueckenlotse-team-entscheidung.md`.
+- **Kalender** Tag/Woche/Monat mit festen Terminen (#9, `96de8a6`): Jede Aufgabe ist entweder *flexibel* oder hat eine *feste Uhrzeit*, unabhängig von der Priorität. Überschneidungen werden markiert. Freie Stellen anklicken oder Karten auf eine Uhrzeit ziehen plant einen Termin. Neues Modul `calendar.js`.
+- **Wiederkehrende Aufgaben** (#8, `7501a65`): täglich, an Wochentagen, wöchentlich, zweiwöchentlich, monatlich oder individuell, mit Start- und Enddatum. Einzelne Termine lassen sich ändern, verschieben und überspringen. Neues Modul `recurrence.js`.
+- **Suche im Fokusmodus** (#7, `a9cd08a`): filtert die offenen Aufgaben der Woche nach Titel, Kategorie, Notiz, Wochentag und Priorität.
+- **Neue Kategorien** *Reisen & Ausflüge*, *Glaube & Gebet* und *Behörden & Papiere*, mit Symbolen für alle Kategorien (#12, `d44e728`).
+
+### Fixed
+- Liegen gebliebene Aufgaben lassen sich aus der Weichenstellung im vollständigen Aufgabendialog öffnen, bearbeiten und neu planen (#11, `8684e0c`).
+
+### Improved
+- Zeitabhängige Tests unter Playwrights Fake-Clock sind auf dem Windows-Runner jetzt deterministisch: Timer-Toleranz, Polling aus Python und der native Drag-Test als nicht-strikter `xfail` (`de8bbb6`, `dc268f7`, `a107d63`, `d16569d`). Die Fixes wurden per Merge durch den ganzen Stapel gereicht.
+- `recurrence.js`, `calendar.js` und `free-time.js` werden mit den Lint-Regeln für Browser-Module geprüft (`999ab7f`, `d438152`, `4f9f0fe`).
+
+### Documentation
+- Screenshots der neuen Planungsfunktionen für das Review (`6210f58`).
+
+---
+
+## 2026-11-19: Dokumentation
+
+### Documentation
+- README grundlegend überarbeitet: Überblick, Szenarien, Benutzerhandbuch, Architektur und Datenmodell. Erste README-Screenshots unter `docs/assets/screenshots/` sowie das Skript `tests/readme_screenshots.py`, das sie aus der laufenden App erzeugt (`51b8bf6`, #13).
+
+---
+
+## 2026-11-18: Schnellzeile, Zeiterfassung, Tageswechsel, Weichenstellung
+
+### Added
+- **Schnellzeile** (`3135c18`, Branch `feature/schnellzeile`): legt eine Aufgabe in einem Satz an (`Steuer morgen 1,5h #finanzen !`) und erkennt Tag, Dauer, Uhrzeit, Kategorie und Priorität. Ein lernender Kategorievorschlag nutzt ein Wörterbuch und frühere Titel. Neues Modul `quick-entry.js`.
+- **Zeiterfassung ohne Timer** (`3135c18`): Zeit lässt sich manuell nachtragen, mit Arbeitsdatum und Notiz, und korrigieren. Neues Modul `time-entries.js`. *Abgeleitet:* Seit diesem Commit sind Buchungen (`sessions`) die Quelle für `task.spent`.
+- **Weichenstellung** (`2ab966e`, #13): Offene Aufgaben der letzten 13 Tage bekommen in der Tagesansicht genau eine Entscheidung: *Heute*, *Vorschlag*, *Erledigt* oder *Loslassen*. Dazu kommen realistische Tageslast, deterministische Vorschläge, „Alle nach Vorschlag verteilen“ und ein Wanderer-Zähler (`deferrals`). Neues Modul `leftover-triage.js`.
+
+### Fixed
+- **Automatischer Tageswechsel** nach Mitternacht (`25ece22`, #13): Tages- und Wochenansicht blieben vorher auf dem alten Tag. Neues Modul `day-clock.js` mit einem Timeout auf die nächste lokale Mitternacht plus Prüfung bei `visibilitychange`, `focus` und `pageshow`.
+- Das Wanderer-Abzeichen bleibt auf schmalen Wochenkarten kompakt („4×“) (`aa90afa`).
+
+### Changed
+- Abhängigkeiten aktualisiert: `actions/setup-python` 5 → 7 (#4), Playwright ≥ 1.65.1 (#5), `minimatch` und `eslint` (#6).
+
+---
+
+## 2026-11-16: Wochen-Wetter und Redesign
+
+### Added
+- **Wochen-Wetter / Prognose** (`39c347b`): persönlicher Zeitfaktor aus Schätzung gegen gemessene Dauer, insgesamt und je Kategorie, Tageskapazität aus den letzten Wochen und eine Monte-Carlo-Wahrscheinlichkeit, dass der Wochenplan aufgeht. Neues Modul `insights.js`.
+- **Darstellung Hell/Dunkel** („Wochenblatt“ / „Nachtausgabe“), wählbar über das Menü (`9266134`).
+
+### Changed
+- **Redesign** der Wochenplanung (`9266134`): neues Layout und Stylesheet, gestalterische Tests in `tests/test_design.py`.
+
+---
+
+## 2026-11-09: Erste Version
+
+### Added
+- **Ausgangsstand** (`816aa02`): lokaler Wochen-Tracker mit Aufgaben, Kategorien, Fokus-Timer, Rückblick, Drag & Drop, JSON-Export/-Import und Beispielwoche. Persistenz in `localStorage`, Auslieferung durch den PowerShell-Server `serve.ps1`, Testsuite mit pytest und Playwright.
+- **Import-Vorschau** und wöchentliche Backup-Erinnerung (`67bfa8c`, #3).
+- **Qualitäts-Workflow** in GitHub Actions (ESLint, Secretlint, PSScriptAnalyzer, pytest) und Dependabot (`cea43d4`, #3; zusammengeführt aus dem nicht gemergten #1).
+
+### Changed
+- `app.js` in ES-Module aufgeteilt (`date-utils.js`, `state-model.js`, `utils.js` u. a.) (`a3cc755`).
+
+### Security
+- Lokaler Server gehärtet (`395960b`, #3; zusammengeführt aus dem nicht gemergten #2): Prüfung des `Host`-Headers (421 bei fremdem Host), Datei-Whitelist, Sicherheits-Header (CSP, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) und ein Shutdown-Endpunkt nur per `POST` mit passendem Origin, eigenem Header und `Sec-Fetch-Site: same-origin`.
+
+### Fixed
+- Überholte `xfail`-Markierung des nativen Drag-Tests entfernt (`b529d95`).
