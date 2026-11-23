@@ -511,3 +511,8 @@ export function applyInPlace(target, source) {
   });
   return target;
 }
+
+/** The rule of a series without its occurrences (what the dialog edits as "Wiederholung"). */
+export function repeatRule(repeat) {
+  return ruleOf(repeat);
+}

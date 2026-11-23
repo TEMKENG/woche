@@ -10,6 +10,17 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Fixed
+- **Veraltete Aufgabendialoge überschreiben keine neueren Daten mehr** (`fix/task-dialog-concurrency`, Stufe 0, Befunde T1–T4 und B16 aus `docs/synchronization-analysis.md`):
+  - Der Dialog merkt sich beim Öffnen, was er zeigt. Beim Speichern vergleicht er das mit dem aktuellen Stand, den andere Tabs inzwischen geändert haben können. Dafür nutzt er dieselbe Normalisierung wie der Merge in `sync-merge.js`.
+  - **Nur woanders geändert:** Diese Felder bleiben erhalten, gespeichert wird nur, was im Dialog geändert wurde. Ein Hinweis sagt das.
+  - **Dasselbe Feld hier und dort geändert:** Nichts wird gespeichert, bis du je Feld entscheidest (*Deine Eingabe* oder *Anderer Tab*). Alternativ *Aktuelle Version laden*.
+  - **Woanders gelöscht:** Die Aufgabe wird **nie** von selbst neu angelegt, auch nicht mit neuer ID. Der Dialog erklärt das und bietet *Verwerfen* oder ausdrücklich *Wiederherstellen und speichern* (mit ihren Zeitbuchungen).
+  - Schon während der Dialog offen ist, erscheint ein Hinweis, sobald die Aufgabe woanders geändert oder gelöscht wird. *Löschen* und *Erledigt* im Dialog melden eine bereits gelöschte Aufgabe, statt stumm abzubrechen.
+  - **Rückgängig arbeitet über IDs:** *Erledigt*, *Auf heute legen*, *Termin überspringen* und *Serie beenden* nehmen nur zurück, was noch so ist, wie sie es hinterlassen haben. Sie setzen keine alten Objekte mehr ein.
+  - Die Meldung „Daten aus einem anderen Tab übernommen“ verdrängt keinen Hinweis mehr, der noch *Rückgängig* anbietet.
+  - Der bisher als `xfail` dokumentierte Test B16 (`test_edit_after_delete_in_other_tab`) läuft jetzt grün. Neue Tests in `tests/test_dialog_concurrency.py` decken ändern, löschen, beide gleichzeitig, verschiedene Felder, dasselbe Feld, aktuelle Version laden und ausdrückliches Wiederherstellen ab.
+
 ### Added
 - **Revisionen und Merge** (`feat/revision-based-merge`, Stufe 1 aus `docs/synchronization-analysis.md`):
   - Jede Aufgabe, Zeitbuchung und Idee trägt einen kleinen Revisionsblock `meta` mit Revisionszähler, Änderungszeitpunkt und **Zeitstempel je Feld**. Serien führen zusätzlich einen Zeitstempel **je Termin** (`meta.occ`). Gestempelt wird automatisch: `saveState` vergleicht mit dem zuletzt synchronisierten Stand und stempelt nur, was sich geändert hat.

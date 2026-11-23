@@ -109,10 +109,12 @@ import {
   markRestored,
   mergeStates,
   pruneTombstones,
+  repeatRule,
   restampRecord,
   settleTombstones,
   sharedDocument,
   sharedFingerprint,
+  stableStringify,
   stampChanges,
 } from "./sync-merge.js";
 
@@ -134,6 +136,11 @@ const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const dom = {
+  taskConflict: document.getElementById("taskConflict"),
+  taskConflictTitle: document.getElementById("taskConflictTitle"),
+  taskConflictText: document.getElementById("taskConflictText"),
+  taskConflictFields: document.getElementById("taskConflictFields"),
+  taskConflictActions: document.getElementById("taskConflictActions"),
   dayView: document.getElementById("dayView"),
   weekView: document.getElementById("weekView"),
   reviewView: document.getElementById("reviewView"),
@@ -820,8 +827,9 @@ function planTaskForToday(taskId) {
   showToast(`„${task.title}“ auf heute gelegt.`, {
     label: "Rückgängig",
     action: () => {
+      // Undo by id, and only while nobody else moved it in between.
       const current = taskById(taskId);
-      if (!current) return;
+      if (!current || current.day !== today) return;
       current.day = previousDay;
       saveState();
       renderAll();
@@ -3149,7 +3157,10 @@ function setTaskDone(task, done, event) {
     showToast(`„${task.title}“ erledigt.`, {
       label: "Rückgängig",
       duration: 6000,
-      action: () => setTaskDone(task, false),
+      action: () => {
+        const current = taskById(task.id);
+        if (current && current.done) setTaskDone(current, false);
+      },
     });
   } else {
     showToast("Aufgabe wieder auf der Liste.");
@@ -3682,6 +3693,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     dom.timeEntryDuration.value = String(task.estimate);
   }
 
+  captureDialogBase(task, cloning);
   if (!dom.taskDialog.open) dom.taskDialog.showModal();
   document.body.classList.add("modal-open");
   window.setTimeout(() => {
@@ -3871,8 +3883,10 @@ function skipEditingOccurrence() {
     label: "Rückgängig",
     duration: 6000,
     action: () => {
-      if (previous) series.repeat.occurrences[key] = previous;
-      else delete series.repeat.occurrences[key];
+      const live = taskById(series.id);
+      if (!live || !live.repeat) return;
+      if (previous) live.repeat.occurrences[key] = previous;
+      else delete live.repeat.occurrences[key];
       saveState();
       renderAll();
       showToast("Termin ist wieder da.");
@@ -3905,7 +3919,9 @@ function endSeriesAtEditingOccurrence() {
     label: "Rückgängig",
     duration: 6000,
     action: () => {
-      series.repeat.until = previousUntil;
+      const live = taskById(series.id);
+      if (!live || !live.repeat || live.repeat.until !== lastKey) return;
+      live.repeat.until = previousUntil;
       saveState();
       renderAll();
       showToast("Serie läuft wieder weiter.");
@@ -4303,9 +4319,274 @@ function undoDeleteTimeEntry() {
   setTimeLogMessage("Buchung wiederhergestellt.");
 }
 
+/* --------------------------------------------------------------------------
+   Stale task dialogs (Stufe 0): the dialog remembers what it showed. On save
+   it compares that with the current task, which other tabs (or the shared
+   file) may have changed or deleted in between:
+   - nothing changed elsewhere → save as before;
+   - other fields changed elsewhere → keep them, save only what was edited here;
+   - the same field changed on both sides → the user decides per field;
+   - deleted elsewhere → never recreated; restoring is an explicit choice.
+   The field comparison uses the same normalisation as the merge in sync-merge.js.
+   -------------------------------------------------------------------------- */
+
+const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "repeat"];
+const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
+
+/** The values the dialog edits, read from a stored task (occurrence or series). */
+function dialogRecordValues(task, scope) {
+  const source = scope === "occurrence" ? task : taskSeries(task);
+  if (!source) return null;
+  const rule = scope === "occurrence" ? null : repeatRule(source.repeat);
+  return {
+    title: source.title,
+    notes: source.notes || "",
+    day: source.day,
+    category: source.category,
+    priority: source.priority,
+    estimate: source.estimate,
+    time: source.time || null,
+    deadline: scope === "occurrence" || rule ? null : (source.deadline || null),
+    repeat: rule ? stableStringify(rule) : null,
+  };
+}
+
+/** The same values as the form holds them right now. */
+function dialogFormValues() {
+  const estimate = dom.taskEstimate.value === "custom" ? Number(dom.taskEstimateCustom.value) : Number(dom.taskEstimate.value);
+  const rule = dom.taskRepeat.value !== "none" ? readRepeatForm(ui.modalDay) : null;
+  return {
+    title: dom.taskTitle.value.trim(),
+    notes: dom.taskNotes.value.trim(),
+    day: ui.modalDay,
+    category: dom.taskCategory.value,
+    priority: dom.taskPriority.value,
+    estimate,
+    time: selectedTiming() === "fixed" ? (dom.taskTime.value || null) : null,
+    deadline: rule ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null),
+    repeat: rule ? stableStringify(repeatRule(rule)) : null,
+  };
+}
+
+function captureDialogBase(task, cloning) {
+  hideDialogConflict();
+  if (!task || cloning) {
+    ui.dialogBase = null;
+    return;
+  }
+  const scope = ui.editScope === "occurrence" ? "occurrence" : "task";
+  const series = taskSeries(task);
+  ui.dialogBase = {
+    editingId: ui.editingId,
+    scope,
+    record: clone(series),
+    sessions: clone(state.sessions.filter((session) => session.taskId === series.id
+      || String(session.taskId).startsWith(`${series.id}~`))),
+    recordValues: dialogRecordValues(task, scope),
+    formValues: dialogFormValues(),
+    choices: {},
+  };
+}
+
+function sameValue(a, b) {
+  return stableStringify(a ?? null) === stableStringify(b ?? null);
+}
+
+/**
+ * Reconciles the form payload with the current task. Fields only changed
+ * elsewhere are taken over into the payload; fields changed on both sides
+ * need a decision. Returns false (and shows the decision) when it cannot save yet.
+ */
+function reconcileDialog(payload, fields) {
+  const base = ui.dialogBase;
+  if (!base || base.editingId !== ui.editingId) return true;
+  const current = taskById(ui.editingId);
+  if (!current) {
+    showDialogDeleted();
+    return false;
+  }
+  const theirs = dialogRecordValues(current, base.scope);
+  const mine = { ...payload, repeat: payload.repeat ? stableStringify(repeatRule(payload.repeat)) : null };
+  const adopt = (field) => {
+    if (field === "repeat") {
+      const series = taskSeries(current);
+      payload.repeat = series && series.repeat ? clone(series.repeat) : null;
+      if (payload.repeat) payload.deadline = null;
+    } else {
+      payload[field] = theirs[field];
+    }
+  };
+  const conflicts = [];
+  let tookOver = false;
+  fields.forEach((field) => {
+    if (sameValue(theirs[field], base.recordValues[field])) return;
+    if (sameValue(mine[field], base.formValues[field])) {
+      adopt(field);
+      tookOver = true;
+      return;
+    }
+    if (sameValue(mine[field], theirs[field])) return;
+    const choice = base.choices[field];
+    if (choice && choice.theirs === stableStringify(theirs[field] ?? null)) {
+      if (choice.pick === "theirs") adopt(field);
+      return;
+    }
+    conflicts.push({ field, mine: mine[field], theirs: theirs[field] });
+  });
+  if (conflicts.length) {
+    showDialogConflicts(conflicts);
+    return false;
+  }
+  ui.dialogTookOver = tookOver;
+  return true;
+}
+
+function conflictValueText(field, value) {
+  if (value === null || value === undefined || value === "") {
+    return { notes: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
+  }
+  if (field === "day" || field === "deadline") return formatDayLong(parseISODate(value));
+  if (field === "category") return (CATEGORIES[value] || CATEGORIES.sonstiges).label;
+  if (field === "priority") return PRIORITY_LABELS[value] || value;
+  if (field === "estimate") return formatDuration(Number(value));
+  if (field === "time") return `${value} Uhr`;
+  if (field === "repeat") {
+    try {
+      return describeRule(JSON.parse(value), ui.modalDay) || "Wiederholung";
+    } catch (error) {
+      return "Wiederholung";
+    }
+  }
+  const text = String(value);
+  return text.length > 80 ? `${text.slice(0, 79)}…` : text;
+}
+
+function setDialogConflict({ tone, title, text, fieldsMarkup = "", actions }) {
+  dom.taskConflict.hidden = false;
+  dom.taskConflict.dataset.tone = tone;
+  dom.taskConflictTitle.textContent = title;
+  dom.taskConflictText.textContent = text;
+  dom.taskConflictFields.innerHTML = fieldsMarkup;
+  dom.taskConflictFields.hidden = !fieldsMarkup;
+  dom.taskConflictActions.innerHTML = actions.map(({ action, label, primary }) => `
+    <button type="button" class="btn ${primary ? "btn-primary" : "btn-secondary"}" data-conflict-action="${action}">${escapeHtml(label)}</button>`).join("");
+  dom.taskConflictActions.hidden = !actions.length;
+}
+
+function hideDialogConflict() {
+  if (!dom.taskConflict) return;
+  dom.taskConflict.hidden = true;
+  dom.taskConflict.dataset.tone = "";
+  dom.taskConflictFields.innerHTML = "";
+  dom.taskConflictActions.innerHTML = "";
+}
+
+function showDialogConflicts(conflicts) {
+  const markup = conflicts.map(({ field, mine, theirs }) => `
+    <fieldset class="task-conflict-field" data-conflict-field="${field}" data-theirs="${escapeHtml(stableStringify(theirs ?? null))}">
+      <legend>${escapeHtml(FIELD_LABELS[field] || field)}</legend>
+      <label><input type="radio" name="conflict-${field}" value="mine" checked> <span>Deine Eingabe: <strong>${escapeHtml(conflictValueText(field, mine))}</strong></span></label>
+      <label><input type="radio" name="conflict-${field}" value="theirs"> <span>Anderer Tab: <strong>${escapeHtml(conflictValueText(field, theirs))}</strong></span></label>
+    </fieldset>`).join("");
+  setDialogConflict({
+    tone: "conflict",
+    title: "Gleichzeitig in einem anderen Tab geändert",
+    text: "Diese Felder wurden hier und dort verschieden geändert. Wähle je Feld, was gelten soll. Alles andere aus dem anderen Tab bleibt erhalten.",
+    fieldsMarkup: markup,
+    actions: [
+      { action: "apply", label: "Auswahl speichern", primary: true },
+      { action: "reload", label: "Aktuelle Version laden" },
+    ],
+  });
+  const first = dom.taskConflictFields.querySelector("input");
+  if (first) first.focus();
+}
+
+function showDialogDeleted() {
+  const base = ui.dialogBase;
+  setDialogConflict({
+    tone: "deleted",
+    title: "In einem anderen Tab gelöscht",
+    text: `„${base && base.record ? base.record.title : "Diese Aufgabe"}“ gibt es nicht mehr. Deine Eingaben sind nicht gespeichert, und die Aufgabe wird nicht von selbst neu angelegt.`,
+    actions: [
+      { action: "restore", label: "Wiederherstellen und speichern" },
+      { action: "discard", label: "Verwerfen", primary: true },
+    ],
+  });
+  const discard = dom.taskConflictActions.querySelector("[data-conflict-action='discard']");
+  if (discard) discard.focus();
+}
+
+/** Called after data arrived from elsewhere while the dialog is open. */
+function refreshOpenTaskDialog() {
+  const base = ui.dialogBase;
+  if (!dom.taskDialog.open || !base || base.editingId !== ui.editingId) return;
+  const current = taskById(ui.editingId);
+  if (!current) {
+    showDialogDeleted();
+    return;
+  }
+  if (dom.taskConflict.dataset.tone === "conflict") return;
+  const changed = DIALOG_FIELDS.some((field) => !sameValue(dialogRecordValues(current, base.scope)[field], base.recordValues[field]));
+  if (!changed) return;
+  setDialogConflict({
+    tone: "notice",
+    title: "In einem anderen Tab geändert",
+    text: "Beim Speichern bleiben die Änderungen von dort erhalten. Hast du dasselbe Feld geändert, fragt woche. nach.",
+    actions: [{ action: "reload", label: "Aktuelle Version laden" }],
+  });
+}
+
+function handleConflictAction(event) {
+  const button = event.target.closest("[data-conflict-action]");
+  if (!button || !ui.dialogBase) return;
+  const action = button.dataset.conflictAction;
+  const base = ui.dialogBase;
+  if (action === "apply") {
+    dom.taskConflictFields.querySelectorAll("[data-conflict-field]").forEach((fieldset) => {
+      const picked = fieldset.querySelector("input:checked");
+      base.choices[fieldset.dataset.conflictField] = { pick: picked ? picked.value : "mine", theirs: fieldset.dataset.theirs };
+    });
+    hideDialogConflict();
+    dom.taskForm.requestSubmit(dom.saveTaskBtn);
+  } else if (action === "reload") {
+    const options = base.scope === "occurrence" ? { scope: "occurrence" } : { scope: "series" };
+    openTaskDialog(base.editingId, null, options);
+    showToast("Aktuelle Version geladen. Deine Eingaben wurden verworfen.");
+  } else if (action === "discard") {
+    closeTaskDialog();
+    showToast("Eingaben verworfen. Die Aufgabe bleibt gelöscht.");
+  } else if (action === "restore") {
+    // A deliberate restore of what this dialog showed, with its bookings; then the edits are saved on top.
+    const now = Date.now();
+    if (!state.tasks.some((item) => item.id === base.record.id)) {
+      state.tasks.push(markRestored(clone(base.record), now));
+    }
+    const known = new Set(state.sessions.map((session) => session.id));
+    base.sessions.filter((session) => !known.has(session.id))
+      .forEach((session) => state.sessions.push(markRestored(clone(session), now)));
+    syncTrackedTime(state);
+    base.recordValues = dialogRecordValues(taskById(base.editingId) || base.record, base.scope);
+    hideDialogConflict();
+    dom.taskForm.requestSubmit(dom.saveTaskBtn);
+  }
+}
+
+/** The task the dialog edits, or a clear message if it vanished elsewhere. */
+function editingTaskOrNotify() {
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  if (!task && ui.editingId) {
+    closeTaskDialog();
+    showToast("Diese Aufgabe wurde inzwischen an anderer Stelle gelöscht.");
+  }
+  return task;
+}
+
 function closeTaskDialog() {
   if (dom.taskDialog.open) dom.taskDialog.close();
   document.body.classList.remove("modal-open");
+  hideDialogConflict();
+  ui.dialogBase = null;
   ui.editingId = null;
   ui.editScope = null;
   ui.cloneMode = false;
@@ -4330,6 +4611,11 @@ function saveTaskFromForm(event) {
   dom.taskTitle.classList.remove("is-invalid");
 
   const task = ui.editingId ? taskById(ui.editingId) : null;
+  if (ui.editingId && !task) {
+    // Deleted elsewhere while this dialog was open: never recreate it silently.
+    showDialogDeleted();
+    return;
+  }
   const estimateValue = dom.taskEstimate.value === "custom"
     ? Number(dom.taskEstimateCustom.value)
     : Number(dom.taskEstimate.value);
@@ -4359,8 +4645,10 @@ function saveTaskFromForm(event) {
     estimate: clamp(estimateValue, 1, 600),
     time: fixed ? dom.taskTime.value : null,
   };
+  ui.dialogTookOver = false;
   if (ui.editScope === "occurrence" && task && task.seriesId) {
-    saveOccurrenceFromForm(task, payload);
+    if (!reconcileDialog(payload, OCCURRENCE_DIALOG_FIELDS)) return;
+    saveOccurrenceFromForm(taskById(ui.editingId), payload);
     return;
   }
 
@@ -4397,9 +4685,11 @@ function saveTaskFromForm(event) {
     return;
   }
   dom.taskDeadline.setCustomValidity("");
+  if (task && !reconcileDialog(payload, DIALOG_FIELDS)) return;
+  const tookOver = ui.dialogTookOver;
 
   if (task) {
-    const target = taskSeries(task);
+    const target = taskSeries(taskById(ui.editingId));
     if (!payload.repeat && !target.repeat && !target.done && payload.day !== target.day) {
       // Rescheduling a leftover from the dialog wanders it like the triage does.
       Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
@@ -4433,7 +4723,9 @@ function saveTaskFromForm(event) {
   renderAll();
   showToast(convertedIdea
     ? `Idee geplant für ${formatDayLong(parseISODate(convertedIdea.convertedTo.day))} – sie liegt jetzt im Archiv.`
-    : (task ? "Aufgabe aktualisiert." : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant.")));
+    : (task
+      ? (tookOver ? "Aufgabe aktualisiert. Änderungen aus einem anderen Tab sind erhalten geblieben." : "Aufgabe aktualisiert.")
+      : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant.")));
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
@@ -4459,7 +4751,7 @@ function saveOccurrenceFromForm(task, payload) {
 }
 
 function deleteEditingTask() {
-  const task = ui.editingId ? taskById(ui.editingId) : null;
+  const task = editingTaskOrNotify();
   if (!task) return;
   const series = taskSeries(task);
   const taskId = series.id;
@@ -5307,7 +5599,7 @@ dom.forecastCarryBtn.addEventListener("click", carryOverLeftovers);
 dom.dayTriageList.addEventListener("click", handleTriageClick);
 dom.dayTriageAllBtn.addEventListener("click", distributeLeftovers);
 dom.completeTaskBtn.addEventListener("click", () => {
-  const task = ui.editingId ? taskById(ui.editingId) : null;
+  const task = editingTaskOrNotify();
   if (!task) return;
   const done = !task.done;
   closeTaskDialog();
@@ -5335,6 +5627,7 @@ dom.taskDialog.addEventListener("close", () => {
 });
 
 dom.deleteTaskBtn.addEventListener("click", deleteEditingTask);
+dom.taskConflict.addEventListener("click", handleConflictAction);
 
 dom.menuBtn.addEventListener("click", () => {
   setMenuOpen(dom.dataMenu.hidden);
@@ -5486,7 +5779,10 @@ window.addEventListener("storage", (event) => {
       }
     }
     renderAll();
-    showToast("Daten aus einem anderen Tab übernommen.");
+    refreshOpenTaskDialog();
+    // Never push away a toast that still offers an action (Rückgängig, Wiederherstellen).
+    const busyToast = dom.toast && dom.toast.classList.contains("is-visible") && dom.toast.classList.contains("has-action");
+    if (!busyToast) showToast("Daten aus einem anderen Tab übernommen.");
   } catch (error) {
     console.warn("woche: storage sync failed", error);
   }
@@ -5611,6 +5907,7 @@ Object.assign(window, {
   normalizeState,
   mergeStates,
   stampChanges,
+  setTaskDone,
   openTaskDialog,
   parseISODate,
   renderAll,

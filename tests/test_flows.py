@@ -434,7 +434,7 @@ def test_second_tab_receives_changes(context):
     wait_for_condition(b, "() => taskById('a') && taskById('a').done", timeout=3)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B16: Speichern in Tab B legt eine in Tab A gelöschte Aufgabe neu an")
+# B16 behoben (fix/task-dialog-concurrency): der veraltete Dialog legt die Aufgabe nicht neu an.
 def test_edit_after_delete_in_other_tab(context):
     a = context.new_page()
     open_app(a, week_state(), query=f"?week={MON}")
