@@ -79,6 +79,8 @@ def test_number_keys_switch_views_and_hints_follow(page):
     wait_for_condition(page, "!document.getElementById('dayView').hidden")
     assert "Tag" in page.text_content("#keyboardHints")
     page.keyboard.press("3")
+    wait_for_condition(page, "!document.getElementById('calendarView').hidden")
+    page.keyboard.press("4")
     wait_for_condition(page, "!document.getElementById('reviewView').hidden")
     page.keyboard.press("2")
     wait_for_condition(page, "!document.getElementById('weekView').hidden")

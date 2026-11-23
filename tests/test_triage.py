@@ -287,6 +287,7 @@ def test_buttons_have_descriptive_labels(page):
     labels = page.evaluate("""[...document.querySelectorAll("[data-triage-row='t3'] [data-triage-action]")]
         .map(b => b.getAttribute('aria-label'))""")
     assert labels == [
+        "„Zahnarzt anrufen“ öffnen: Details ansehen und bearbeiten",
         "„Zahnarzt anrufen“ auf heute holen",
         "„Zahnarzt anrufen“ auf Donnerstag, 19. November legen, leichtester Tag",
         "„Zahnarzt anrufen“ als erledigt markieren",

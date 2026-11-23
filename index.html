@@ -12,6 +12,24 @@
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-cat-arbeit" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></symbol>
+    <symbol id="i-cat-familie" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.6c2.9.1 5.5 2.1 5.5 5.4"/></symbol>
+    <symbol id="i-cat-privat" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-cat-soziales" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-cat-haushalt" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-cat-finanzen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.4c-.6-.9-1.5-1.4-2.6-1.4-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1.1 0-2-.5-2.6-1.4M12 6.5V8M12 16v1.5"/></symbol>
+    <symbol id="i-cat-verwaltung" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+    <symbol id="i-cat-orga" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-cat-gesundheit" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.5-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/></symbol>
+    <symbol id="i-cat-glaube" viewBox="0 0 24 24"><path d="M12 3.5c1.6 2 2 3.4 0 5.2-2-1.8-1.6-3.2 0-5.2z"/><rect x="9" y="11" width="6" height="10" rx="1"/><path d="M6 21h12"/></symbol>
+    <symbol id="i-cat-reisen" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></symbol>
+    <symbol id="i-cat-erholung" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2 2 0 0 1 0 4H16M9 3.5v3M12.5 3.5v3"/></symbol>
+    <symbol id="i-cat-lernen" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></symbol>
+    <symbol id="i-cat-kreativ" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5L9 20H4v-5z"/><path d="m12.5 6.5 5 5"/></symbol>
+    <symbol id="i-cat-sonstiges" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M9 9.5V21M15 9.5V21M3 15h18"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
@@ -58,6 +76,10 @@
         <button type="button" class="view-tab is-active" data-view="week" aria-pressed="true">
           <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
           <span>Woche</span>
+        </button>
+        <button type="button" class="view-tab" data-view="calendar" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+          <span>Kalender</span>
         </button>
         <button type="button" class="view-tab" data-view="review" aria-pressed="false">
           <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
@@ -226,6 +248,26 @@
             <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
             <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
           </div>
+          <section class="gap-pilot" id="gapPilot" aria-labelledby="gapPilotTitle" hidden>
+            <div class="gap-pilot-head">
+              <div>
+                <p class="section-kicker"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Lückenlotse</p>
+                <h3 id="gapPilotTitle">Was passt jetzt?</h3>
+              </div>
+              <details class="gap-frame" id="gapPilotFrame">
+                <summary id="gapPilotFrameLabel">Tagesrahmen 07:00–22:00</summary>
+                <div class="gap-frame-body">
+                  <label><span>Ab</span><input type="time" id="dayFrameStart" step="900" aria-label="Tagesrahmen Beginn"></label>
+                  <label><span>bis</span><input type="time" id="dayFrameEnd" step="900" aria-label="Tagesrahmen Ende"></label>
+                  <small>Nur innerhalb dieses Rahmens zählt Zeit als frei.</small>
+                </div>
+              </details>
+            </div>
+            <p class="gap-pilot-lead" id="gapPilotLead"></p>
+            <ul class="gap-suggestions" id="gapPilotSuggestions" aria-label="Vorschläge für die nächste Lücke"></ul>
+            <ul class="gap-chips" id="gapPilotGaps" aria-label="Freie Lücken"></ul>
+            <p class="gap-balance" id="gapPilotBalance" aria-live="polite"></p>
+          </section>
           <section class="triage" id="dayTriage" aria-labelledby="dayTriageTitle" hidden>
             <div class="triage-head">
               <div>
@@ -366,6 +408,18 @@
             <div class="focus-track"><span id="focusProgressFill"></span></div>
           </div>
 
+          <div class="focus-search" role="search">
+            <svg class="icon focus-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="focusSearch" placeholder="Aufgabe suchen …" autocomplete="off" spellcheck="false"
+              aria-label="Aufgaben im Fokusmodus suchen: Titel, Kategorie, Notiz, Tag" aria-controls="focusResults" aria-describedby="focusResultsStatus">
+            <kbd class="focus-search-key" aria-hidden="true">/</kbd>
+            <button type="button" class="focus-search-clear" id="focusSearchClear" aria-label="Suche zurücksetzen" title="Suche zurücksetzen (Esc)" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <p class="sr-only" id="focusResultsStatus" aria-live="polite"></p>
+          <ul class="focus-results" id="focusResults" aria-label="Suchergebnisse" hidden></ul>
+
           <div class="focus-task-row">
             <label class="focus-select-wrap">
               <span class="focus-select-label">Aufgabe</span>
@@ -435,6 +489,39 @@
         </div>
         <div class="board" id="board"></div>
       </section>
+    </section>
+
+    <section class="view calendar-view" id="calendarView" hidden aria-labelledby="calendarHeading">
+      <header class="cal-header">
+        <div class="cal-header-copy">
+          <p class="section-kicker">Kalender</p>
+          <h1 id="calendarHeading">Wann passiert was?</h1>
+          <p class="cal-intro">Feste Termine stehen zu ihrer Uhrzeit, flexible Aufgaben oben in ihrer eigenen Zeile. Die Priorität (<span class="cal-prio" aria-hidden="true">!</span> = hoch) sagt, wie wichtig etwas ist – nie, wann es stattfindet.</p>
+        </div>
+        <div class="cal-controls">
+          <nav class="week-nav" aria-label="Zeitraum wechseln">
+            <button type="button" class="week-arrow" data-cal-shift="-1" aria-label="Zurück">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+            </button>
+            <button type="button" class="week-label" id="calendarLabelBtn" title="Zu heute">
+              <span class="week-kw" id="calendarKw">KW</span>
+              <strong id="calendarLabel"></strong>
+            </button>
+            <button type="button" class="week-arrow" data-cal-shift="1" aria-label="Weiter">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+            <button type="button" class="today-btn" id="calendarTodayBtn">Heute</button>
+          </nav>
+          <div class="cal-modes" id="calendarModes" role="group" aria-label="Kalenderansicht">
+            <button type="button" data-cal-mode="day" aria-pressed="false">Tag</button>
+            <button type="button" data-cal-mode="week" aria-pressed="true">Woche</button>
+            <button type="button" data-cal-mode="month" aria-pressed="false">Monat</button>
+          </div>
+        </div>
+        <p class="cal-summary" id="calendarSummary" aria-live="polite"></p>
+      </header>
+      <div class="cal-body" id="calendarBody"></div>
+      <p class="cal-help">Tipp: Auf eine freie Stelle klicken plant einen festen Termin. Karten lassen sich auf eine Uhrzeit ziehen (wird fest) oder in die Zeile „Flexibel“ (ohne Uhrzeit).</p>
     </section>
 
     <section class="view" id="reviewView" hidden>
@@ -571,6 +658,26 @@
       <fieldset class="field day-field">
         <legend>Tag</legend>
         <div class="day-picker" id="dayPicker"></div>
+        <div class="day-other">
+          <label for="taskDayInput">Anderes Datum</label>
+          <input type="date" id="taskDayInput" name="day">
+        </div>
+        <p class="day-origin" id="taskDayOrigin" aria-live="polite" hidden></p>
+      </fieldset>
+
+      <fieldset class="field timing-field">
+        <legend>Zeitliche Bindung</legend>
+        <div class="timing-row">
+          <div class="segmented" id="taskTiming" role="radiogroup" aria-label="Zeitliche Bindung">
+            <label><input type="radio" name="timing" value="flexible" checked><span>Flexibel</span></label>
+            <label><input type="radio" name="timing" value="fixed"><span>Feste Uhrzeit</span></label>
+          </div>
+          <label class="timing-time" id="timingTimeWrap" hidden>
+            <span>Beginn</span>
+            <input type="time" id="taskTime" name="time" step="300">
+          </label>
+        </div>
+        <p class="timing-hint" id="timingHint" aria-live="polite"></p>
       </fieldset>
 
       <div class="field-row">
@@ -620,17 +727,65 @@
 
       <fieldset class="field repeat-field">
         <legend>Wiederholung</legend>
-        <label class="repeat-toggle" for="taskRepeatDaily">
-          <input type="checkbox" id="taskRepeatDaily" name="repeatDaily">
-          <span>Jeden Tag wiederholen</span>
-        </label>
-        <div class="repeat-window" id="repeatWindow" hidden>
-          <span class="repeat-window-label">Erledigen zwischen</span>
-          <input type="time" id="repeatWindowStart" name="repeatWindowStart" value="06:00" aria-label="Früheste Uhrzeit">
-          <span>und</span>
-          <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" value="12:00" aria-label="Späteste Uhrzeit">
+        <div class="occurrence-scope" id="occurrenceScope" hidden>
+          <div class="segmented" role="radiogroup" aria-label="Änderungen gelten für">
+            <label><input type="radio" name="editScope" value="occurrence" checked><span>Nur dieser Termin</span></label>
+            <label><input type="radio" name="editScope" value="series"><span>Ganze Serie</span></label>
+          </div>
+          <p class="occurrence-scope-hint" aria-live="polite"></p>
+          <div class="occurrence-actions" id="occurrenceActions" hidden>
+            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Diesen Termin überspringen</button>
+            <button type="button" class="btn btn-ghost btn-small" id="endSeriesBtn">Serie ab hier beenden</button>
+          </div>
         </div>
-        <p class="repeat-note" id="repeatNote" hidden>Jeder Tag wird separat abgehakt und zeitlich erfasst.</p>
+        <div class="repeat-rule" id="repeatRule">
+          <span class="select-wrap">
+            <select id="taskRepeat" name="repeat" aria-label="Wiederholung">
+              <option value="none">Nicht wiederholen</option>
+              <option value="daily">Täglich</option>
+              <option value="weekly">Wöchentlich an bestimmten Tagen</option>
+              <option value="biweekly">Alle 2 Wochen</option>
+              <option value="monthly">Monatlich (am selben Tag)</option>
+              <option value="custom">Individuell …</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+          <div class="repeat-details" id="repeatDetails" hidden>
+            <div class="repeat-custom" id="repeatCustom" hidden>
+              <span>Alle</span>
+              <input type="number" id="repeatInterval" min="1" max="99" step="1" value="2" aria-label="Abstand">
+              <span class="select-wrap">
+                <select id="repeatUnit" aria-label="Einheit">
+                  <option value="daily">Tage</option>
+                  <option value="weekly">Wochen</option>
+                  <option value="monthly">Monate</option>
+                </select>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </span>
+            </div>
+            <div class="repeat-weekdays" id="repeatWeekdays" role="group" aria-label="Wochentage" hidden>
+              <button type="button" data-weekday="1" aria-pressed="false" aria-label="Montag">Mo</button>
+              <button type="button" data-weekday="2" aria-pressed="false" aria-label="Dienstag">Di</button>
+              <button type="button" data-weekday="3" aria-pressed="false" aria-label="Mittwoch">Mi</button>
+              <button type="button" data-weekday="4" aria-pressed="false" aria-label="Donnerstag">Do</button>
+              <button type="button" data-weekday="5" aria-pressed="false" aria-label="Freitag">Fr</button>
+              <button type="button" data-weekday="6" aria-pressed="false" aria-label="Samstag">Sa</button>
+              <button type="button" data-weekday="7" aria-pressed="false" aria-label="Sonntag">So</button>
+              <button type="button" class="repeat-weekday-preset" data-weekday-preset="1,2,3,4,5">Mo–Fr</button>
+            </div>
+            <div class="repeat-window" id="repeatWindow">
+              <span class="repeat-window-label">Erledigen zwischen <em>optional</em></span>
+              <input type="time" id="repeatWindowStart" name="repeatWindowStart" aria-label="Früheste Uhrzeit">
+              <span>und</span>
+              <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" aria-label="Späteste Uhrzeit">
+            </div>
+            <label class="repeat-until">
+              <span>Endet am <em>optional</em></span>
+              <input type="date" id="repeatUntil" name="repeatUntil">
+            </label>
+          </div>
+          <p class="repeat-note" id="repeatNote" aria-live="polite" hidden></p>
+        </div>
       </fieldset>
 
       <label class="field">

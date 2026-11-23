@@ -12,6 +12,9 @@ on:
       - quick-entry.js
       - day-clock.js
       - leftover-triage.js
+      - recurrence.js
+      - calendar.js
+      - free-time.js
       - index.html
       - styles.css
       - serve.ps1

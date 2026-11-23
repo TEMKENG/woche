@@ -23,7 +23,8 @@ SHOTS = OUT / "screenshots"
 def year_of_data(seed: int = 7) -> dict:
     rng = random.Random(seed)
     cats = ["arbeit", "familie", "privat", "soziales", "haushalt", "finanzen", "orga",
-            "gesundheit", "erholung", "lernen", "kreativ", "sonstiges"]
+            "gesundheit", "erholung", "lernen", "kreativ", "sonstiges",
+            "reisen", "glaube", "verwaltung"]
     tasks, sessions = [], []
     import datetime as dt
     start = dt.date(2025, 11, 10)

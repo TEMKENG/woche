@@ -98,9 +98,9 @@ def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
     page.click("#dayAddBtn")
     page.fill("#taskTitle", "Mutter anrufen")
     page.select_option("#taskEstimate", "10")
-    page.check("#taskRepeatDaily")
-    assert page.input_value("#repeatWindowStart") == "06:00"
-    assert page.input_value("#repeatWindowEnd") == "12:00"
+    page.select_option("#taskRepeat", "daily")
+    page.fill("#repeatWindowStart", "06:00")
+    page.fill("#repeatWindowEnd", "12:00")
     page.click("#saveTaskBtn")
 
     series = page.evaluate("state.tasks.find(task => task.title === 'Mutter anrufen')")
@@ -218,12 +218,16 @@ def test_clone_function_itself_works(page):
     assert [s["taskId"] for s in saved["sessions"]] == ["a"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B14: Kopie kann nur in die angezeigte Woche gelegt werden")
 def test_clone_can_target_next_week(page):
     open_app(page, week_state(), query=f"?week={MON}")
     page.evaluate("openTaskDialog('a', null, { clone: true })")
     days = page.eval_on_selector_all("#dayPicker [data-modal-day]", "els => els.map(e => e.dataset.modalDay)")
     assert "2026-11-16" in days or page.locator("#taskDialog .day-field input[type=date]").count() > 0
+    # B14 fixed: the date field places the copy outside the shown week.
+    page.fill("#taskDayInput", "2026-11-23")
+    page.dispatch_event("#taskDayInput", "change")
+    page.click("#saveTaskBtn")
+    assert page.evaluate("state.tasks.filter(t => t.day === '2026-11-23').length") == 1
 
 
 # --- Was heute funktioniert -------------------------------------------------

@@ -1,4 +1,5 @@
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
+import { CATEGORIES } from "./state-model.js";
 
 /* ==========================================================================
    quick-entry.js — Schnellzeile
@@ -10,10 +11,8 @@ import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
    Pure functions, no DOM access.
    ========================================================================== */
 
-export const CATEGORY_KEYS = [
-  "arbeit", "familie", "privat", "soziales", "haushalt", "finanzen",
-  "orga", "gesundheit", "erholung", "lernen", "kreativ", "sonstiges",
-];
+// Derived from state-model.js so a new category is recognised as #tag at once.
+export const CATEGORY_KEYS = Object.keys(CATEGORIES);
 export const DEFAULT_ESTIMATE = 30;
 export const MIN_SUGGESTION_VOTES = 2;
 export const MIN_SUGGESTION_SHARE = 0.6;
@@ -45,6 +44,14 @@ const DICTIONARY = {
   kreativ: ["zeichnen", "malen", "foto", "fotobuch", "musik", "gitarre", "klavier", "basteln", "design", "schreiben"],
   orga: ["planung", "wochenplanung", "inbox", "organisieren", "kalender", "termine", "backup", "ablage", "review"],
   privat: ["auto", "werkstatt", "reparatur", "friseur", "post", "paket"],
+  // Word stems are the first five letters, so words that would collide with
+  // other categories or weekday names (freitagsgebet, reisepass) stay out.
+  reisen: ["reise", "reisen", "flug", "flughafen", "hotel", "koffer", "packen", "zug", "bahn", "ausflug",
+    "ferienwohnung", "check-in", "boarding", "roadtrip"],
+  glaube: ["gebet", "beten", "moschee", "kirche", "gottesdienst", "koran", "bibel", "fajr", "dhuhr", "asr",
+    "maghrib", "isha", "jumua", "andacht"],
+  verwaltung: ["amt", "behoerde", "buergeramt", "antrag", "formular", "ausweis", "kuendigen", "kuendigung",
+    "vertrag", "anmeldung", "zulassung"],
 };
 
 export function fold(text) {
@@ -158,6 +165,31 @@ function parseDayToken(token, todayKey) {
   return key;
 }
 
+const CLOCK_TOKEN = /^([01]?\d|2[0-3])(?::([0-5]\d))?$/;
+
+function clockOf(match) {
+  return `${match[1].padStart(2, "0")}:${match[2] || "00"}`;
+}
+
+/**
+ * A time needs an explicit marker, like every other token here, so
+ * "Steuer 1:30" keeps its title: "um 16:30", "16:30 Uhr", "16 Uhr",
+ * "16:30uhr", "@16:30". Returns { time, consumed } or null.
+ */
+function parseTimeToken(tokens, index) {
+  const word = (offset) => fold(tokens[index + offset] || "").replace(/[.,]$/, "");
+  const isUhr = (offset) => word(offset) === "uhr";
+  let match = word(0).match(/^@([01]?\d|2[0-3])(?::([0-5]\d))?$/) || word(0).match(/^([01]?\d|2[0-3])(?::([0-5]\d))?uhr$/);
+  if (match) return { time: clockOf(match), consumed: 1 };
+  match = word(0).match(CLOCK_TOKEN);
+  if (match && isUhr(1)) return { time: clockOf(match), consumed: 2 };
+  if (word(0) === "um") {
+    match = word(1).match(CLOCK_TOKEN) || word(1).match(/^([01]?\d|2[0-3])(?::([0-5]\d))?uhr$/);
+    if (match) return { time: clockOf(match), consumed: isUhr(2) ? 3 : 2 };
+  }
+  return null;
+}
+
 function parseDurationToken(token, nextToken) {
   const word = fold(token);
   let match = word.match(/^(\d+(?:[.,]\d+)?)(h|std|m|min)$/);
@@ -187,6 +219,7 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
   let durationTokens = null;
   let category = null;
   let priority = "normal";
+  let time = null;
 
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
@@ -215,6 +248,14 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
       }
       day = parsedDay;
       dayToken = token;
+      continue;
+    }
+
+    const clock = parseTimeToken(tokens, index);
+    if (clock) {
+      if (time) hints.push("Mehrere Uhrzeiten – die letzte gilt.");
+      time = clock.time;
+      index += clock.consumed - 1;
       continue;
     }
 
@@ -266,6 +307,7 @@ export function parseQuickEntry(text, { todayKey, baseDay, categoryIndex = new M
     category,
     categorySource,
     priority,
+    time,
     hints,
     valid: Boolean(title),
   };
