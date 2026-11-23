@@ -205,6 +205,18 @@
             <div class="focus-track"><span id="dayFocusProgressFill"></span></div>
           </div>
 
+          <div class="focus-search" role="search">
+            <svg class="icon focus-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="dayFocusSearch" placeholder="Aufgabe suchen …" autocomplete="off" spellcheck="false"
+              aria-label="Aufgaben dieses Tages suchen: Titel, Kategorie, Notiz" aria-controls="dayFocusResults" aria-describedby="dayFocusResultsStatus">
+            <kbd class="focus-search-key" aria-hidden="true">/</kbd>
+            <button type="button" class="focus-search-clear" id="dayFocusSearchClear" aria-label="Suche zurücksetzen" title="Suche zurücksetzen (Esc)" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <p class="sr-only" id="dayFocusResultsStatus" aria-live="polite"></p>
+          <ul class="focus-results" id="dayFocusResults" aria-label="Suchergebnisse" hidden></ul>
+
           <div class="day-focus-task">
             <span class="focus-select-label">Ausgewählte Aufgabe</span>
             <p class="day-focus-title" id="dayFocusTaskTitle">Noch keine Aufgabe</p>

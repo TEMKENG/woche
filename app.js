@@ -230,6 +230,10 @@ const dom = {
   focusSearchClear: document.getElementById("focusSearchClear"),
   focusResults: document.getElementById("focusResults"),
   focusResultsStatus: document.getElementById("focusResultsStatus"),
+  dayFocusSearch: document.getElementById("dayFocusSearch"),
+  dayFocusSearchClear: document.getElementById("dayFocusSearchClear"),
+  dayFocusResults: document.getElementById("dayFocusResults"),
+  dayFocusResultsStatus: document.getElementById("dayFocusResultsStatus"),
   focusDoneBtn: document.getElementById("focusDoneBtn"),
   focusToggle: document.getElementById("focusToggle"),
   focusToggleLabel: document.getElementById("focusToggleLabel"),
@@ -325,6 +329,8 @@ const ui = {
   view: ["week", "calendar"].includes(rememberedView) ? rememberedView : "day",
   anchor: new Date(),
   editingId: null,
+  // One query for the focus search of the day and the week panel.
+  focusQuery: "",
   // "occurrence" or "series" while a single occurrence of a series is open.
   editScope: null,
   calendarMode: (() => {
@@ -1006,8 +1012,6 @@ function renderFocus() {
     dom.focusTaskSelect.value = selected.id;
   }
   dom.focusTaskSelect.disabled = Boolean(state.activeTimer) || optionTasks.length === 0;
-  // The search finds every open task of the shown week; only today's can become the focus.
-  ui.focusCandidates = openTasks;
   renderFocusSearch();
 
   const seconds = selected ? getTaskSeconds(selected) : 0;
@@ -1089,43 +1093,81 @@ function filterFocusTasks(tasks, query) {
   });
 }
 
-function renderFocusSearch() {
-  if (!dom.focusSearch) return;
-  const running = Boolean(state.activeTimer);
-  const candidates = ui.focusCandidates || [];
-  dom.focusSearch.disabled = running || candidates.length === 0;
-  dom.focusSearch.placeholder = running
-    ? "Timer läuft – zum Suchen erst stoppen"
-    : (candidates.length ? `In ${candidates.length} ${plural(candidates.length, "Aufgabe", "Aufgaben")} suchen …` : "Keine offenen Aufgaben");
-  if (dom.focusSearch.disabled && dom.focusSearch.value) dom.focusSearch.value = "";
+/**
+ * Both focus panels have the same search field. They share one query, so it
+ * survives switching between day and week; the scope follows the view:
+ * the day view searches the shown day, the week view the shown week.
+ */
+function focusSearchBoxes() {
+  return [
+    {
+      scope: "week", panel: dom.focusPanel, input: dom.focusSearch, clear: dom.focusSearchClear,
+      results: dom.focusResults, status: dom.focusResultsStatus, toggle: dom.focusToggle,
+    },
+    {
+      scope: "day", panel: dom.dayFocusPanel, input: dom.dayFocusSearch, clear: dom.dayFocusSearchClear,
+      results: dom.dayFocusResults, status: dom.dayFocusResultsStatus, toggle: dom.dayFocusToggle,
+    },
+  ].filter((box) => box.input && box.results);
+}
 
-  const query = dom.focusSearch.value.trim();
-  dom.focusSearchClear.hidden = !query;
-  dom.focusPanel.classList.toggle("is-searching", Boolean(query));
+/** Open tasks the search of a panel looks through: the shown day or the shown week. */
+function focusSearchCandidates(scope) {
+  const tasks = scope === "day" ? tasksForDay(isoDate(ui.anchor)) : weekTasks();
+  return tasks.filter((task) => !task.done);
+}
+
+function renderFocusSearch() {
+  const running = Boolean(state.activeTimer);
+  // A running timer locks the focus; the search would only lead to tasks it cannot start.
+  if (running) ui.focusQuery = "";
+  focusSearchBoxes().forEach((box) => renderFocusSearchBox(box, running));
+}
+
+function renderFocusSearchBox(box, running) {
+  const candidates = focusSearchCandidates(box.scope);
+  const where = box.scope === "day"
+    ? (isoDate(ui.anchor) === isoDate(new Date()) ? "von heute" : `vom ${formatDayShort(ui.anchor)}`)
+    : "der Woche";
+  box.input.disabled = running;
+  box.input.placeholder = running
+    ? "Timer läuft – zum Suchen erst stoppen"
+    : (candidates.length
+      ? `In ${candidates.length} ${plural(candidates.length, "Aufgabe", "Aufgaben")} ${where} suchen …`
+      : `Keine offenen Aufgaben ${where}`);
+  const query = (ui.focusQuery || "").trim();
+  if (box.input.value !== (ui.focusQuery || "")) box.input.value = ui.focusQuery || "";
+
+  box.clear.hidden = !query;
+  box.panel.classList.toggle("is-searching", Boolean(query));
   if (!query) {
-    dom.focusResults.hidden = true;
-    dom.focusResults.innerHTML = "";
-    dom.focusResultsStatus.textContent = "";
+    box.results.hidden = true;
+    box.results.innerHTML = "";
+    box.status.textContent = "";
     return;
   }
 
   const matches = filterFocusTasks(candidates, query);
-  dom.focusResults.hidden = false;
-  dom.focusResultsStatus.textContent = matches.length ? `${matches.length} Treffer` : "Keine Treffer";
+  box.results.hidden = false;
+  box.status.textContent = matches.length ? `${matches.length} Treffer` : "Keine Treffer";
   if (!matches.length) {
-    dom.focusResults.innerHTML = `
+    const wider = box.scope === "day"
+      ? '<button type="button" class="focus-results-reset" data-focus-search-week>In der ganzen Woche suchen</button>'
+      : "";
+    box.results.innerHTML = `
       <li class="focus-results-empty">
-        <span>Keine offene Aufgabe zu „${escapeHtml(query)}“.</span>
+        <span>Keine offene Aufgabe zu „${escapeHtml(query)}“ ${box.scope === "day" ? "an diesem Tag" : "in dieser Woche"}.</span>
+        ${wider}
         <button type="button" class="focus-results-reset" data-focus-search-reset>Suche zurücksetzen</button>
       </li>`;
     return;
   }
 
-  const selectedId = dom.focusTaskSelect.value;
+  const selectedId = getFocusTask()?.id || null;
   const todayKey = isoDate(new Date());
   // Today's tasks first: they are the ones the focus can start.
   matches.sort((a, b) => Number(isFocusable(b, todayKey)) - Number(isFocusable(a, todayKey)));
-  dom.focusResults.innerHTML = matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
+  box.results.innerHTML = matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
     const longDay = formatDayLong(parseISODate(task.day));
     if (!isFocusable(task, todayKey)) {
@@ -1154,21 +1196,21 @@ function renderFocusSearch() {
     : "");
 }
 
-function clearFocusSearch({ refocus = false } = {}) {
-  dom.focusSearch.value = "";
+function clearFocusSearch({ refocus = null } = {}) {
+  ui.focusQuery = "";
   renderFocusSearch();
-  if (refocus) dom.focusSearch.focus();
+  if (refocus) refocus.focus();
 }
 
-function pickFocusResult(taskId) {
+function pickFocusResult(taskId, box = null) {
   const task = taskById(taskId);
   if (!task || task.done || state.activeTimer) return;
   if (!guardFocusable(task)) return;
   state.focusTaskId = task.id;
+  ui.focusQuery = "";
   saveState();
-  dom.focusSearch.value = "";
-  renderFocus();
-  dom.focusToggle.focus();
+  renderAll();
+  (box ? box.toggle : dom.focusToggle).focus();
   showToast(`Fokus auf „${task.title}“ – starten mit Enter.`);
 }
 
@@ -2586,7 +2628,7 @@ function syncViewTabs() {
 
 const VIEW_ORDER = ["day", "week", "calendar", "review"];
 const KEYBOARD_HINTS = {
-  day: [["S", "Schnellzeile"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
+  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
   calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
   week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
@@ -4050,54 +4092,65 @@ dom.focusTaskSelect.addEventListener("change", () => {
   renderFocus();
 });
 
-dom.focusSearch.addEventListener("input", renderFocusSearch);
-dom.focusSearch.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    if (dom.focusSearch.value) {
+focusSearchBoxes().forEach((box) => {
+  box.input.addEventListener("input", () => {
+    ui.focusQuery = box.input.value;
+    renderFocusSearch();
+  });
+  box.input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (box.input.value) {
+        event.preventDefault();
+        clearFocusSearch({ refocus: box.input });
+      } else {
+        box.input.blur();
+      }
+    } else if (event.key === "Enter") {
       event.preventDefault();
-      clearFocusSearch({ refocus: true });
-    } else {
-      dom.focusSearch.blur();
+      const first = box.results.querySelector("[data-focus-pick]");
+      if (first) pickFocusResult(first.dataset.focusPick, box);
+    } else if (event.key === "ArrowDown") {
+      const first = box.results.querySelector("button");
+      if (first) {
+        event.preventDefault();
+        first.focus();
+      }
     }
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    const first = dom.focusResults.querySelector("[data-focus-pick]");
-    if (first) pickFocusResult(first.dataset.focusPick);
-  } else if (event.key === "ArrowDown") {
-    const first = dom.focusResults.querySelector("button");
-    if (first) {
+  });
+  box.clear.addEventListener("click", () => clearFocusSearch({ refocus: box.input }));
+  box.results.addEventListener("click", (event) => {
+    if (event.target.closest("[data-focus-search-reset]")) {
+      clearFocusSearch({ refocus: box.input });
+      return;
+    }
+    if (event.target.closest("[data-focus-search-week]")) {
+      // Same query, wider scope: the week of the shown day.
+      switchView("week");
+      dom.focusSearch.focus();
+      return;
+    }
+    const pick = event.target.closest("[data-focus-pick]");
+    if (pick) {
+      pickFocusResult(pick.dataset.focusPick, box);
+      return;
+    }
+    const open = event.target.closest("[data-focus-open]");
+    if (open) openTaskDialog(open.dataset.focusOpen);
+  });
+  box.results.addEventListener("keydown", (event) => {
+    const buttons = Array.from(box.results.querySelectorAll("button"));
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      first.focus();
+      const next = index + (event.key === "ArrowDown" ? 1 : -1);
+      if (next < 0) box.input.focus();
+      else if (buttons[next]) buttons[next].focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      clearFocusSearch({ refocus: box.input });
     }
-  }
-});
-dom.focusSearchClear.addEventListener("click", () => clearFocusSearch({ refocus: true }));
-dom.focusResults.addEventListener("click", (event) => {
-  if (event.target.closest("[data-focus-search-reset]")) {
-    clearFocusSearch({ refocus: true });
-    return;
-  }
-  const pick = event.target.closest("[data-focus-pick]");
-  if (pick) {
-    pickFocusResult(pick.dataset.focusPick);
-    return;
-  }
-  const open = event.target.closest("[data-focus-open]");
-  if (open) openTaskDialog(open.dataset.focusOpen);
-});
-dom.focusResults.addEventListener("keydown", (event) => {
-  const buttons = Array.from(dom.focusResults.querySelectorAll("button"));
-  const index = buttons.indexOf(document.activeElement);
-  if (index < 0) return;
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-    event.preventDefault();
-    const next = index + (event.key === "ArrowDown" ? 1 : -1);
-    if (next < 0) dom.focusSearch.focus();
-    else if (buttons[next]) buttons[next].focus();
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    clearFocusSearch({ refocus: true });
-  }
+  });
 });
 
 dom.focusToggle.addEventListener("click", toggleTimer);
@@ -4613,9 +4666,13 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "t") {
     event.preventDefault();
     goToToday();
-  } else if (event.key === "/" && ui.view === "week" && !dom.focusSearch.disabled) {
-    event.preventDefault();
-    dom.focusSearch.focus();
+  } else if (event.key === "/" && (ui.view === "week" || ui.view === "day")) {
+    // Only the visible panel's field takes the focus.
+    const input = ui.view === "day" ? dom.dayFocusSearch : dom.focusSearch;
+    if (input && !input.disabled) {
+      event.preventDefault();
+      input.focus();
+    }
   } else if (event.key.toLowerCase() === "s") {
     event.preventDefault();
     focusQuickEntry();

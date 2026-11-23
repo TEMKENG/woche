@@ -59,7 +59,7 @@ def test_empty_state_and_reset(page):
     boot(page, week(), query="?view=week")
     page.fill("#focusSearch", "gibtsnicht")
     assert "Keine offene Aufgabe" in page.text_content("#focusResults")
-    page.click("[data-focus-search-reset]")
+    page.click("#focusResults [data-focus-search-reset]")
     assert page.input_value("#focusSearch") == ""
     assert page.is_hidden("#focusResults")
 
@@ -92,7 +92,7 @@ def test_arrow_keys_and_click(page):
     page.keyboard.press("ArrowDown")
     focused = page.evaluate("document.activeElement.dataset.focusPick || document.activeElement.dataset.focusOpen")
     assert focused == results(page)[1]
-    page.click("[data-focus-pick='b']")
+    page.click("#focusResults [data-focus-pick='b']")
     assert page.evaluate("state.focusTaskId") == "b"
 
 
