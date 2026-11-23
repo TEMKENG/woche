@@ -1,8 +1,30 @@
 # Synchronisierung: Analyse und Empfehlung
 
-> **Stand:** 2026-11-23, Codebasis `develop` (`e385247`) plus der PR-Stapel dieses Projekts (Weichenstellung, Fokus nur heute, Suche, Ideen-Inbox, Fristen). Die Ideen-Inbox ergänzt `state.ideas`, die Fristen `task.deadline`. Beide werden wie alle anderen Daten über den gemeinsamen Schlüssel `woche.tracker.v1` gespeichert und unterliegen denselben Regeln. **Zweck:** Entscheidungsgrundlage für eine mögliche spätere Umsetzung. **Umfang:** nur Analyse. In diesem Projekt wurde **keine** Synchronisierungsinfrastruktur gebaut und nichts an Server oder Speicherformat geändert. Einzige Ausnahme ist ein Fehler aus Abschnitt 3.1, den der Branch `fix/focus-mode-today-only` behebt, weil er den Fokusmodus direkt betrifft: Die App speicherte beim Rendern.
+> **Stand der Analyse:** 2026-11-23, Codebasis `develop` (`e385247`) plus der PR-Stapel dieses Projekts (Weichenstellung, Fokus nur heute, Suche, Ideen-Inbox, Fristen). Die Ideen-Inbox ergänzt `state.ideas`, die Fristen `task.deadline`. Beide werden wie alle anderen Daten über den gemeinsamen Schlüssel `woche.tracker.v1` gespeichert und unterliegen denselben Regeln. **Zweck:** Entscheidungsgrundlage für eine mögliche spätere Umsetzung. **Umfang:** nur Analyse. In diesem Projekt wurde **keine** Synchronisierungsinfrastruktur gebaut und nichts an Server oder Speicherformat geändert. Einzige Ausnahme ist ein Fehler aus Abschnitt 3.1, den der Branch `fix/focus-mode-today-only` behebt, weil er den Fokusmodus direkt betrifft: Die App speicherte beim Rendern.
 >
 > **Methode:** Agent 3 (Software Architect & Data Engineer) hat den Code gelesen, Agent 5 (Critical Reviewer) hat die Kernaussagen stichprobenartig gegengeprüft. Ich habe die wichtigsten Stellen danach selbst verifiziert: `saveState`, den `storage`-Handler, `saveTaskFromForm`, `serve.ps1`. Funktionsnamen statt Zeilennummern, weil sich Zeilen mit jedem PR verschieben. **Ausgeführt** wurde ein Mehr-Tab-Szenario (T6, siehe unten). Wo ein Verhalten nur aus dem Code abgeleitet ist, steht *abgeleitet*.
+
+---
+
+## Umsetzungsstand (2026-11-23, zweiter Teil)
+
+Die Empfehlung ist bis einschließlich **Stufe 2** umgesetzt. Diese Datei bleibt die Entscheidungsgrundlage, die Abschnitte 1 bis 5 beschreiben den Stand *vor* der Umsetzung. Die Befunde T1 bis T7 sind dort als Ist-Zustand stehen geblieben.
+
+| Stufe | Branch / Modul | Stand |
+|---|---|---|
+| 0: Dialoge absichern, Rückgängig über IDs, Schreiben koordinieren | `fix/task-dialog-concurrency` (`js/app.js`) | **umgesetzt.** T1–T4 und B16 behoben und getestet (`tests/test_dialog_concurrency.py`). Warnung bei Ausweich-Port (B12) nicht gebaut: Die gemeinsame Datei macht die Daten vom Port unabhängig. |
+| 1: Revisionen und Merge | `feat/revision-based-merge` (`js/sync-merge.js`) | **umgesetzt.** Zeitstempel je Feld und je Serientermin, Grabsteine (90 Tage), feldbasierter Merge, unbekannte Felder bleiben erhalten, Import mit *Zusammenführen*, Timer und Fokus gerätelokal (`woche.device.v1`). |
+| 2: lokale Datei über `serve.ps1` | `feat/local-shared-state-api` (`serve.ps1`, `js/shared-store.js`) | **umgesetzt.** `GET/PUT /api/state` mit ETag/If-Match, `412` → zusammenführen → erneut schreiben, atomisches Schreiben, Sicherungen mit Wiederherstellung, Validierung, Längenlimit, Origin-, Host- und Header-Prüfung. |
+| 3: mehrere Geräte | – | nicht umgesetzt, nur bei echtem Bedarf (siehe 5). |
+
+**Bewusste Abweichungen von der Empfehlung**
+
+- **Fehlende Zeitstempel = 0, nicht Ladezeitpunkt.** Abschnitt 5 schlug „fehlende Zeitstempel = Ladezeitpunkt“ vor. Dann hielte aber jeder Browser beim ersten Laden seine eigene Kopie für die neueste. 0 bedeutet „älter als jede echte Änderung“: Beim Umstieg entsteht kein Scheinkonflikt, und jede echte Änderung gewinnt.
+- **Kein Web Lock.** Statt „lesen → zusammenführen → schreiben“ in einem Web Lock (asynchron, hätte alle 31 synchronen Aufrufer von `saveState` verändert) ist der Merge **konvergent**. `saveState` liest unmittelbar vor dem Schreiben neu. Verliert ein Tab trotzdem ein Rennen (T7), bemerkt er das am `storage`-Ereignis des anderen, führt zusammen und schreibt genau einmal zurück. Ein Zähler begrenzt das auf 5 Schreibvorgänge in 2 Sekunden. `tests/test_sync_merge.py` misst, dass zwei Tabs nach gleichzeitigen Änderungen zur Ruhe kommen.
+- **Gleichzeitig dasselbe Feld außerhalb des Dialogs:** Der neuere Stempel gewinnt, die andere Seite bekommt einen Hinweis. Ein Rückgängig für die verworfene Fassung gibt es nicht. Im Aufgabendialog entscheidet dagegen der Nutzer je Feld.
+- **Gelöscht gegen geändert:** Automatisch gewinnt immer die Löschung, nie die Wiederbelebung. Wer seine Änderung behalten will, wählt ausdrücklich *Wiederherstellen*, im Dialog oder im Hinweis. Das setzt `meta.restoredAt`, das den Grabstein überall schlägt.
+- **Sicherheitsmodell der API:** Geschützt wird gegen Webseiten (CSRF, DNS-Rebinding: eigener Header, der einen CORS-Preflight erzwingt, Origin- und Host-Prüfung), nicht gegen Programme unter demselben Windows-Konto. Die könnten die Datei ohnehin direkt lesen und schreiben.
+- **Firefox:** Die Mehrbrowser-Tests laufen mit Edge und Chrome, weil für Playwright hier kein Firefox installiert ist. Die App nutzt nur Standard-APIs.
 
 ---
 

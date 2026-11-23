@@ -27,6 +27,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - **Rückgängig arbeitet über IDs:** *Erledigt*, *Auf heute legen*, *Termin überspringen* und *Serie beenden* nehmen nur zurück, was noch so ist, wie sie es hinterlassen haben. Sie setzen keine alten Objekte mehr ein.
   - Die Meldung „Daten aus einem anderen Tab übernommen“ verdrängt keinen Hinweis mehr, der noch *Rückgängig* anbietet.
   - Der bisher als `xfail` dokumentierte Test B16 (`test_edit_after_delete_in_other_tab`) läuft jetzt grün. Neue Tests in `tests/test_dialog_concurrency.py` decken ändern, löschen, beide gleichzeitig, verschiedene Felder, dasselbe Feld, aktuelle Version laden und ausdrückliches Wiederherstellen ab.
+- **Aktionsleiste im Aufgabendialog** (`fix/task-dialog-concurrency`): Der Knopf „Änderungen speichern“ ragte schon vorher etwa 50 px über den Dialogrand (bekannte Einschränkung im README). Sobald der Fokus im Dialog wanderte, etwa auf die neuen Konfliktfelder, rutschte der ganze Inhalt seitlich weg. Die Leiste bricht jetzt um. Lange Werte in den Konfliktfeldern brechen ebenfalls um.
 
 ### Added
 - **Fenster per Tastatur schließen: `Alt+Q`** (`feat/dialog-keyboard-shortcut`). Gewünscht war `Strg+Q`, das ist aber nicht konfliktfrei: Firefox unter Linux beendet damit den ganzen Browser, und eine Seite kann das nicht verhindern. Unter macOS beendet `Cmd+Q` Programme, und Firefox unter Windows beendet mit `Strg+Umschalt+Q`, einen Finger daneben. `Alt+Q` hat unter Windows keine Browser- oder Systembelegung und kollidiert nicht mit `AltGr+Q` (`@`), das bewusst nicht reagiert.
@@ -59,6 +60,19 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - **Unbekannte Felder bleiben erhalten**: `normalizeState` reicht Felder einer neueren Version an Aufgaben, Buchungen, Ideen und auf oberster Ebene durch, statt sie zu verwerfen.
   - **Gerätelokaler Zustand getrennt**: Laufender Timer und gewählter Fokus liegen unter dem neuen Schlüssel `woche.device.v1`, nicht mehr im gemeinsamen Dokument. Tabs desselben Browsers teilen sie weiterhin. Bestehende Daten werden beim ersten Speichern übernommen.
   - Migration: Daten ohne Zeitstempel gelten als „älter als jede echte Änderung“ (Stempel 0), damit beim Umstieg keine Scheinkonflikte entstehen.
+
+### Documentation
+- **Dokumentation des neuen Stands** (`docs/sync-ui-final-documentation`): README mit gemeinsamem Speicher, Konfliktbehandlung, Kategorienübersicht (Schlüssel, Bezeichnung, Farben), Kategoriensuche, Fokus-Auswahl im Tag, einklappbarer Weichenstellung, Tastenkürzeln (`Alt+Q`, warum nicht `Strg+Q`), Projektstruktur mit `js/`, Architekturdiagramm mit den neuen Modulen und der Datei, Datenmodell (`meta`, `tombstones`, `woche.device.v1`), Server-Endpunkten der API, Abschnitt „Synchronisierung: Revisionen, Merge und gemeinsame Datei“, Benutzerhandbuch und aktualisierten Einschränkungen. `docs/synchronization-analysis.md` hat einen Abschnitt **Umsetzungsstand** mit den bewussten Abweichungen (fehlende Zeitstempel = 0, konvergenter Merge statt Web Lock). `tests/README.md` nennt die neuen Testdateien.
+- **Screenshots neu erzeugt** aus der laufenden App (`tests/readme_screenshots.py`, Server mit gemeinsamem Speicher in einem Testordner). Neu sind `fokus-auswahl-tag.png`, `kategorie-suche.png`, `konflikt-dialog.png` (zwei echte Tabs), `dialog-schliessen.png`, `weichenstellung-eingeklappt.png` und `datenmenue.png`. Alle übrigen sind mit dem neuen Stand neu aufgenommen.
+- **Changelog:** Die Einträge von #19 bis #24 stehen jetzt unter ihrem Datum. Sie kamen am 2026-11-23 mit #25 nach `develop`.
+
+---
+
+## 2026-11-23: Zweiter Stapel in `develop` (#18–#25)
+
+#18 und #25 wurden direkt in `develop` gemergt. #25 enthielt den ganzen Stapel #19 bis #24, deren eigene PRs danach noch offen standen.
+
+### Added
 - **Fristen mit Kipppunkt** (#23, `feat/deadline-tipping-point`), die Innovation aus der Multi-Agent-Analyse (siehe `docs/feature-ideas.md`): Eine Einzelaufgabe kann optional **spätestens fertig** am Tag X sein. Dialog-Feld *Spätestens fertig*, in der Schnellzeile `bis fr` / `bis 30.11.`. Der Planungstag bleibt davon getrennt. `woche.` rechnet rückwärts aus, an welchem Tag ein Start spätestens noch reicht (**Kipppunkt**). Grundlage ist nur die Zeit, die ein Tag wirklich hat: freie Lücken zwischen festen Terminen, gedeckelt durch die gelernte Tageskapazität, abzüglich bereits geplanter flexibler Arbeit. Realistische Dauer heißt Schätzung × persönlicher Zeitfaktor − erfasste Zeit. Mehrere Fristen teilen sich dieselbe Zeit.
   - Die Tagesansicht von heute zeigt **Fristen im Blick**: Aufgaben, deren Kipppunkt heute oder morgen ist, für die die Zeit schon nicht mehr reicht oder deren Frist vorbei ist. Dazu *Heute anfangen* oder *Fokus wählen*.
   - In der Tagesliste steht eine leise Zeile („Frist Fr · spätestens morgen anfangen“), im Dialog die Erklärung mit Bedarf und freier Zeit.
