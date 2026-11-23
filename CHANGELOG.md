@@ -28,6 +28,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - Die Meldung „Daten aus einem anderen Tab übernommen“ verdrängt keinen Hinweis mehr, der noch *Rückgängig* anbietet.
   - Der bisher als `xfail` dokumentierte Test B16 (`test_edit_after_delete_in_other_tab`) läuft jetzt grün. Neue Tests in `tests/test_dialog_concurrency.py` decken ändern, löschen, beide gleichzeitig, verschiedene Felder, dasselbe Feld, aktuelle Version laden und ausdrückliches Wiederherstellen ab.
 - **Aktionsleiste im Aufgabendialog** (#27, `fix/task-dialog-concurrency`): Der Knopf „Änderungen speichern“ ragte schon vorher etwa 50 px über den Dialogrand (bekannte Einschränkung im README). Sobald der Fokus im Dialog wanderte, etwa auf die neuen Konfliktfelder, rutschte der ganze Inhalt seitlich weg. Die Leiste bricht jetzt um. Lange Werte in den Konfliktfeldern brechen ebenfalls um.
+- **CI-Fehlschläge der PRs #29–#34 behoben.** Drei Ursachen, jede im verursachenden Branch behoben und nach oben gemergt:
+  - Das CI-Zeitlimit von 15 Minuten war für die gewachsene Suite zu knapp. Es liegt jetzt schon ab #26 bei 30 Minuten.
+  - `serve.ps1` lud den JSON-Serializer beim Start. Auf kalten Runnern antwortete der Testserver dadurch nicht innerhalb von 15 Sekunden. Der Serializer wird jetzt erst bei der ersten API-Anfrage geladen (#28), und die Fixture wartet bis zu 60 Sekunden.
+  - Das `close`-Ereignis von `<dialog>` kommt asynchron. Nach `Esc` und sofortigem Wiederöffnen setzte der Aufräum-Handler den neuen Dialog zurück (#32). Ein Regressionstest ist ergänzt.
 
 ### Added
 - **Fenster per Tastatur schließen: `Alt+Q`** (#32, `feat/dialog-keyboard-shortcut`). Gewünscht war `Strg+Q`, das ist aber nicht konfliktfrei: Firefox unter Linux beendet damit den ganzen Browser, und eine Seite kann das nicht verhindern. Unter macOS beendet `Cmd+Q` Programme, und Firefox unter Windows beendet mit `Strg+Umschalt+Q`, einen Finger daneben. `Alt+Q` hat unter Windows keine Browser- oder Systembelegung und kollidiert nicht mit `AltGr+Q` (`@`), das bewusst nicht reagiert.
