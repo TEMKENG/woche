@@ -110,14 +110,27 @@ def test_internal_files_not_served(server):
     assert get("/package.json")[0] == 404
 
 
-@pytest.mark.parametrize("path", ["/date-utils.js", "/state-model.js", "/utils.js", "/insights.js",
-                                  "/time-entries.js", "/quick-entry.js", "/day-clock.js",
-                                  "/leftover-triage.js", "/recurrence.js", "/calendar.js", "/free-time.js"])
-def test_browser_modules_are_served(server, path):
-    status, head, body = get(path)
+BROWSER_MODULES = ["app", "date-utils", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search"]
+
+
+@pytest.mark.parametrize("name", BROWSER_MODULES)
+def test_browser_modules_are_served(server, name):
+    status, head, body = get(f"/js/{name}.js")
     assert status == 200
     assert "javascript" in head.lower()
     assert body
+
+
+@pytest.mark.parametrize("name", BROWSER_MODULES)
+def test_old_module_paths_are_gone(server, name):
+    """Nach dem Umzug nach js/ liefert der Server unter dem alten Pfad nichts mehr aus."""
+    assert get(f"/{name}.js")[0] == 404
+
+
+def test_every_module_in_js_is_whitelisted():
+    on_disk = sorted(p.stem for p in (ROOT / "js").glob("*.js"))
+    assert on_disk == sorted(BROWSER_MODULES)
+    assert not list(ROOT.glob("*.js")), "Anwendungscode gehört nach js/"
 
 
 def test_shutdown_accepts_same_origin():

@@ -10,7 +10,7 @@ import json
 
 from conftest import BASE, DEVICE_KEY, STORAGE_KEY, make_state, open_app, stored, task, wait_for_condition
 
-MODULE = "/sync-merge.js"
+MODULE = "/js/sync-merge.js"
 
 
 def run(page, body: str, arg=None):

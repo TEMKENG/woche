@@ -10,6 +10,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Changed
+- **JavaScript-Dateien in `js/`** (`refactor/organize-javascript-files`): Die 18 Browser-Module liegen jetzt in `js/` statt im Projektstamm. Eine `src/`-Konvention gab es nicht, und `src/` legt einen Build-Schritt nahe, den `woche.` bewusst nicht hat. Deshalb `js/`. Im Stamm bleiben `index.html`, `styles.css`, Icons, `serve.ps1` und die Start-Skripte. Tests (`tests/`) und Werkzeug-Konfiguration (`package.json`, `tests/eslint.config.mjs`) bleiben, wo sie sind.
+  - Angepasst: `index.html` (`js/app.js`), die Whitelist in `serve.ps1` (Module nur noch unter `js/`), `npm run lint` (`eslint … js`), `tests/eslint.config.mjs` (`js/**/*.js`), die Pfadfilter in `.github/workflows/quality.yml` (`js/**`), die Modul-Importe in den Tests und README (Projektstruktur, Architekturdiagramm).
+  - Die relativen Importe zwischen den Modulen (`./…js`) bleiben gültig, weil alle Module zusammen umgezogen sind. Keine Zeile Geschäftslogik geändert. Git erkennt alle Dateien als Umbenennung.
+  - Neue Tests prüfen: Jedes Modul wird unter `js/` ausgeliefert, unter dem alten Pfad gibt es `404`, und im Stamm liegt kein `.js` mehr.
+  - CI-Zeitlimit von 15 auf 30 Minuten angehoben, weil die Suite mit den neuen Mehr-Tab- und Mehrbrowser-Tests lokal etwa 16 Minuten braucht.
+
 ### Fixed
 - **Veraltete Aufgabendialoge überschreiben keine neueren Daten mehr** (`fix/task-dialog-concurrency`, Stufe 0, Befunde T1–T4 und B16 aus `docs/synchronization-analysis.md`):
   - Der Dialog merkt sich beim Öffnen, was er zeigt. Beim Speichern vergleicht er das mit dem aktuellen Stand, den andere Tabs inzwischen geändert haben können. Dafür nutzt er dieselbe Normalisierung wie der Merge in `sync-merge.js`.

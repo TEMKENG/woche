@@ -3,24 +3,7 @@ name: Quality checks
 on:
   pull_request:
     paths:
-      - app.js
-      - date-utils.js
-      - state-model.js
-      - utils.js
-      - insights.js
-      - time-entries.js
-      - quick-entry.js
-      - day-clock.js
-      - leftover-triage.js
-      - recurrence.js
-      - calendar.js
-      - free-time.js
-      - focus-policy.js
-      - ideas.js
-      - deadline.js
-      - sync-merge.js
-      - shared-store.js
-      - category-search.js
+      - js/**
       - index.html
       - styles.css
       - serve.ps1
@@ -46,7 +29,7 @@ concurrency:
 jobs:
   checks:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       WOCHE_BROWSER: msedge
     steps:

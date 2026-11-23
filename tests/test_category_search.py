@@ -33,7 +33,7 @@ TARGET = {
 
 
 def match(page, term):
-    return page.evaluate("async (t) => (await import('/category-search.js')).matchCategories(t).map((m) => m.key)", term)
+    return page.evaluate("async (t) => (await import('/js/category-search.js')).matchCategories(t).map((m) => m.key)", term)
 
 
 def scenario():
@@ -54,7 +54,7 @@ def results(page, box="#dayFocusResults"):
 
 def test_categories_match_the_target_configuration(page):
     boot(page, scenario())
-    actual = page.evaluate("async () => (await import('/state-model.js')).CATEGORIES")
+    actual = page.evaluate("async () => (await import('/js/state-model.js')).CATEGORIES")
     assert list(actual) == list(TARGET)
     for key, (label, color, ink) in TARGET.items():
         assert actual[key] == {"label": label, "color": color, "ink": ink}

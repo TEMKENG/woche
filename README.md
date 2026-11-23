@@ -197,7 +197,7 @@ Ohne `#` schlägt `woche.` die Kategorie aus einem kleinen Wörterbuch und deine
 <img src="docs/assets/screenshots/fokus-suche.png" alt="Fokus-Panel der Tagesansicht mit Suche nach heutigen Aufgaben" width="380" align="right">
 
 - Startet für die ausgewählte Aufgabe (Fokus-Panel oder Play-Knopf an der Karte).
-- **Nur für heute:** Auswählen und starten lassen sich ausschließlich offene Aufgaben, die für den heutigen Kalendertag geplant sind, auch heutige Serientermine und Termine, die auf heute verschoben wurden. Zukünftige und liegen gebliebene Aufgaben sind über keinen Weg startbar (Auswahl, Suche, Lückenlotse, Play-Knopf). Ein Hinweis bietet bei Einzelaufgaben **Auf heute legen** an, Liegengebliebenes geht dabei wie in der Weichenstellung. Ein Timer, der vor Mitternacht gestartet wurde, läuft weiter, bis du ihn stoppst. Die Regel steht in `focus-policy.js`.
+- **Nur für heute:** Auswählen und starten lassen sich ausschließlich offene Aufgaben, die für den heutigen Kalendertag geplant sind, auch heutige Serientermine und Termine, die auf heute verschoben wurden. Zukünftige und liegen gebliebene Aufgaben sind über keinen Weg startbar (Auswahl, Suche, Lückenlotse, Play-Knopf). Ein Hinweis bietet bei Einzelaufgaben **Auf heute legen** an, Liegengebliebenes geht dabei wie in der Weichenstellung. Ein Timer, der vor Mitternacht gestartet wurde, läuft weiter, bis du ihn stoppst. Die Regel steht in `js/focus-policy.js`.
 - Läuft nach einem Neuladen oder Browser-Neustart weiter, weil nur der Startzeitpunkt gespeichert wird.
 - Zeigt Fortschritt gegen die Schätzung und meldet Überzeit.
 - Eine Session über Mitternacht wird beim Stoppen an der lokalen Mitternacht geteilt und jedem Tag korrekt zugeordnet.
@@ -222,7 +222,7 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 
 ### Weitere Funktionen
 
-- **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
+- **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `js/state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
 - **Fokus-Suche:** Im Fokus-Panel von Tages- und Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben des angezeigten Tages bzw. der angezeigten Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). Treffer von heute stehen oben, `Enter` oder Klick wählt sie als Fokusaufgabe. Treffer anderer Tage sind als „nicht heute“ markiert und öffnen die Details, `Esc` oder × setzt zurück. Der Suchbegriff bleibt beim Wechsel zwischen Tag und Woche stehen. Findet die Tagessuche nichts, sucht **In der ganzen Woche suchen** mit demselben Begriff weiter. Die Suche verändert keine Aufgabe.
 - **Zeitliche Bindung:** Jede Aufgabe ist entweder **flexibel** (irgendwann am Tag) oder hat eine **feste Uhrzeit** (Beginn + Dauer, z. B. Karate 16:30–17:30, Gebete, Arzttermine). Die Priorität ist davon unabhängig: Sie sagt, wie wichtig etwas ist, nie, wann es stattfindet. Feste Termine stehen in jeder Liste zuerst und nach Uhrzeit sortiert, mit dunkler Uhrzeit-Marke; flexible folgen nach Priorität. Uhrzeiten werden als lokale Uhrzeit („16:30“) gespeichert und bleiben über die Zeitumstellung gleich.
 - **Kalender** (`3`): Tag, Woche und Monat. Feste Termine stehen an ihrer Uhrzeit (Überschneidungen nebeneinander und rot markiert), flexible Aufgaben in der Zeile „Flexibel“. Klick auf eine freie Stelle plant einen festen Termin, Karten lassen sich auf eine Uhrzeit oder in die Flexibel-Zeile ziehen. Überfällige Einzelaufgaben sind rot markiert, im Monat werden tägliche Serien zu einer Zeile zusammengefasst. Gebetszeiten werden als feste (wiederkehrende) Termine mit manuell gesetzter Uhrzeit gepflegt; eine automatische Berechnung nach Standort ist bewusst nicht eingebaut (siehe Einschränkungen).
@@ -347,20 +347,20 @@ Nach der Einrichtung startet der Server bei jeder Windows-Anmeldung unsichtbar (
 flowchart LR
   subgraph Browser
     UI["index.html + styles.css"]
-    APP["app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz"]
+    APP["js/app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz"]
     subgraph Reine Module ohne DOM
-      SM["state-model.js<br/>Schema, Normalisierung, Seed"]
-      TE["time-entries.js<br/>Buchungen, Tagesaufteilung"]
-      IN["insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
-      LT["leftover-triage.js<br/>Weichenstellung"]
-      QE["quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
-      DC["day-clock.js<br/>Tageswechsel"]
-      RC["recurrence.js / calendar.js<br/>Serien, feste Termine"]
-      FT["free-time.js<br/>Lückenlotse"]
-      DL["deadline.js<br/>Kipppunkt"]
-      FP["focus-policy.js<br/>Fokus nur heute"]
-      ID["ideas.js<br/>Ideen-Inbox"]
-      DU["date-utils.js / utils.js"]
+      SM["js/state-model.js<br/>Schema, Normalisierung, Seed"]
+      TE["js/time-entries.js<br/>Buchungen, Tagesaufteilung"]
+      IN["js/insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
+      LT["js/leftover-triage.js<br/>Weichenstellung"]
+      QE["js/quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
+      DC["js/day-clock.js<br/>Tageswechsel"]
+      RC["js/recurrence.js / calendar.js<br/>Serien, feste Termine"]
+      FT["js/free-time.js<br/>Lückenlotse"]
+      DL["js/deadline.js<br/>Kipppunkt"]
+      FP["js/focus-policy.js<br/>Fokus nur heute"]
+      ID["js/ideas.js<br/>Ideen-Inbox"]
+      DU["js/date-utils.js / utils.js"]
     end
     LS[("localStorage")]
   end
@@ -380,9 +380,9 @@ flowchart LR
 
 - **Ein Zustand, alles abgeleitet:** `state` (Aufgaben, Buchungen, Ideen, Timer) wird nach jeder Änderung gespeichert, danach rendert `renderAll()` die Ansichten neu. Kennzahlen, Zeitfaktor, Prognose, Lücken, Kipppunkte und Vorschläge werden nie gespeichert, sondern bei jedem Rendern aus dem Zustand berechnet. Das Rendern selbst schreibt nichts. Bis November 2026 speicherte `renderFocus()` dabei, siehe [Synchronisierungsanalyse](docs/synchronization-analysis.md).
 - **Buchungen sind die Wahrheit:** `sessions` tragen den tatsächlichen Arbeitstag. `task.spent` wird daraus abgeleitet (`syncTrackedTime`).
-- **Reine Module** enthalten die Fachlogik ohne DOM-Zugriff und sind dadurch direkt im Browser testbar. `app.js` legt sie für die Tests auf `window` ab.
+- **Reine Module** enthalten die Fachlogik ohne DOM-Zugriff und sind dadurch direkt im Browser testbar. `js/app.js` legt sie für die Tests auf `window` ab.
 - **Zeit ist lokal:** Tage sind ISO-Daten (`YYYY-MM-DD`) im lokalen Kalender. Datumsberechnungen laufen über die Mittagszeit, damit Sommer- und Winterzeit keine Tage verschieben.
-- **Tageswechsel ohne Polling:** `day-clock.js` stellt einen Timer auf die nächste lokale Mitternacht, höchstens eine Stunde im Voraus. Zusätzlich prüft es bei `visibilitychange`, `focus` und `pageshow`. Der Sekundentakt läuft nur, solange ein Fokus-Timer aktiv ist.
+- **Tageswechsel ohne Polling:** `js/day-clock.js` stellt einen Timer auf die nächste lokale Mitternacht, höchstens eine Stunde im Voraus. Zusätzlich prüft es bei `visibilitychange`, `focus` und `pageshow`. Der Sekundentakt läuft nur, solange ein Fokus-Timer aktiv ist.
 
 ### Datenmodell
 
@@ -412,7 +412,7 @@ flowchart LR
 }
 ```
 
-`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen sind eine Regel an einer Aufgabe (`repeat`: `frequency`, `interval`, `weekdays`, `monthDay`, `until`, optional `windowStart`/`windowEnd`). Die Termine werden pro Tag abgeleitet (`recurrence.js`, rechnet in ganzen Kalendertagen und ist damit sommerzeitfest) und haben die stabile ID `serienId~YYYY-MM-DD` (das Datum, das die Regel erzeugt hat). Gespeichert wird ein Termin nur, wenn etwas mit ihm passiert ist: erledigt, gebuchte Zeit, übersprungen (`skipped`), verschoben (`day`) oder einzeln geändert (`title`, `estimate` …). Erledigte Termine merken sich ihre Werte (`snapshot`). Alte tägliche Serien mit Zeitfenster bleiben unverändert gültig. Exporte mit den neuen Regeln lassen sich in ältere Versionen nicht verlustfrei importieren.
+`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen sind eine Regel an einer Aufgabe (`repeat`: `frequency`, `interval`, `weekdays`, `monthDay`, `until`, optional `windowStart`/`windowEnd`). Die Termine werden pro Tag abgeleitet (`js/recurrence.js`, rechnet in ganzen Kalendertagen und ist damit sommerzeitfest) und haben die stabile ID `serienId~YYYY-MM-DD` (das Datum, das die Regel erzeugt hat). Gespeichert wird ein Termin nur, wenn etwas mit ihm passiert ist: erledigt, gebuchte Zeit, übersprungen (`skipped`), verschoben (`day`) oder einzeln geändert (`title`, `estimate` …). Erledigte Termine merken sich ihre Werte (`snapshot`). Alte tägliche Serien mit Zeitfenster bleiben unverändert gültig. Exporte mit den neuen Regeln lassen sich in ältere Versionen nicht verlustfrei importieren.
 
 ### Server-Endpunkte
 
@@ -427,21 +427,25 @@ flowchart LR
 ```text
 index.html              Oberfläche und SVG-Icons
 styles.css              Layout, Typografie, Hell/Dunkel, responsive Ansichten
-app.js                  Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
-state-model.js          Kategorien, Schema, normalizeState, Beispielwoche
-recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
-calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
-free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
-focus-policy.js         Fokus-Regel: nur Aufgaben von heute sind fokussierbar
-ideas.js                Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
-deadline.js             Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
-date-utils.js           Kalender- und Formatierungsfunktionen
-utils.js                escapeHtml, clamp, uid
-time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
-insights.js             Wochen-Wetter: Zeitfaktor, Tageskapazität, Monte-Carlo-Prognose
-leftover-triage.js      Weichenstellung: Liegengebliebenes, Tageslast, Vorschläge, Wanderer
-quick-entry.js          Schnellzeile: Satz-Parser und lernender Kategorievorschlag
-day-clock.js            Automatischer Tageswechsel
+js/                     Anwendungscode (ES-Module, ohne Build)
+  app.js                Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
+  state-model.js        Kategorien, Schema, normalizeState, Beispielwoche
+  sync-merge.js         Revisionen, Grabsteine, feldbasierter Merge
+  shared-store.js       Client für die gemeinsame lokale Datei (/api/state)
+  category-search.js    Kategorien über Bezeichnung und Schlüssel finden (#Gebe)
+  recurrence.js         Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
+  calendar.js           Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
+  free-time.js          Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
+  focus-policy.js       Fokus-Regel: nur Aufgaben von heute sind fokussierbar
+  ideas.js              Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
+  deadline.js           Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
+  date-utils.js         Kalender- und Formatierungsfunktionen
+  utils.js              escapeHtml, clamp, uid
+  time-entries.js       Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
+  insights.js           Wochen-Wetter: Zeitfaktor, Tageskapazität, Monte-Carlo-Prognose
+  leftover-triage.js    Weichenstellung: Liegengebliebenes, Tageslast, Vorschläge, Wanderer
+  quick-entry.js        Schnellzeile: Satz-Parser und lernender Kategorievorschlag
+  day-clock.js          Automatischer Tageswechsel
 serve.ps1               lokaler Static-Server mit Health- und Shutdown-Endpunkt
 start.bat               sichtbarer Starter
 start-hidden.vbs        unsichtbarer Starter für den Autostart
@@ -491,15 +495,15 @@ Es gibt **kein TypeScript und keinen Produktions-Build**. Ausgeliefert werden di
 
 ### Erweitern
 
-- **Fachlogik** gehört als reine Funktion in ein Modul ohne DOM, nach dem Vorbild von `insights.js` oder `leftover-triage.js`. `app.js` bindet sie nur an.
+- **Fachlogik** gehört als reine Funktion in ein Modul ohne DOM, nach dem Vorbild von `js/insights.js` oder `js/leftover-triage.js`. `js/app.js` bindet sie nur an.
 - **Ein neues Modul** braucht vier Einträge:
   - die Whitelist `$allowedStaticFiles` in `serve.ps1`, sonst liefert der Server es nicht aus
   - das `lint`-Skript in `package.json`
   - `tests/eslint.config.mjs`
   - die Pfadliste in `.github/workflows/quality.yml`
-- **Ein neues Aufgabenfeld** muss in `normalizeState()` (`state-model.js`) ergänzt werden, sonst geht es beim nächsten Laden verloren.
+- **Ein neues Aufgabenfeld** muss in `normalizeState()` (`js/state-model.js`) ergänzt werden, sonst geht es beim nächsten Laden verloren.
 - **Nach Zustandsänderungen** `saveState()` und `renderAll()` aufrufen. Für destruktive Aktionen das vorhandene Muster *Toast mit Rückgängig* nutzen.
-- **Für Tests** neue Funktionen in `app.js` am Ende über `Object.assign(window, …)` freigeben und im Browser über `page.evaluate` prüfen.
+- **Für Tests** neue Funktionen in `js/app.js` am Ende über `Object.assign(window, …)` freigeben und im Browser über `page.evaluate` prüfen.
 
 ---
 
