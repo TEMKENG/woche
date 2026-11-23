@@ -137,6 +137,8 @@ const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const dom = {
+  dayFocusTaskSelect: document.getElementById("dayFocusTaskSelect"),
+  dayFocusSelectNote: document.getElementById("dayFocusSelectNote"),
   syncStatus: document.getElementById("syncStatus"),
   backupsMenuItem: document.getElementById("backupsMenuItem"),
   backupDialog: document.getElementById("backupDialog"),
@@ -1215,6 +1217,68 @@ function renderDayStrip(selectedDay) {
   }).join("");
 }
 
+/**
+ * The focus selection, shared by the week and the day panel. Options marked
+ * `locked` are shown but cannot be chosen (focus rule: only today).
+ */
+function fillFocusSelect(select, { groups, selectedId, emptyLabel }) {
+  if (!select) return;
+  const options = groups.flatMap((group) => group.tasks);
+  if (options.length) {
+    select.innerHTML = groups.map((group) => `
+      <optgroup label="${escapeHtml(group.label)}">
+        ${group.tasks.map((task) => `<option value="${escapeHtml(task.id)}"${group.locked ? " disabled" : ""}>${escapeHtml(task.title)}${group.locked ? " · nur heute startbar" : ""}</option>`).join("")}
+      </optgroup>
+    `).join("");
+  } else {
+    select.innerHTML = `<option value="">${escapeHtml(emptyLabel)}</option>`;
+  }
+  const choosable = groups.filter((group) => !group.locked).flatMap((group) => group.tasks);
+  if (selectedId && choosable.some((task) => task.id === selectedId)) {
+    select.value = selectedId;
+  } else if (choosable.length === 0 && options.length) {
+    // Nothing to choose here: show a neutral first line instead of a disabled entry.
+    select.insertAdjacentHTML("afterbegin", `<option value="" selected>Keine Aufgabe von heute</option>`);
+  }
+  select.disabled = Boolean(state.activeTimer) || choosable.length === 0;
+}
+
+/**
+ * The day panel's selection lists exactly the shown calendar day: its open
+ * tasks and series occurrences. On another day than today they are listed
+ * but locked, because the focus only starts tasks of today.
+ */
+function renderDayFocusSelect(selected) {
+  if (!dom.dayFocusTaskSelect) return;
+  const dayKey = isoDate(ui.anchor);
+  const isToday = dayKey === isoDate(new Date());
+  const dayTasks = tasksForDay(dayKey).filter((task) => !task.done);
+  const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
+  const groups = [];
+  if (activeTask && !dayTasks.some((task) => task.id === activeTask.id)) {
+    groups.push({ label: "Laufender Timer", tasks: [activeTask] });
+  }
+  const date = parseISODate(dayKey);
+  if (dayTasks.length) {
+    groups.push({
+      label: `${isToday ? "Heute" : WEEKDAYS_LONG[(date.getDay() + 6) % 7]} · ${formatDayShort(date)}`,
+      tasks: dayTasks,
+      locked: !isToday,
+    });
+  }
+  const allTasks = tasksForDay(dayKey);
+  fillFocusSelect(dom.dayFocusTaskSelect, {
+    groups,
+    selectedId: selected ? selected.id : null,
+    emptyLabel: allTasks.length ? "Alles erledigt an diesem Tag" : "An diesem Tag ist nichts geplant",
+  });
+  const note = !isToday && dayTasks.length
+    ? `Fokus nur für heute: Die Aufgaben vom ${formatDayShort(date)} siehst du hier, starten lassen sie sich erst, wenn sie auf heute liegen.`
+    : "";
+  dom.dayFocusSelectNote.textContent = note;
+  dom.dayFocusSelectNote.hidden = !note;
+}
+
 function renderDayFocus(tasks) {
   const task = getFocusTask();
   const isTodayShown = isoDate(ui.anchor) === isoDate(new Date());
@@ -1223,6 +1287,7 @@ function renderDayFocus(tasks) {
   const target = task ? task.estimate * 60 : 0;
   const percent = target > 0 ? (seconds / target) * 100 : 0;
 
+  renderDayFocusSelect(task);
   dom.dayFocusPanel.classList.toggle("is-running", Boolean(state.activeTimer));
   dom.dayFocusPanel.classList.toggle("is-overtime", isActive && percent >= 100);
   dom.dayFocusClock.textContent = formatClock(seconds);
@@ -1387,21 +1452,11 @@ function renderFocus() {
   }
   if (todayTasks.length) groups.push({ label: `Heute · ${formatDayShort(parseISODate(todayKey))}`, tasks: todayTasks });
 
-  if (optionTasks.length) {
-    dom.focusTaskSelect.innerHTML = groups.map((group) => `
-      <optgroup label="${escapeHtml(group.label)}">
-        ${group.tasks.map((task) => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.title)}</option>`).join("")}
-      </optgroup>
-    `).join("");
-  } else {
-    const emptyLabel = openTasks.length ? "Für heute ist nichts offen" : (tasks.length ? "Alle Aufgaben erledigt" : "Noch nichts geplant");
-    dom.focusTaskSelect.innerHTML = `<option value="">${emptyLabel}</option>`;
-  }
-
-  if (selected) {
-    dom.focusTaskSelect.value = selected.id;
-  }
-  dom.focusTaskSelect.disabled = Boolean(state.activeTimer) || optionTasks.length === 0;
+  fillFocusSelect(dom.focusTaskSelect, {
+    groups,
+    selectedId: selected ? selected.id : null,
+    emptyLabel: openTasks.length ? "Für heute ist nichts offen" : (tasks.length ? "Alle Aufgaben erledigt" : "Noch nichts geplant"),
+  });
   renderFocusSearch();
 
   const seconds = selected ? getTaskSeconds(selected) : 0;
@@ -5350,17 +5405,21 @@ dom.addTodayBtn.addEventListener("click", () => {
   openTaskDialog(null, day);
 });
 
-dom.focusTaskSelect.addEventListener("change", () => {
-  if (state.activeTimer) return;
-  const picked = taskById(dom.focusTaskSelect.value);
+/** Both focus selections pick the same focus task, under the same rule. */
+function handleFocusSelectChange(select) {
+  if (state.activeTimer || !select.value) return;
+  const picked = taskById(select.value);
   if (picked && !guardFocusable(picked)) {
-    renderFocus();
+    renderAll();
     return;
   }
-  state.focusTaskId = dom.focusTaskSelect.value || null;
+  state.focusTaskId = select.value || null;
   saveState();
-  renderFocus();
-});
+  renderAll();
+}
+
+dom.focusTaskSelect.addEventListener("change", () => handleFocusSelectChange(dom.focusTaskSelect));
+dom.dayFocusTaskSelect.addEventListener("change", () => handleFocusSelectChange(dom.dayFocusTaskSelect));
 
 focusSearchBoxes().forEach((box) => {
   box.input.addEventListener("input", () => {

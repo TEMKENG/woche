@@ -234,6 +234,15 @@
             <p id="dayFocusTaskMeta">Wähle unten eine Aufgabe für den Fokus.</p>
           </div>
 
+          <div class="focus-task-row day-focus-select-row">
+            <label class="focus-select-wrap">
+              <span class="focus-select-label">Aufgabe</span>
+              <select id="dayFocusTaskSelect" aria-label="Aufgabe des angezeigten Tages für den Fokus wählen" aria-describedby="dayFocusSelectNote"></select>
+              <svg class="icon focus-select-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </label>
+          </div>
+          <p class="focus-select-note" id="dayFocusSelectNote" hidden></p>
+
           <div class="focus-footer day-focus-footer">
             <button type="button" class="focus-btn" id="dayFocusToggle" aria-pressed="false">
               <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>

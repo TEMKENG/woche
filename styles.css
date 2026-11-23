@@ -6975,3 +6975,18 @@ button.session-item:hover {
 .backup-when small {
   color: var(--muted);
 }
+
+/* --------------------------------------------------------------------------
+   Day view: the same focus selection as the week, limited to the shown day
+   -------------------------------------------------------------------------- */
+
+.day-focus-select-row {
+  margin-top: 12px;
+}
+
+.focus-select-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
