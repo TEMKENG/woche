@@ -104,3 +104,19 @@ def test_open_button_describes_the_row(page):
     boot(page, scenario())
     described = page.get_attribute("[data-triage-action='open'][data-triage-id='late']", "aria-describedby")
     assert "Finanzen" in page.text_content(f"#{described}")
+
+
+def test_gap_between_decision_buttons_does_not_open(page):
+    boot(page, scenario())
+    # The click lands on .triage-actions itself, i.e. in the gap between two buttons.
+    page.dispatch_event("[data-triage-row='late'] .triage-actions", "click")
+    assert not page.evaluate("document.getElementById('taskDialog').open")
+
+
+def test_text_selection_elsewhere_does_not_block_row_click(page):
+    boot(page, scenario())
+    page.evaluate("""() => { const r = document.createRange();
+        r.selectNodeContents(document.querySelector('h1') || document.body.firstElementChild);
+        getSelection().removeAllRanges(); getSelection().addRange(r); }""")
+    page.click("[data-triage-row='late'] .triage-copy small")
+    assert page.evaluate("document.getElementById('taskDialog').open")

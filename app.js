@@ -2068,9 +2068,11 @@ function handleTriageClick(event) {
   if (!button) {
     // The whole row opens the details; buttons inside it keep their own action.
     // Selecting text in the row is not a click on the task.
+    // The gap between the decision buttons belongs to the decisions, not to the details.
     const row = event.target.closest("[data-triage-row]");
-    if (!row || event.target.closest("button, a, input, select, textarea")) return;
-    if (String(window.getSelection?.() || "").trim()) return;
+    if (!row || event.target.closest("button, a, input, select, textarea, .triage-actions")) return;
+    const selection = window.getSelection ? window.getSelection() : null;
+    if (selection && !selection.isCollapsed && row.contains(selection.anchorNode) && String(selection).trim()) return;
     if (taskById(row.dataset.triageRow)) openTaskDialog(row.dataset.triageRow);
     return;
   }
