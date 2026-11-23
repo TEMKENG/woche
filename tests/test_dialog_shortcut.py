@@ -6,7 +6,7 @@ Strg+Umschalt+Q). Ungespeicherte Eingaben werden nie still verworfen.
 """
 from __future__ import annotations
 
-from conftest import make_state, open_app, stored, task
+from conftest import make_state, open_app, stored, task, wait_for_condition
 
 MON = "2026-11-09"
 
@@ -63,7 +63,8 @@ def test_escape_still_closes_and_also_guards(page):
     page.evaluate("openTaskDialog('a')")
     page.keyboard.press("Escape")
     assert not is_open(page, "taskDialog")
-    assert page.evaluate("ui.editingId") is None
+    # The close event of <dialog> arrives asynchronously.
+    wait_for_condition(page, "() => ui.editingId === null")
     page.evaluate("openTaskDialog('a')")
     page.fill("#taskNotes", "Nicht verlieren")
     page.keyboard.press("Escape")
@@ -129,3 +130,16 @@ def test_shortcut_is_documented(page):
     app(page)
     assert "Alt+Q" in page.text_content("#keyboardHints")
     assert "Alt+Q" in page.get_attribute("#taskDialog [data-close-dialog].modal-close", "aria-keyshortcuts")
+
+
+def test_quick_reopen_after_escape_keeps_the_new_dialog(page):
+    """Das close-Ereignis kommt asynchron: ein sofort wieder geöffneter Dialog bleibt offen."""
+    app(page)
+    page.evaluate("openTaskDialog('a')")
+    page.evaluate("""() => {
+        document.getElementById('taskDialog').close();   // wie Esc: close-Ereignis folgt später
+        openTaskDialog('a');
+    }""")
+    page.wait_for_timeout(100)
+    assert is_open(page, "taskDialog")
+    assert page.evaluate("ui.editingId") == "a"

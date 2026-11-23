@@ -75,10 +75,19 @@ $maxBodyBytes = 10MB
 $maxBackups = 30
 $backupIntervalSeconds = 600
 if ($env:WOCHE_BACKUP_INTERVAL_SECONDS -match '^\d+$') { $backupIntervalSeconds = [int]$env:WOCHE_BACKUP_INTERVAL_SECONDS }
-Add-Type -AssemblyName System.Web.Extensions
-$json = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-$json.MaxJsonLength = [int]::MaxValue
-$json.RecursionLimit = 256
+# The JSON serializer is loaded on first use of the API, so a plain start
+# (and every test server with the API off) stays as fast as before.
+$script:jsonSerializer = $null
+function Get-JsonSerializer {
+  if (-not $script:jsonSerializer) {
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $serializer.MaxJsonLength = [int]::MaxValue
+    $serializer.RecursionLimit = 256
+    $script:jsonSerializer = $serializer
+  }
+  return $script:jsonSerializer
+}
 
 function Get-BytesETag {
   param([byte[]]$Bytes)
@@ -102,7 +111,7 @@ function Get-StateSnapshot {
 function Test-StateDocument {
   param([byte[]]$Bytes)
   try {
-    $parsed = $json.DeserializeObject([System.Text.Encoding]::UTF8.GetString($Bytes))
+    $parsed = (Get-JsonSerializer).DeserializeObject([System.Text.Encoding]::UTF8.GetString($Bytes))
   } catch {
     return "Kein gueltiges JSON."
   }
@@ -151,7 +160,7 @@ function Send-Json {
 
 function Send-ApiError {
   param([System.IO.Stream]$Stream, [string]$Method, [int]$StatusCode, [string]$StatusText, [string]$Message)
-  Send-Json -Stream $Stream -Method $Method -StatusCode $StatusCode -StatusText $StatusText -Text ($json.Serialize(@{ error = $Message }))
+  Send-Json -Stream $Stream -Method $Method -StatusCode $StatusCode -StatusText $StatusText -Text ((Get-JsonSerializer).Serialize(@{ error = $Message }))
 }
 
 # Reads the request line and headers byte by byte (bounded), so a request
@@ -272,7 +281,7 @@ function Invoke-StateApi {
     $listing = New-Object "System.Collections.Generic.Dictionary[string,object]"
     $listing["backups"] = $items.ToArray()
     $listing["file"] = [string]$stateFile
-    Send-Json -Stream $Stream -Method $Method -StatusCode 200 -StatusText "OK" -Text ($json.Serialize($listing))
+    Send-Json -Stream $Stream -Method $Method -StatusCode 200 -StatusText "OK" -Text ((Get-JsonSerializer).Serialize($listing))
     return
   }
 
