@@ -7026,3 +7026,57 @@ button.session-item:hover {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* --------------------------------------------------------------------------
+   Weichenstellung: fold in and out
+   -------------------------------------------------------------------------- */
+
+.triage-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.triage-toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.triage-toggle:hover {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.triage-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.triage-toggle .icon {
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+
+.triage.is-collapsed .triage-toggle .icon {
+  transform: rotate(-90deg);
+}
+
+.triage.is-collapsed .triage-head {
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .triage-toggle .icon {
+    transition: none;
+  }
+}

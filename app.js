@@ -132,12 +132,17 @@ const DEVICE_STORAGE_KEY = "woche.device.v1";
 const VIEW_STORAGE_KEY = "woche.view.v1";
 const CALENDAR_MODE_KEY = "woche.calendar.mode.v1";
 const DAY_FRAME_KEY = "woche.dayframe.v1";
+// Per browser, like the view: whether the Weichenstellung is folded away.
+const TRIAGE_COLLAPSED_KEY = "woche.triage.collapsed.v1";
 const CALENDAR_MODES = ["day", "week", "month"];
 const BACKUP_EXPORTED_AT_KEY = "woche.backup.exportedAt.v1";
 const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
 const BACKUP_REMINDER_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const dom = {
+  dayTriageToggle: document.getElementById("dayTriageToggle"),
+  dayTriageToggleLabel: document.getElementById("dayTriageToggleLabel"),
+  dayTriageBody: document.getElementById("dayTriageBody"),
   dayFocusTaskSelect: document.getElementById("dayFocusTaskSelect"),
   dayFocusSelectNote: document.getElementById("dayFocusSelectNote"),
   syncStatus: document.getElementById("syncStatus"),
@@ -2674,6 +2679,41 @@ function triageDayLabel(entry) {
   return { day, reason: entry.nextWeek ? "neue Woche" : TRIAGE_REASONS[entry.reason] };
 }
 
+function isTriageCollapsed() {
+  if (typeof ui.triageCollapsed === "boolean") return ui.triageCollapsed;
+  try {
+    return window.localStorage.getItem(TRIAGE_COLLAPSED_KEY) === "1";
+  } catch (error) {
+    return Boolean(ui.triageCollapsed);
+  }
+}
+
+/** Folded: only the head with the count stays, everything else is out of the way. */
+function applyTriageCollapsed() {
+  const collapsed = isTriageCollapsed();
+  dom.dayTriage.classList.toggle("is-collapsed", collapsed);
+  dom.dayTriageBody.hidden = collapsed;
+  dom.dayTriageToggle.setAttribute("aria-expanded", String(!collapsed));
+  dom.dayTriageToggleLabel.textContent = collapsed ? "Ausklappen" : "Einklappen";
+  dom.dayTriageToggle.title = collapsed
+    ? "Weichenstellung ausklappen: alle liegen gebliebenen Aufgaben zeigen"
+    : "Weichenstellung einklappen";
+  if (collapsed) dom.dayTriageAllBtn.hidden = true;
+}
+
+function toggleTriageCollapsed() {
+  const collapsed = !isTriageCollapsed();
+  ui.triageCollapsed = collapsed;
+  try {
+    if (collapsed) window.localStorage.setItem(TRIAGE_COLLAPSED_KEY, "1");
+    else window.localStorage.removeItem(TRIAGE_COLLAPSED_KEY);
+  } catch (error) {
+    // Blocked storage: the choice holds until the page is reloaded.
+  }
+  renderAll();
+  dom.dayTriageToggle.focus();
+}
+
 function renderDayTriage(dayKey, todayKey) {
   const { leftovers, plan, capacitySeconds } = dayKey === todayKey
     ? triagePlan(todayKey)
@@ -2690,7 +2730,8 @@ function renderDayTriage(dayKey, todayKey) {
     + (capacitySeconds
       ? `Vorschläge berücksichtigen, was auf den Tagen schon liegt, und deine Tageskapazität von ${formatDuration(capacitySeconds, "long")}.`
       : "Vorschläge legen sie auf die Tage, auf denen am wenigsten liegt.");
-  dom.dayTriageAllBtn.hidden = leftovers.length < 2;
+  dom.dayTriageAllBtn.hidden = leftovers.length < 2 || isTriageCollapsed();
+  applyTriageCollapsed();
 
   dom.dayTriageList.innerHTML = leftovers.map((task) => {
     const entry = plan.get(task.id);
@@ -5938,6 +5979,7 @@ dom.taskCategory.addEventListener("change", updateEstimateHint);
 dom.forecastCarryBtn.addEventListener("click", carryOverLeftovers);
 dom.dayTriageList.addEventListener("click", handleTriageClick);
 dom.dayTriageAllBtn.addEventListener("click", distributeLeftovers);
+dom.dayTriageToggle.addEventListener("click", toggleTriageCollapsed);
 dom.completeTaskBtn.addEventListener("click", () => {
   const task = editingTaskOrNotify();
   if (!task) return;

@@ -306,10 +306,18 @@
                 <p class="section-kicker">Weichenstellung</p>
                 <h3 id="dayTriageTitle">Liegen geblieben <span class="panel-count" id="dayTriageCount">0</span></h3>
               </div>
-              <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+              <div class="triage-head-actions">
+                <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+                <button type="button" class="triage-toggle" id="dayTriageToggle" aria-expanded="true" aria-controls="dayTriageBody">
+                  <span id="dayTriageToggleLabel">Einklappen</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </button>
+              </div>
             </div>
-            <p class="triage-intro" id="dayTriageIntro"></p>
-            <ul class="triage-list" id="dayTriageList"></ul>
+            <div class="triage-body" id="dayTriageBody">
+              <p class="triage-intro" id="dayTriageIntro"></p>
+              <ul class="triage-list" id="dayTriageList"></ul>
+            </div>
           </section>
           <section class="triage deadline-watch" id="dayDeadlines" aria-labelledby="dayDeadlinesTitle" hidden>
             <div class="triage-head">
