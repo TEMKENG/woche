@@ -41,7 +41,8 @@ def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
     return proc
 
 
-def wait_health(base: str, timeout: float = 15.0) -> None:
+def wait_health(base: str, timeout: float = 60.0) -> None:
+    """Ein kalter CI-Runner braucht für den PowerShell-Start oft länger als lokal."""
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
