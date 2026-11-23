@@ -6094,8 +6094,9 @@ dom.taskDialog.addEventListener("click", (event) => {
 
 dom.taskDialog.addEventListener("close", () => {
   document.body.classList.remove("modal-open");
-  // Closed by the browser (Esc): leave no editing state behind.
-  if (ui.editingId || ui.dialogBase || ui.dialogFormStart) closeTaskDialog();
+  // Closed by the browser (Esc): leave no editing state behind. The event
+  // arrives asynchronously; if the dialog was reopened in between, it is not ours to reset.
+  if (!dom.taskDialog.open && (ui.editingId || ui.dialogBase || ui.dialogFormStart)) closeTaskDialog();
 });
 
 // Esc keeps working as before; with unsaved input it asks first, like Alt+Q.
