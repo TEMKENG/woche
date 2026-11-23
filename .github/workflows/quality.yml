@@ -20,6 +20,7 @@ on:
       - deadline.js
       - sync-merge.js
       - shared-store.js
+      - category-search.js
       - index.html
       - styles.css
       - serve.ps1

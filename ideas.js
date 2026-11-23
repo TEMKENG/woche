@@ -12,6 +12,7 @@
  */
 import { CATEGORIES, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
 import { fold, resolveCategoryTag } from "./quick-entry.js";
+import { categoryFilter, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
 
 export { IDEA_LIMIT, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea, normalizeIdeas } from "./state-model.js";
 
@@ -47,11 +48,16 @@ function ideaSearchText(idea) {
   return fold([idea.title, idea.notes, category ? category.label : "", idea.category || ""].join(" | "));
 }
 
-/** Every word of the query must appear (AND), umlauts folded, like the focus search. */
+/**
+ * Every word of the query must appear (AND), umlauts folded, like the focus
+ * search; "#term" filters by category label or key ("#Gebe" -> Glaube & Gebet).
+ */
 export function filterIdeas(ideas, query) {
-  const words = fold(query || "").split(/\s+/).filter(Boolean);
-  if (!words.length) return ideas.slice();
+  const filter = categoryFilter(query || "");
+  const words = fold(splitCategoryQuery(query || "").words.join(" ")).split(/\s+/).filter(Boolean);
+  if (!words.length && !filter) return ideas.slice();
   return ideas.filter((idea) => {
+    if (!passesCategoryFilter(filter, idea.category)) return false;
     const text = ideaSearchText(idea);
     return words.every((word) => text.includes(word));
   });

@@ -118,6 +118,7 @@ import {
   stampChanges,
 } from "./sync-merge.js";
 import { createSharedStore } from "./shared-store.js";
+import { categoryFilter, matchCategories, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -1528,14 +1529,49 @@ function focusSearchText(task) {
   ].join(" | "));
 }
 
-/** Every word of the query must appear somewhere (AND), in any order. */
+/**
+ * Every word of the query must appear somewhere (AND), in any order.
+ * "#term" means a category, found by its label or key ("#Gebe" → Glaube & Gebet).
+ */
 function filterFocusTasks(tasks, query) {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return tasks.slice();
+  const filter = categoryFilter(query);
+  const words = fold(splitCategoryQuery(query).words.join(" ")).split(/\s+/).filter(Boolean);
+  if (!words.length && !filter) return tasks.slice();
   return tasks.filter((task) => {
+    if (!passesCategoryFilter(filter, task.category)) return false;
     const text = focusSearchText(task);
     return words.every((word) => text.includes(word));
   });
+}
+
+/**
+ * Which categories a "#term" in the query stands for, as buttons. Picking
+ * one makes the filter exact ("#gebe" → "#glaube").
+ */
+function focusCategoryHints(query) {
+  const hints = splitCategoryQuery(query).categoryTerms.flatMap((term) => {
+    const matches = matchCategories(term);
+    if (matches.length === 1 && matches[0].key === term.toLowerCase()) return [];
+    return matches.slice(0, 4).map((match) => ({ term, ...match }));
+  });
+  if (!hints.length) return "";
+  return `
+    <li class="focus-category-hints">
+      <span>Kategorie</span>
+      ${hints.map((hint) => {
+        const category = CATEGORIES[hint.key];
+        return `<button type="button" class="focus-category-chip" data-focus-category="${escapeHtml(hint.key)}" data-focus-term="${escapeHtml(hint.term)}"
+          aria-label="Nur Kategorie ${escapeHtml(category.label)} zeigen">${categoryIcon(hint.key)}<span>${escapeHtml(category.label)}</span></button>`;
+      }).join("")}
+    </li>`;
+}
+
+/** Replaces "#term" in the shared query with the exact "#key" of the chosen category. */
+function chooseFocusCategory(term, key) {
+  ui.focusQuery = (ui.focusQuery || "").split(/(\s+)/)
+    .map((token) => (token.toLowerCase() === `#${term.toLowerCase()}` ? `#${key}` : token))
+    .join("");
+  renderFocusSearch();
 }
 
 /**
@@ -1593,13 +1629,14 @@ function renderFocusSearchBox(box, running) {
   }
 
   const matches = filterFocusTasks(candidates, query);
+  const hints = focusCategoryHints(query);
   box.results.hidden = false;
   box.status.textContent = matches.length ? `${matches.length} Treffer` : "Keine Treffer";
   if (!matches.length) {
     const wider = box.scope === "day"
       ? '<button type="button" class="focus-results-reset" data-focus-search-week>In der ganzen Woche suchen</button>'
       : "";
-    box.results.innerHTML = `
+    box.results.innerHTML = `${hints}
       <li class="focus-results-empty">
         <span>Keine offene Aufgabe zu „${escapeHtml(query)}“ ${box.scope === "day" ? "an diesem Tag" : "in dieser Woche"}.</span>
         ${wider}
@@ -1612,7 +1649,7 @@ function renderFocusSearchBox(box, running) {
   const todayKey = isoDate(new Date());
   // Today's tasks first: they are the ones the focus can start.
   matches.sort((a, b) => Number(isFocusable(b, todayKey)) - Number(isFocusable(a, todayKey)));
-  box.results.innerHTML = matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
+  box.results.innerHTML = hints + matches.slice(0, FOCUS_RESULT_LIMIT).map((task) => {
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
     const longDay = formatDayLong(parseISODate(task.day));
     if (!isFocusable(task, todayKey)) {
@@ -5450,6 +5487,12 @@ focusSearchBoxes().forEach((box) => {
   box.results.addEventListener("click", (event) => {
     if (event.target.closest("[data-focus-search-reset]")) {
       clearFocusSearch({ refocus: box.input });
+      return;
+    }
+    const chip = event.target.closest("[data-focus-category]");
+    if (chip) {
+      chooseFocusCategory(chip.dataset.focusTerm, chip.dataset.focusCategory);
+      box.input.focus();
       return;
     }
     if (event.target.closest("[data-focus-search-week]")) {

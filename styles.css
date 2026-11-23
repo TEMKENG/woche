@@ -6990,3 +6990,39 @@ button.session-item:hover {
   font-size: var(--fs-xs);
   line-height: 1.4;
 }
+
+/* --------------------------------------------------------------------------
+   Focus search: "#term" shows the matching categories as chips
+   -------------------------------------------------------------------------- */
+
+.focus-category-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.focus-category-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.focus-category-chip:hover {
+  background: var(--surface-strong);
+}
+
+.focus-category-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
