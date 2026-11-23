@@ -81,7 +81,10 @@ def test_alt_q_closes_the_idea_dialog_with_guard(page):
     assert is_open(page, "ideaDialog")
     page.keyboard.press("Alt+KeyQ")
     assert not is_open(page, "ideaDialog")
+    # Right away again: the focus must not stay in the hidden title field.
+    assert page.evaluate("!document.getElementById('ideaDialog').contains(document.activeElement)")
     page.keyboard.press("i")
+    page.locator("#ideaDialog").wait_for(state="visible")
     page.fill("#ideaTitle", "Halbe Idee")
     page.keyboard.press("Alt+KeyQ")
     assert is_open(page, "ideaDialog")
