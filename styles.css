@@ -2900,6 +2900,8 @@ kbd {
 
 .modal-actions {
   display: flex;
+  /* Five buttons (Löschen, Duplizieren, Erledigt, Abbrechen, Speichern) do not fit in one row. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 7px;
