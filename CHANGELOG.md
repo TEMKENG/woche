@@ -11,9 +11,17 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
+- **Ideen-Inbox / Ideenparkplatz** (`feat/idea-inbox`): ein eigener Bereich (Reiter **Ideen**, Taste `5`) für Gedanken, die noch keine geplante Aufgabe sind. Eine Idee braucht nur einen Titel. Notiz und Kategorie sind optional, Datum, Dauer, Priorität und Uhrzeit gibt es nicht.
+  - **Schnell erfassen:** von überall mit `I` (kleiner Dialog, `Enter` parkt, die aktuelle Ansicht bleibt) oder im Feld oben in der Ideen-Ansicht. `#kategorie` funktioniert wie in der Schnellzeile, alles andere bleibt Text („morgen“ oder „1h“ werden in einer Idee nicht als Termin gelesen).
+  - **Verwalten:** ansehen und bearbeiten (Klick auf die Zeile), durchsuchen (Titel, Notiz, Kategorie, Umlaute egal), archivieren, zurückholen, löschen, jeweils mit *Rückgängig*.
+  - **Zur Aufgabe:** öffnet den normalen Aufgabendialog mit Titel, Notiz und Kategorie der Idee. Tag, Uhrzeit und Priorität wählst du dort. Erst beim Speichern wird die Idee archiviert und merkt sich „→ Aufgabe am …“. Abbrechen lässt sie geparkt.
+  - **Getrennt von Aufgaben:** Ideen liegen in einer eigenen Liste `state.ideas`. Sie erscheinen nicht im Fokus, blockieren keine Kalenderzeit und zählen weder zur Wochenlast, zur Prognose, zur Weichenstellung noch zum Lückenlotsen.
+  - Neues reines Modul `ideas.js`. `normalizeState` erhält die Ideen (validiert in `state-model.js`). Export und Import enthalten sie, die Import-Vorschau zählt sie. Ältere Exporte ohne Ideen importieren weiter mit leerer Inbox.
+
 - **Suche in Tages- und Wochenansicht** (`feat/day-week-search`): Das Fokus-Panel der Tagesansicht hat jetzt dasselbe Suchfeld wie die Woche. In der Tagesansicht durchsucht es den angezeigten Tag, in der Wochenansicht die angezeigte Woche. Der Suchbegriff bleibt beim Wechsel zwischen Tag und Woche stehen und lässt sich mit × oder `Esc` löschen. `/` setzt den Cursor in das sichtbare Feld. Findet die Tagessuche nichts, bietet sie **In der ganzen Woche suchen** an. Beide Panels nutzen eine gemeinsame Implementierung, keine zweite Suche.
 
 ### Changed
+- **Export-Format:** Exporte enthalten zusätzlich `ideas`. Ein Build vor der Ideen-Inbox liest solche Exporte weiter, verwirft die Ideen aber beim Import.
 - **Fokusmodus nur für heute** (`fix/focus-mode-today-only`): Auswählen und starten lassen sich nur noch offene Aufgaben, die für den heutigen Kalendertag geplant sind, einschließlich heutiger Serientermine und auf heute verschobener Termine. Zukünftige und überfällige Aufgaben sind auch über Suche, Lückenlotse, Play-Knopf oder direkte Aufrufe nicht startbar. Die Regel liegt als reines Modul in `focus-policy.js`, die Prüfung sitzt zusätzlich in `startTimer` und `activateFocusTask`. Ein Hinweis bietet *Auf heute legen* an (mit Rückgängig). Ein laufender Timer von gestern läuft weiter. Die Tagesansicht zeigt immer den Fokus von heute, auch wenn ein anderer Tag angezeigt wird. Play-Knöpfe gibt es nur noch an heutigen Aufgaben. Die Fokus-Suche findet weiter die ganze Woche, Treffer anderer Tage öffnen aber die Details statt den Fokus zu setzen.
 
 ### Fixed

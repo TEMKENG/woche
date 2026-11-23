@@ -69,7 +69,7 @@ def test_import_warning_names_full_replacement(page, tmp_path):
     file.write_text(json.dumps(imported), encoding="utf-8")
     page.set_input_files("#importInput", str(file))
     page.locator("#importPreviewDialog").wait_for(state="visible")
-    assert "alle Aufgaben und Zeiterfassungen" in page.text_content("#importPreviewNotice")
+    assert "alle Aufgaben, Zeiterfassungen und Ideen" in page.text_content("#importPreviewNotice")
     assert page.text_content("#importTaskCount") == "1"
     assert page.text_content("#importSessionCount") == "1"
     assert [t["id"] for t in stored(page)["tasks"]] == ["vorher"]

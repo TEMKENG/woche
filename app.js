@@ -93,6 +93,7 @@ import {
   wanderAgeDays,
 } from "./leftover-triage.js";
 import { focusBlockReason, focusCandidates, isFocusable, resolveFocus } from "./focus-policy.js";
+import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -112,6 +113,29 @@ const dom = {
   dayView: document.getElementById("dayView"),
   weekView: document.getElementById("weekView"),
   reviewView: document.getElementById("reviewView"),
+  ideasView: document.getElementById("ideasView"),
+  ideasTabCount: document.getElementById("ideasTabCount"),
+  ideaCaptureForm: document.getElementById("ideaCaptureForm"),
+  ideaCaptureInput: document.getElementById("ideaCaptureInput"),
+  ideaSearch: document.getElementById("ideaSearch"),
+  ideaSearchClear: document.getElementById("ideaSearchClear"),
+  ideasCount: document.getElementById("ideasCount"),
+  ideasList: document.getElementById("ideasList"),
+  ideasEmpty: document.getElementById("ideasEmpty"),
+  ideasArchive: document.getElementById("ideasArchive"),
+  ideasArchiveCount: document.getElementById("ideasArchiveCount"),
+  ideasArchiveList: document.getElementById("ideasArchiveList"),
+  ideaDialog: document.getElementById("ideaDialog"),
+  ideaForm: document.getElementById("ideaForm"),
+  ideaDialogKicker: document.getElementById("ideaDialogKicker"),
+  ideaDialogHeading: document.getElementById("ideaDialogHeading"),
+  ideaTitle: document.getElementById("ideaTitle"),
+  ideaNotes: document.getElementById("ideaNotes"),
+  ideaCategory: document.getElementById("ideaCategory"),
+  saveIdeaBtn: document.getElementById("saveIdeaBtn"),
+  deleteIdeaBtn: document.getElementById("deleteIdeaBtn"),
+  convertIdeaBtn: document.getElementById("convertIdeaBtn"),
+  importIdeaCount: document.getElementById("importIdeaCount"),
   viewSwitch: document.getElementById("viewSwitch"),
   viewTabs: Array.from(document.querySelectorAll(".view-tab")),
   brandLink: document.getElementById("brandLink"),
@@ -326,11 +350,15 @@ const rememberedView = (() => {
 })();
 
 const ui = {
-  view: ["week", "calendar"].includes(rememberedView) ? rememberedView : "day",
+  view: ["week", "calendar", "ideas"].includes(rememberedView) ? rememberedView : "day",
   anchor: new Date(),
   editingId: null,
   // One query for the focus search of the day and the week panel.
   focusQuery: "",
+  // Ideen-Inbox: the idea open in its dialog, the idea being turned into a task, the search.
+  editingIdeaId: null,
+  fromIdeaId: null,
+  ideaQuery: "",
   // "occurrence" or "series" while a single occurrence of a series is open.
   editScope: null,
   calendarMode: (() => {
@@ -382,7 +410,7 @@ applyTheme(storedTheme());
 
 const initialParams = new URLSearchParams(window.location.search);
 const requestedView = initialParams.get("view");
-if (["day", "week", "calendar", "review"].includes(requestedView)) ui.view = requestedView;
+if (["day", "week", "calendar", "review", "ideas"].includes(requestedView)) ui.view = requestedView;
 if (CALENDAR_MODES.includes(initialParams.get("cal"))) ui.calendarMode = initialParams.get("cal");
 if (initialParams.get("week") && isISODate(initialParams.get("week"))) {
   ui.anchor = parseISODate(initialParams.get("week"));
@@ -704,6 +732,8 @@ function renderAll() {
   renderForecast();
   renderReview();
   if (ui.view === "calendar") renderCalendar();
+  renderIdeasTabCount();
+  if (ui.view === "ideas") renderIdeas();
   updateDocumentTitle();
   syncLiveTicker();
 }
@@ -2465,6 +2495,10 @@ function updateDocumentTitle() {
     document.title = `Kalender · ${dom.calendarLabel ? dom.calendarLabel.textContent : ""} — woche.`;
     return;
   }
+  if (ui.view === "ideas") {
+    document.title = "Ideen — woche.";
+    return;
+  }
   document.title = "woche. — Dein Wochen-Tracker";
 }
 
@@ -2626,12 +2660,13 @@ function syncViewTabs() {
   });
 }
 
-const VIEW_ORDER = ["day", "week", "calendar", "review"];
+const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas"];
 const KEYBOARD_HINTS = {
-  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
-  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
-  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4", "Ansicht"]],
+  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
+  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
+  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"]],
+  ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5", "Ansicht"]],
 };
 
 /**
@@ -2643,7 +2678,7 @@ const KEYBOARD_HINTS = {
 function withTransition(direction, update) {
   update();
   if (reducedMotion.matches) return;
-  const view = [dom.dayView, dom.weekView, dom.reviewView].find((element) => !element.hidden);
+  const view = [dom.dayView, dom.weekView, dom.reviewView, dom.ideasView].find((element) => element && !element.hidden);
   if (!view) return;
   view.classList.remove("is-entering-next", "is-entering-prev");
   void view.offsetWidth;
@@ -2665,12 +2700,14 @@ function applyView(view) {
   dom.weekView.hidden = view !== "week";
   dom.reviewView.hidden = view !== "review";
   dom.calendarView.hidden = view !== "calendar";
+  dom.ideasView.hidden = view !== "ideas";
   syncViewTabs();
   renderKeyboardHints();
   updateDocumentTitle();
   if (view === "day") renderDayView();
   if (view === "review") renderReview();
   if (view === "calendar") renderCalendar();
+  if (view === "ideas") renderIdeas();
 }
 
 function switchView(view) {
@@ -2702,6 +2739,7 @@ function shiftDay(amount) {
 
 /** Arrow navigation follows the current view: one day in the day view, one week elsewhere. */
 function shiftPeriod(amount) {
+  if (ui.view === "ideas") return; // ideas have no time to browse
   if (ui.view === "day") shiftDay(amount);
   else if (ui.view === "calendar") shiftCalendar(amount);
   else shiftWeek(amount);
@@ -2879,6 +2917,281 @@ function activateFocusTask(task) {
 }
 
 /* --------------------------------------------------------------------------
+   Ideen-Inbox: park a thought in seconds, without day, duration or priority.
+   Ideas live in state.ideas, apart from tasks, so they never count as load,
+   never block calendar time and never show up in the focus. Only "Zur
+   Aufgabe" turns one into a task – through the normal task dialog.
+   -------------------------------------------------------------------------- */
+
+function ideaById(ideaId) {
+  return (state.ideas || []).find((idea) => idea.id === ideaId) || null;
+}
+
+function renderIdeasTabCount() {
+  if (!dom.ideasTabCount) return;
+  const open = (state.ideas || []).filter((idea) => !idea.archived).length;
+  dom.ideasTabCount.hidden = open === 0;
+  dom.ideasTabCount.textContent = String(open);
+  dom.ideasTabCount.setAttribute("aria-label", `${open} offene ${plural(open, "Idee", "Ideen")}`);
+}
+
+function ideaAge(createdAt) {
+  const days = daysBetween(new Date(), new Date(createdAt));
+  if (days <= 0) return "heute";
+  if (days === 1) return "gestern";
+  if (days < 14) return `vor ${days} Tagen`;
+  const weeks = Math.round(days / 7);
+  return weeks < 9 ? `vor ${weeks} Wochen` : `seit ${formatDayShort(new Date(createdAt))}`;
+}
+
+function ideaRowMarkup(idea) {
+  const category = idea.category ? CATEGORIES[idea.category] : null;
+  const title = escapeHtml(idea.title);
+  const id = escapeHtml(idea.id);
+  const notes = idea.notes ? `<p class="idea-notes">${escapeHtml(idea.notes.length > 160 ? `${idea.notes.slice(0, 157)}…` : idea.notes)}</p>` : "";
+  const chip = category
+    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(idea.category)}${category.label}</span>`
+    : "";
+  const converted = idea.convertedTo
+    ? `<span class="idea-converted">→ Aufgabe ${idea.convertedTo.day ? `am ${formatDayShort(parseISODate(idea.convertedTo.day))}` : ""}</span>`
+    : "";
+  const meta = [chip, converted, `<span>${idea.archived ? "geparkt " : ""}${ideaAge(idea.createdAt)}</span>`].filter(Boolean).join('<span aria-hidden="true">·</span>');
+  const actions = idea.archived
+    ? `${idea.convertedTo ? "" : `<button type="button" class="triage-btn" data-idea-action="restore" data-idea-id="${id}" aria-label="„${title}“ zurück in die Inbox">Zurückholen</button>`}
+       <button type="button" class="triage-btn is-quiet" data-idea-action="delete" data-idea-id="${id}" aria-label="„${title}“ endgültig löschen">Löschen</button>`
+    : `<button type="button" class="triage-btn is-primary" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
+       <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
+  return `
+    <li class="idea-row ${idea.archived ? "is-archived" : ""}" data-idea-row="${id}">
+      <div class="idea-copy">
+        <button type="button" class="idea-open" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ ansehen und bearbeiten" aria-describedby="idea-meta-${id}"><strong>${title}</strong></button>
+        ${notes}
+        <small class="idea-meta" id="idea-meta-${id}">${meta}</small>
+      </div>
+      <div class="idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
+    </li>`;
+}
+
+function renderIdeas() {
+  if (!dom.ideasView) return;
+  const ideas = state.ideas || [];
+  const query = ui.ideaQuery.trim();
+  const { open, archived } = partitionIdeas(filterIdeas(ideas, query));
+  const totalOpen = ideas.filter((idea) => !idea.archived).length;
+  const totalArchived = ideas.length - totalOpen;
+
+  if (dom.ideaSearch.value !== ui.ideaQuery) dom.ideaSearch.value = ui.ideaQuery;
+  dom.ideaSearchClear.hidden = !query;
+  dom.ideasCount.textContent = query
+    ? `${open.length + archived.length} ${plural(open.length + archived.length, "Treffer", "Treffer")} zu „${query}“`
+    : `${totalOpen} ${plural(totalOpen, "Idee", "Ideen")} geparkt`;
+
+  dom.ideasList.innerHTML = open.map(ideaRowMarkup).join("");
+  dom.ideasEmpty.hidden = open.length > 0;
+  dom.ideasEmpty.textContent = query
+    ? (archived.length ? "In der Inbox nichts dazu – aber im Archiv." : `Keine Idee zu „${query}“.`)
+    : "Noch nichts geparkt. Halte oben fest, was dir durch den Kopf geht – ohne Datum, ohne Dauer.";
+
+  dom.ideasArchive.hidden = totalArchived === 0;
+  dom.ideasArchiveCount.textContent = String(query ? archived.length : totalArchived);
+  dom.ideasArchiveList.innerHTML = archived.map(ideaRowMarkup).join("");
+  if (query && archived.length && !open.length) dom.ideasArchive.open = true;
+}
+
+/** Adds a parked idea (with undo) and returns it. */
+function addIdea({ title, notes = "", category = null }) {
+  const idea = createIdea({ id: uid("idea"), title, notes, category });
+  if (!idea) return null;
+  state.ideas = state.ideas || [];
+  state.ideas.push(idea);
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`Idee geparkt: „${idea.title}“`, {
+    label: "Rückgängig",
+    action: () => {
+      state.ideas = state.ideas.filter((item) => item.id !== idea.id);
+      saveState();
+      renderAll();
+    },
+  });
+  return idea;
+}
+
+function captureIdeaFromInput() {
+  const { title, category } = parseIdeaText(dom.ideaCaptureInput.value);
+  if (!title) {
+    dom.ideaCaptureInput.focus();
+    return;
+  }
+  addIdea({ title, category });
+  dom.ideaCaptureInput.value = "";
+  dom.ideaCaptureInput.focus();
+}
+
+function populateIdeaCategorySelect() {
+  if (!dom.ideaCategory) return;
+  dom.ideaCategory.innerHTML = '<option value="">Ohne Kategorie</option>'
+    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}">${category.label}</option>`).join("");
+}
+
+/** Opens the small idea dialog: empty for a quick capture (key I), filled to edit. */
+function openIdeaDialog(ideaId = null) {
+  const idea = ideaId ? ideaById(ideaId) : null;
+  if (ideaId && !idea) return;
+  ui.editingIdeaId = idea ? idea.id : null;
+  dom.ideaForm.reset();
+  dom.ideaTitle.setCustomValidity("");
+  dom.ideaDialogKicker.textContent = idea ? (idea.archived ? "Archivierte Idee" : "Idee") : "Idee parken";
+  dom.ideaDialogHeading.textContent = idea ? "Idee ansehen und bearbeiten" : "Was geht dir durch den Kopf?";
+  dom.ideaTitle.value = idea ? idea.title : "";
+  dom.ideaNotes.value = idea ? idea.notes : "";
+  dom.ideaCategory.value = idea && idea.category ? idea.category : "";
+  dom.saveIdeaBtn.textContent = idea ? "Speichern" : "Parken";
+  dom.deleteIdeaBtn.hidden = !idea;
+  dom.convertIdeaBtn.hidden = !idea || Boolean(idea.convertedTo);
+  if (!dom.ideaDialog.open) dom.ideaDialog.showModal();
+  document.body.classList.add("modal-open");
+  window.setTimeout(() => {
+    dom.ideaTitle.focus();
+    if (idea) dom.ideaTitle.select();
+  }, 40);
+}
+
+function closeIdeaDialog() {
+  if (dom.ideaDialog.open) dom.ideaDialog.close();
+  document.body.classList.remove("modal-open");
+  ui.editingIdeaId = null;
+}
+
+function saveIdeaFromDialog(event) {
+  event.preventDefault();
+  const parsed = parseIdeaText(dom.ideaTitle.value);
+  if (!parsed.title) {
+    dom.ideaTitle.setCustomValidity("Gib der Idee ein paar Worte.");
+    dom.ideaTitle.reportValidity();
+    return;
+  }
+  const category = dom.ideaCategory.value || parsed.category || null;
+  const notes = dom.ideaNotes.value.trim();
+  const idea = ui.editingIdeaId ? ideaById(ui.editingIdeaId) : null;
+  if (ui.editingIdeaId && !idea) {
+    // Deleted in another tab meanwhile: keep the text as a new idea instead of losing it.
+    closeIdeaDialog();
+    addIdea({ title: parsed.title, notes, category });
+    return;
+  }
+  closeIdeaDialog();
+  if (!idea) {
+    addIdea({ title: parsed.title, notes, category });
+    return;
+  }
+  Object.assign(idea, { title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
+  saveState();
+  renderAll();
+  showToast("Idee gespeichert.");
+}
+
+function setIdeaArchived(ideaId, archived) {
+  const idea = ideaById(ideaId);
+  if (!idea) return;
+  idea.archived = archived;
+  idea.updatedAt = Date.now();
+  saveState();
+  renderAll();
+  showToast(archived ? `„${idea.title}“ archiviert.` : `„${idea.title}“ ist zurück in der Inbox.`, {
+    label: "Rückgängig",
+    action: () => {
+      const current = ideaById(ideaId);
+      if (!current) return;
+      current.archived = !archived;
+      saveState();
+      renderAll();
+    },
+  });
+}
+
+function deleteIdea(ideaId) {
+  const index = (state.ideas || []).findIndex((idea) => idea.id === ideaId);
+  if (index < 0) return;
+  const [removed] = state.ideas.splice(index, 1);
+  saveState();
+  renderAll();
+  showToast(`„${removed.title}“ gelöscht.`, {
+    label: "Rückgängig",
+    action: () => {
+      if (ideaById(removed.id)) return;
+      state.ideas.splice(Math.min(index, state.ideas.length), 0, removed);
+      saveState();
+      renderAll();
+    },
+  });
+}
+
+/** Opens the task dialog prefilled from the idea; the idea is archived only once the task is saved. */
+function convertIdea(ideaId) {
+  const idea = ideaById(ideaId);
+  if (!idea || idea.convertedTo) return;
+  closeIdeaDialog();
+  openTaskDialog(null, isoDate(new Date()), { fromIdea: idea.id });
+}
+
+function handleIdeaListClick(event) {
+  const button = event.target.closest("[data-idea-action]");
+  if (!button) {
+    const row = event.target.closest("[data-idea-row]");
+    if (row && !event.target.closest("button, a, .idea-actions")) openIdeaDialog(row.dataset.ideaRow);
+    return;
+  }
+  const ideaId = button.dataset.ideaId;
+  const action = button.dataset.ideaAction;
+  if (action === "edit") openIdeaDialog(ideaId);
+  else if (action === "convert") convertIdea(ideaId);
+  else if (action === "archive") setIdeaArchived(ideaId, true);
+  else if (action === "restore") setIdeaArchived(ideaId, false);
+  else if (action === "delete") deleteIdea(ideaId);
+}
+
+populateIdeaCategorySelect();
+dom.ideaCaptureForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  captureIdeaFromInput();
+});
+dom.ideaSearch.addEventListener("input", () => {
+  ui.ideaQuery = dom.ideaSearch.value;
+  renderIdeas();
+});
+dom.ideaSearch.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && dom.ideaSearch.value) {
+    event.preventDefault();
+    ui.ideaQuery = "";
+    renderIdeas();
+  }
+});
+dom.ideaSearchClear.addEventListener("click", () => {
+  ui.ideaQuery = "";
+  renderIdeas();
+  dom.ideaSearch.focus();
+});
+dom.ideasList.addEventListener("click", handleIdeaListClick);
+dom.ideasArchiveList.addEventListener("click", handleIdeaListClick);
+dom.ideaForm.addEventListener("submit", saveIdeaFromDialog);
+dom.ideaTitle.addEventListener("input", () => dom.ideaTitle.setCustomValidity(""));
+dom.ideaDialog.querySelectorAll("[data-close-idea]").forEach((button) => button.addEventListener("click", closeIdeaDialog));
+dom.ideaDialog.addEventListener("close", () => {
+  document.body.classList.remove("modal-open");
+  ui.editingIdeaId = null;
+});
+dom.deleteIdeaBtn.addEventListener("click", () => {
+  const ideaId = ui.editingIdeaId;
+  closeIdeaDialog();
+  if (ideaId) deleteIdea(ideaId);
+});
+dom.convertIdeaBtn.addEventListener("click", () => {
+  if (ui.editingIdeaId) convertIdea(ui.editingIdeaId);
+});
+
+/* --------------------------------------------------------------------------
    Task dialog
    -------------------------------------------------------------------------- */
 
@@ -2955,6 +3268,8 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
 
   const cloning = Boolean(options.clone && task);
   const series = taskSeries(task);
+  const fromIdea = !task && options.fromIdea ? ideaById(options.fromIdea) : null;
+  ui.fromIdeaId = fromIdea ? fromIdea.id : null;
   ui.editingId = cloning ? null : (task ? task.id : null);
   ui.cloneMode = cloning;
   ui.editScope = task && task.seriesId && !cloning ? (options.scope || "occurrence") : null;
@@ -2991,6 +3306,16 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.taskEstimateCustom.required = dom.taskEstimate.value === "custom";
   dom.completeTaskBtn.textContent = task && task.done ? "Wieder öffnen" : "Als erledigt markieren";
   fillRepeatForm(!cloning && series && series.repeat ? series : null, ui.modalDay);
+  if (fromIdea) {
+    // Everything the idea knows carries over; day, time and priority are chosen now.
+    const draft = taskDraftFromIdea(fromIdea);
+    dom.taskTitle.value = draft.title;
+    dom.taskNotes.value = draft.notes;
+    if (draft.category) dom.taskCategory.value = draft.category;
+    dom.taskDialogKicker.textContent = "Idee planen";
+    dom.taskDialogHeading.textContent = "Aus der Idee wird eine Aufgabe";
+    dom.saveTaskBtn.textContent = "Als Aufgabe planen";
+  }
   fillTiming(options.time !== undefined ? options.time : (source ? source.time : null), task);
   renderScope(task);
   renderDayPicker(ui.modalDay);
@@ -3622,9 +3947,11 @@ function closeTaskDialog() {
   ui.editingId = null;
   ui.editScope = null;
   ui.cloneMode = false;
+  ui.fromIdeaId = null;
 }
 
 function saveTaskFromForm(event) {
+  let convertedIdea = null;
   event.preventDefault();
   const wasClone = ui.cloneMode;
   const title = dom.taskTitle.value.trim();
@@ -3721,13 +4048,21 @@ function saveTaskFromForm(event) {
       const firstKey = newTask.repeat ? nextOccurrenceKey(newTask, isoDate(new Date())) : null;
       state.focusTaskId = newTask.repeat ? (firstKey ? `${newTask.id}~${firstKey}` : null) : newTask.id;
     }
+    // Only a saved task archives its idea; cancelling the dialog leaves the idea parked.
+    const idea = ui.fromIdeaId ? ideaById(ui.fromIdeaId) : null;
+    if (idea) {
+      Object.assign(idea, markConverted(idea, newTask));
+      convertedIdea = idea;
+    }
   }
 
   state.isDemo = false;
   saveState();
   closeTaskDialog();
   renderAll();
-  showToast(task ? "Aufgabe aktualisiert." : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant."));
+  showToast(convertedIdea
+    ? `Idee geplant für ${formatDayLong(parseISODate(convertedIdea.convertedTo.day))} – sie liegt jetzt im Archiv.`
+    : (task ? "Aufgabe aktualisiert." : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant.")));
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
@@ -3796,6 +4131,7 @@ function exportData() {
     exportedAt: new Date().toISOString(),
     tasks: state.tasks,
     sessions: state.sessions,
+    ideas: state.ideas,
     focusTaskId: state.focusTaskId,
     activeTimer: state.activeTimer,
   };
@@ -3914,6 +4250,10 @@ function prepareImport(payload) {
   if (source.sessions !== undefined && !Array.isArray(source.sessions)) {
     throw new Error("Der Export enthält keine gültige Zeiterfassungsliste.");
   }
+  // Older exports have no ideas at all; that is fine and gives an empty inbox.
+  if (source.ideas !== undefined && !Array.isArray(source.ideas)) {
+    throw new Error("Der Export enthält keine gültige Ideenliste.");
+  }
 
   const taskIds = new Set();
   for (const task of source.tasks) {
@@ -3974,6 +4314,7 @@ function openImportPreview(imported) {
   dom.importTaskCount.textContent = String(imported.tasks.length);
   dom.importCompletedCount.textContent = String(imported.tasks.filter((task) => task.done).length);
   dom.importSessionCount.textContent = String(imported.sessions.length);
+  if (dom.importIdeaCount) dom.importIdeaCount.textContent = String(imported.ideas.length);
   dom.importDateRange.textContent = days.length ? `${days[0]} – ${days[days.length - 1]}` : "Keine Aufgaben";
   dom.importPreviewDialog.showModal();
   document.body.classList.add("modal-open");
@@ -4651,8 +4992,8 @@ document.addEventListener("keydown", (event) => {
   const isTyping = target instanceof HTMLElement
     && (target.matches("input, textarea, select") || target.isContentEditable);
 
-  if (dom.taskDialog.open || dom.importPreviewDialog.open || isTyping) return;
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (dom.taskDialog.open || dom.importPreviewDialog.open || dom.ideaDialog.open || isTyping) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
 
   if (event.key.toLowerCase() === "n") {
     event.preventDefault();
@@ -4673,10 +5014,15 @@ document.addEventListener("keydown", (event) => {
       event.preventDefault();
       input.focus();
     }
+  } else if (event.key.toLowerCase() === "i") {
+    // Park a thought from anywhere without leaving the current view.
+    event.preventDefault();
+    if (ui.view === "ideas") dom.ideaCaptureInput.focus();
+    else openIdeaDialog();
   } else if (event.key.toLowerCase() === "s") {
     event.preventDefault();
     focusQuickEntry();
-  } else if (["1", "2", "3", "4"].includes(event.key)) {
+  } else if (["1", "2", "3", "4", "5"].includes(event.key)) {
     event.preventDefault();
     switchView(VIEW_ORDER[Number(event.key) - 1]);
   }
@@ -4817,6 +5163,9 @@ Object.assign(window, {
   startOfWeek,
   taskById,
   activateFocusTask,
+  parseIdeaText,
+  filterIdeas,
+  addIdea,
   pickGapSuggestion,
   startTimer,
   getFocusTask,

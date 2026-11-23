@@ -16,6 +16,7 @@ on:
       - calendar.js
       - free-time.js
       - focus-policy.js
+      - ideas.js
       - index.html
       - styles.css
       - serve.ps1

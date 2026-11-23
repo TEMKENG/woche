@@ -125,7 +125,7 @@ export function suggestCategory(title, categoryIndex = new Map()) {
   return { category, votes: best, total };
 }
 
-function resolveCategoryTag(raw) {
+export function resolveCategoryTag(raw) {
   const wanted = fold(raw);
   if (!wanted) return null;
   if (CATEGORY_KEYS.includes(wanted)) return wanted;

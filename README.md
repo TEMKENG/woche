@@ -59,13 +59,14 @@
 
 ## Funktionen
 
-### Vier Ansichten: Tag, Woche, Kalender, Rückblick
+### Fünf Ansichten: Tag, Woche, Kalender, Rückblick, Ideen
 
 - **Tag** (Standard): Kopf mit Datum und Tagesfortschritt, Fokus-Panel, Tagesleiste Mo–So, offene und erledigte Aufgaben, Tagesbalance und Kategorien.
 - **Woche**: Wochenboard Montag bis Sonntag mit Karten, Wochenfortschritt, Wochen-Wetter und Fokus-Panel.
 - **Rückblick**: Erledigungsquote, Fokuszeit pro Tag (geplant gegen erfasst), stärkster Tag, Kategorien, erledigte Aufgaben und alle Fokussessions.
+- **Ideen**: der Ideenparkplatz für Gedanken ohne Termin (siehe unten).
 
-Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` (Tag, Woche, Kalender, Rückblick). Die zuletzt gewählte Ansicht wird gemerkt.
+Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` / `5` (Tag, Woche, Kalender, Rückblick, Ideen). Die zuletzt gewählte Ansicht wird gemerkt.
 
 ### Weichenstellung: Liegengebliebenes bewusst entscheiden
 
@@ -85,6 +86,14 @@ Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` (Tag, Woche,
 - Jede Entscheidung lässt sich per Toast **rückgängig** machen. *Loslassen* entfernt die Aufgabe samt ihrer Zeitbuchungen, *Rückgängig* holt beides zurück.
 
 **Bedienung:** Mit Maus, Touch oder Tastatur. Nach jeder Entscheidung bleibt der Fokus in der Liste, sodass `Enter` die nächste Aufgabe entscheidet. Alle Knöpfe haben vollständige Screenreader-Beschriftungen.
+
+### Ideen-Inbox: festhalten, ohne zu planen
+
+Nicht jeder Gedanke ist schon eine Aufgabe. Wer „Familienausflug an den See“ sofort mit Tag und Dauer planen muss, plant ihn entweder zu früh oder vergisst ihn. Der **Ideenparkplatz** nimmt solche Gedanken auf, ohne etwas zu verlangen.
+
+- **In Sekunden erfasst:** `I` öffnet von jeder Ansicht aus ein kleines Feld, `Enter` parkt die Idee, und du bist zurück, wo du warst. In der Ansicht **Ideen** (`5`) steht das Feld immer oben. Nur der Titel ist Pflicht, Notiz und Kategorie (`#kategorie` wie in der Schnellzeile) sind optional. Datum, Dauer, Priorität oder Uhrzeit fragt die Inbox nie ab.
+- **Getrennt von der Planung:** Ideen erscheinen nicht im Fokus, blockieren keine Kalenderzeit und zählen weder zur Wochenlast noch zum Wochen-Wetter, zur Weichenstellung oder zum Lückenlotsen. Am Reiter zeigt eine Zahl, wie viele offen sind.
+- **Später entscheiden:** Ideen lassen sich durchsuchen, bearbeiten, archivieren und löschen (mit *Rückgängig*). **Zur Aufgabe** öffnet den normalen Aufgabendialog mit Titel, Notiz und Kategorie der Idee. Dort wählst du Tag, Uhrzeit und Priorität. Erst wenn die Aufgabe gespeichert ist, wandert die Idee ins Archiv und merkt sich „→ Aufgabe am …“.
 
 ### Lückenlotse: Was passt in die nächste freie Lücke?
 
@@ -167,7 +176,9 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 | `N` | Neue Aufgabe |
 | `←` / `→` | Tag (Tagesansicht) bzw. Woche wechseln |
 | `T` | Heute |
-| `1` / `2` / `3` / `4` | Tag / Woche / Kalender / Rückblick |
+| `1` / `2` / `3` / `4` / `5` | Tag / Woche / Kalender / Rückblick / Ideen |
+| `I` | Idee parken (von überall) |
+| `/` | Fokus-Suche (Tag und Woche) |
 | `Esc` | Dialog oder Menü schließen |
 
 ---
@@ -310,6 +321,11 @@ flowchart LR
     "id": "session-…", "taskId": "task-…", "date": "2026-11-18",
     "seconds": 1800, "endedAt": "…Z", "source": "timer", "note": "", "createdAt": 0
   }],
+  "ideas": [{
+    "id": "idea-…", "title": "…", "notes": "", "category": null,  // Kategorie optional
+    "archived": false, "convertedTo": null,  // oder { taskId, day } nach „Zur Aufgabe“
+    "createdAt": 1763452800000, "updatedAt": 1763452800000
+  }],
   "focusTaskId": null,
   "activeTimer": { "taskId": "task-…", "startedAt": 1763452800000 }
 }
@@ -336,6 +352,7 @@ recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, 
 calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
 free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
 focus-policy.js         Fokus-Regel: nur Aufgaben von heute sind fokussierbar
+ideas.js                Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
 date-utils.js           Kalender- und Formatierungsfunktionen
 utils.js                escapeHtml, clamp, uid
 time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
