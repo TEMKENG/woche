@@ -76,12 +76,19 @@ def server():
 
 
 @pytest.fixture(scope="session")
-def browser() -> Browser:
+def playwright_instance():
+    """Eine Playwright-Instanz für den ganzen Lauf; eine zweite im selben
+    Prozess scheitert, deshalb starten auch Mehrbrowser-Tests hier."""
     with sync_playwright() as pw:
-        kwargs = {} if CHANNEL == "chromium" else {"channel": CHANNEL}
-        b = pw.chromium.launch(**kwargs)
-        yield b
-        b.close()
+        yield pw
+
+
+@pytest.fixture(scope="session")
+def browser(playwright_instance) -> Browser:
+    kwargs = {} if CHANNEL == "chromium" else {"channel": CHANNEL}
+    b = playwright_instance.chromium.launch(**kwargs)
+    yield b
+    b.close()
 
 
 @pytest.fixture()

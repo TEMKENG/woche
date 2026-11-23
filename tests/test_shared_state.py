@@ -11,8 +11,6 @@ import json
 import socket
 
 import pytest
-from playwright.sync_api import sync_playwright
-
 from conftest import make_state, start_server, stop_server, task, wait_for_condition, wait_health
 
 CRLF = "\r\n"
@@ -172,20 +170,19 @@ def test_api_is_off_when_disabled(server):
 # --- Zwei echte Browser --------------------------------------------------------
 
 @pytest.fixture()
-def two_browsers():
-    with sync_playwright() as pw:
-        launched = []
-        for channel in ("msedge", "chrome"):
-            try:
-                launched.append(pw.chromium.launch(channel=channel))
-            except Exception as error:  # pragma: no cover - abhängig von der Maschine
-                for item in launched:
-                    item.close()
-                pytest.skip(f"Browser {channel} nicht verfügbar: {error}")
-        contexts = [b.new_context(timezone_id="Europe/Berlin", locale="de-DE") for b in launched]
-        yield contexts
-        for item in launched:
-            item.close()
+def two_browsers(playwright_instance):
+    launched = []
+    for channel in ("msedge", "chrome"):
+        try:
+            launched.append(playwright_instance.chromium.launch(channel=channel))
+        except Exception as error:  # pragma: no cover - abhängig von der Maschine
+            for item in launched:
+                item.close()
+            pytest.skip(f"Browser {channel} nicht verfügbar: {error}")
+    contexts = [b.new_context(timezone_id="Europe/Berlin", locale="de-DE") for b in launched]
+    yield contexts
+    for item in launched:
+        item.close()
 
 
 def boot(context, base, state=None):
