@@ -3865,6 +3865,9 @@ function closeDialogNow(dialog) {
   else if (dialog === dom.ideaDialog) closeIdeaDialog();
   else if (dialog === dom.importPreviewDialog) closeImportPreview();
   else if (dialog.open) dialog.close();
+  // The browser moves focus out of a closed dialog only at its next render;
+  // until then the next key (e.g. "I") would land in a hidden field.
+  if (dialog.contains(document.activeElement)) document.activeElement.blur();
 }
 
 /** Closes the dialog, or asks first when it holds unsaved input. Returns true when it closed. */
@@ -6212,8 +6215,10 @@ document.addEventListener("keydown", (event) => {
   }
 
   const target = event.target;
+  // A field inside a dialog that just closed is not where the user types.
   const isTyping = target instanceof HTMLElement
-    && (target.matches("input, textarea, select") || target.isContentEditable);
+    && (target.matches("input, textarea, select") || target.isContentEditable)
+    && !target.closest("dialog:not([open])");
 
   if (dom.taskDialog.open || dom.importPreviewDialog.open || dom.ideaDialog.open || isTyping) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
