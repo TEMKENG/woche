@@ -7029,8 +7029,8 @@ button.session-item:hover {
 }
 
 .focus-category-chip:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* --------------------------------------------------------------------------
@@ -7065,8 +7065,8 @@ button.session-item:hover {
 }
 
 .triage-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .triage-toggle .icon {
@@ -7111,4 +7111,579 @@ button.session-item:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Sehendes Umplanen: Echtzeit-Auswirkungs-Kompass & Barrierefreies Verschieben
+   -------------------------------------------------------------------------- */
+
+.task-move {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  background: transparent;
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+
+.task-move .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.task-card:hover .task-move,
+.task-card:focus-within .task-move,
+.task-move:focus-visible {
+  opacity: 1;
+}
+
+.task-move:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.task-move:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.task-priority + .task-move,
+.task-move + .task-clone {
+  margin-left: 0;
+}
+
+/* Subtle 3px capacity hairline beneath .day-progress on week board columns */
+.day-load-gauge {
+  height: 3px;
+  margin: 0 10px 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.day-load-gauge span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+  transition: width var(--dur-base) var(--ease-out), background var(--dur-fast) var(--ease-std);
+}
+
+.day-load-gauge.is-free,
+.day-load-gauge.is-past {
+  opacity: 0.35;
+}
+
+.day-load-gauge.is-ok span {
+  background: var(--lime-deep);
+}
+
+.day-load-gauge.is-tight span {
+  background: var(--sand);
+}
+
+.day-load-gauge.is-over span {
+  background: var(--danger);
+}
+
+/* Live drop impact badges and column states while dragging a task */
+.day-drop-badge {
+  margin: 0 10px 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.day-col[data-drop-impact="ok"] .day-drop-badge {
+  border-color: color-mix(in srgb, var(--lime-deep) 55%, transparent);
+  background: color-mix(in srgb, var(--lime) 24%, var(--surface));
+  color: var(--accent-ink);
+}
+
+.day-col[data-drop-impact="tight"] .day-drop-badge {
+  border-color: color-mix(in srgb, var(--sand) 55%, transparent);
+  background: color-mix(in srgb, var(--sand) 16%, var(--surface));
+  color: var(--ink);
+}
+
+.day-col[data-drop-impact="over"] .day-drop-badge,
+.day-col[data-drop-impact="conflict"] .day-drop-badge,
+.day-col[data-drop-impact="past-deadline"] .day-drop-badge {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+}
+
+.day-col[data-drop-impact="past-deadline"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--danger) 6%, transparent) 8px 16px
+  );
+}
+
+.day-col.is-drop-target[data-drop-impact="ok"] {
+  box-shadow: inset 0 0 0 2px var(--lime-deep);
+}
+
+.day-col.is-drop-target[data-drop-impact="tight"] {
+  box-shadow: inset 0 0 0 2px var(--sand);
+}
+
+.day-col.is-drop-target[data-drop-impact="over"],
+.day-col.is-drop-target[data-drop-impact="conflict"],
+.day-col.is-drop-target[data-drop-impact="past-deadline"] {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+@keyframes col-jump-pulse {
+  0% { box-shadow: inset 0 0 0 2px var(--lime-deep); background-color: color-mix(in srgb, var(--lime) 18%, var(--surface)); }
+  100% { box-shadow: inset 0 0 0 0 transparent; background-color: transparent; }
+}
+
+.day-col.is-jump-highlight {
+  animation: col-jump-pulse 1.3s var(--ease-out);
+}
+
+/* Clickable Wochen-Wetter day buttons */
+.forecast-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-out);
+}
+
+.forecast-day-btn:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  transform: translateY(-1px);
+}
+
+.forecast-day-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Day strip capacity state & live drop impact */
+.day-strip-item[data-load-state="over"]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.day-strip-item {
+  position: relative;
+}
+
+.day-strip-drop-tag {
+  margin-top: 2px;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.day-strip-item[data-drop-impact="ok"] {
+  border-color: color-mix(in srgb, var(--lime-deep) 65%, transparent);
+}
+
+.day-strip-item[data-drop-impact="ok"] .day-strip-drop-tag {
+  color: var(--accent-ink);
+}
+
+.day-strip-item[data-drop-impact="tight"] {
+  border-color: color-mix(in srgb, var(--sand) 65%, transparent);
+}
+
+.day-strip-item[data-drop-impact="tight"] .day-strip-drop-tag {
+  color: var(--ink);
+}
+
+.day-strip-item[data-drop-impact="over"],
+.day-strip-item[data-drop-impact="conflict"],
+.day-strip-item[data-drop-impact="past-deadline"] {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.day-strip-item[data-drop-impact="over"] .day-strip-drop-tag,
+.day-strip-item[data-drop-impact="conflict"] .day-strip-drop-tag,
+.day-strip-item[data-drop-impact="past-deadline"] .day-strip-drop-tag {
+  color: var(--danger);
+}
+
+.day-strip-item.is-drop-target {
+  transform: translateY(-2px);
+  box-shadow: var(--focus-ring);
+}
+
+.day-strip-impact {
+  margin: -8px 0 18px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--lime-deep);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.day-strip-impact[data-severity="tight"] {
+  border-left-color: var(--sand);
+}
+
+.day-strip-impact[data-severity="over"],
+.day-strip-impact[data-severity="conflict"],
+.day-strip-impact[data-severity="past-deadline"] {
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Weichenstellung fixed-appointment conflict notice */
+.triage-conflict {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Live impact line in Task Dialog and Move Dialog */
+.plan-impact-hint,
+.move-impact-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lime-deep);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.plan-impact-hint[data-severity="tight"],
+.move-impact-detail[data-severity="tight"] {
+  border-left-color: var(--sand);
+  background: color-mix(in srgb, var(--sand) 9%, var(--surface));
+}
+
+.plan-impact-hint[data-severity="over"],
+.plan-impact-hint[data-severity="conflict"],
+.plan-impact-hint[data-severity="past-deadline"],
+.move-impact-detail[data-severity="over"],
+.move-impact-detail[data-severity="conflict"],
+.move-impact-detail[data-severity="past-deadline"] {
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  color: var(--ink);
+}
+
+.plan-impact-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lime-deep);
+}
+
+.plan-impact-hint[data-severity="past"],
+.move-impact-detail[data-severity="past"] {
+  border-left-color: var(--muted-light);
+  color: var(--muted);
+}
+
+[data-severity="past"] > .plan-impact-dot {
+  background: var(--muted-light);
+}
+
+.move-day-btn[data-impact="past"] {
+  opacity: 0.65;
+}
+
+.move-day-btn[data-impact="past"] .move-day-status {
+  color: var(--muted);
+}
+
+[data-severity="tight"] > .plan-impact-dot {
+  background: var(--sand);
+}
+
+[data-severity="over"] > .plan-impact-dot,
+[data-severity="conflict"] > .plan-impact-dot,
+[data-severity="past-deadline"] > .plan-impact-dot {
+  background: var(--danger);
+}
+
+.plan-impact-text,
+.move-impact-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.plan-impact-alt {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+
+.plan-impact-alt:hover {
+  border-color: var(--lime-deep);
+  background: color-mix(in srgb, var(--lime) 24%, var(--surface-strong));
+}
+
+.plan-impact-alt:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Compact Sehendes Umplanen dialog (#moveDialog) */
+.move-dialog-card {
+  width: min(600px, calc(100vw - 24px));
+}
+
+.move-task-summary {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.move-task-title {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.move-task-meta {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.move-week-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.move-week-label {
+  flex: 1 1 auto;
+  min-width: 140px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink);
+  text-align: center;
+}
+
+.move-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.move-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-out);
+}
+
+.move-day-btn:hover,
+.move-day-btn.is-active {
+  border-color: var(--ink);
+  background: var(--surface-strong);
+  transform: translateY(-1px);
+}
+
+.move-day-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.move-day-btn.is-current {
+  border-style: dashed;
+}
+
+.move-day-btn.is-today .move-day-top span {
+  color: var(--accent-ink);
+}
+
+.move-day-btn[data-impact="past-deadline"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--danger) 8%, transparent) 6px 12px
+  );
+}
+
+.move-day-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.move-day-top span {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.move-day-top strong {
+  font-family: var(--mono);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.move-day-status {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.move-day-btn[data-impact="ok"] .move-day-status {
+  color: var(--accent-ink);
+}
+
+.move-day-btn[data-impact="tight"] .move-day-status {
+  color: var(--ink-soft);
+}
+
+.move-day-btn[data-impact="over"] .move-day-status,
+.move-day-btn[data-impact="conflict"] .move-day-status,
+.move-day-btn[data-impact="past-deadline"] .move-day-status {
+  color: var(--danger);
+}
+
+.move-day-gauge {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.move-day-gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lime-deep);
+}
+
+.move-day-btn[data-impact="tight"] .move-day-gauge i {
+  background: var(--sand);
+}
+
+.move-day-btn[data-impact="over"] .move-day-gauge i,
+.move-day-btn[data-impact="conflict"] .move-day-gauge i,
+.move-day-btn[data-impact="past-deadline"] .move-day-gauge i {
+  background: var(--danger);
+}
+
+.move-impact-detail {
+  margin-top: 12px;
+}
+
+.move-custom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.move-custom-row input[type="date"] {
+  flex: 1 1 150px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.move-dialog-help {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .move-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-col.is-jump-highlight {
+    animation: none;
+  }
+  .forecast-day-btn:hover,
+  .move-day-btn:hover,
+  .move-day-btn.is-active,
+  .day-strip-item.is-drop-target {
+    transform: none;
+  }
 }

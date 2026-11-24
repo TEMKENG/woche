@@ -65,8 +65,10 @@
 | ![Aufgabendialog mit Konfliktauswahl: deine Eingabe oder die Fassung aus dem anderen Tab](docs/assets/screenshots/konflikt-dialog.png) | ![Aufgabendialog mit Hinweis auf ungespeicherte Änderungen: weiter bearbeiten oder verwerfen](docs/assets/screenshots/dialog-schliessen.png) |
 | **Weichenstellung eingeklappt** | **Datenmenü mit gemeinsamem Speicher** |
 | ![Eingeklappte Weichenstellung: nur Kopf mit Anzahl und Ausklappen](docs/assets/screenshots/weichenstellung-eingeklappt.png) | <img src="docs/assets/screenshots/datenmenue.png" alt="Datenmenü: gemeinsamer Speicher aktiv, Export, Import, Sicherungen" width="60%"> |
-| **Handy: Tag, Woche, Ideen** | **Die ganze Tagesansicht** |
-| <img src="docs/assets/screenshots/mobile-day.png" alt="Tagesansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-week.png" alt="Wochenansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-ideen.png" alt="Ideen-Inbox auf dem Handy" width="32%"> | <a href="docs/assets/screenshots/day-full.png"><img src="docs/assets/screenshots/day-full.png" alt="Komplette Tagesansicht mit Weichenstellung, Fristen und Tagesliste" width="100%"></a> |
+| **Sehendes Umplanen (`M`)** | **Die ganze Tagesansicht** |
+| ![Sehendes Umplanen: 7-Tage-Auswirkung mit Kapazitätspegel und Alternativtag](docs/assets/screenshots/sehendes-umplanen.png) | <a href="docs/assets/screenshots/day-full.png"><img src="docs/assets/screenshots/day-full.png" alt="Komplette Tagesansicht mit Weichenstellung, Fristen und Tagesliste" width="100%"></a> |
+| **Handy: Tag, Woche, Ideen** | |
+| <img src="docs/assets/screenshots/mobile-day.png" alt="Tagesansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-week.png" alt="Wochenansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-ideen.png" alt="Ideen-Inbox auf dem Handy" width="32%"> | |
 
 ---
 
@@ -144,6 +146,17 @@ Nicht jeder Gedanke ist schon eine Aufgabe. Wer „Familienausflug an den See“
 <br clear="right">
 
 - **Später entscheiden:** Ideen lassen sich durchsuchen, bearbeiten, archivieren und löschen (mit *Rückgängig*). **Zur Aufgabe** öffnet den normalen Aufgabendialog mit Titel, Notiz und Kategorie der Idee. Dort wählst du Tag, Uhrzeit und Priorität. Erst wenn die Aufgabe gespeichert ist, wandert die Idee ins Archiv und merkt sich „→ Aufgabe am …“.
+
+### Sehendes Umplanen: Auswirkung vor dem Verschieben sehen
+
+![Sehendes Umplanen: 7-Tage-Auswirkung mit Kapazitätspegel und Alternativtag](docs/assets/screenshots/sehendes-umplanen.png)
+
+Überbuchungen, doppelte Termine und gekippte Fristen entstehen meist im Moment des Einplanens oder Verschiebens. **Sehendes Umplanen** (`js/plan-impact.js`) prüft jede Zieltag-Wahl deterministisch in unter einer Millisekunde – noch bevor du ablegst oder speicherst:
+
+- **Vier Prüfungen auf einmal:** Überschneidungen mit festen Terminen (inkl. Serienterminen), echte freie Lücken im Tagesrahmen, realistische Auslastung gegen deine Tageskapazität und **Frist-Dominoeffekte** auf *andere* offene Fristaufgaben.
+- **Tastatur (`M`) & Verschieben-Knopf:** Ein Druck auf `M` (oder Klick auf das Verschieben-Symbol in Tag oder Woche) öffnet einen kompakten Dialog mit allen sieben Tagen der Woche (samt Wochenwechsel und eigenem Datum), Status (`passt`, `knapp`, `voll`, `Konflikt`, `nach Frist`), 3-px-Pegel und einem 1-Klick-Vorschlag für den frühesten konfliktfreien Alternativtag. Auch einzelne Serientermine lassen sich so verschieben – immer mit *Rückgängig*.
+- **Sehendes Ziehen in Woche & Tag:** Die Tagesspalten im Wochenboard tragen eine dezente 3-px-Auslastungslinie und zeigen beim Ziehen sofort Live-Status und Frist-Schraffur. In der Tagesansicht lassen sich offene Aufgaben direkt auf den 7-Tage-Streifen oben ziehen.
+- **Im Aufgabendialog & Wochen-Wetter:** Beim Ändern von Tag, Uhrzeit, Dauer oder Frist zeigt eine ruhige Zeile im Dialog sofort die Auswirkung samt Alternativtag-Knopf. Ein Klick auf einen Tag im Wochen-Wetter springt direkt zur jeweiligen Spalte im Board.
 
 ### Fristen mit Kipppunkt: Wann musst du spätestens anfangen?
 
@@ -275,6 +288,7 @@ Wie das technisch funktioniert, steht unter [Technische Architektur](#synchronis
 | `T` | Heute |
 | `1` / `2` / `3` / `4` / `5` | Tag / Woche / Kalender / Rückblick / Ideen |
 | `I` | Idee parken (von überall) |
+| `M` | Aufgabe sehend verschieben (Tag und Woche) |
 | `/` | Fokus-Suche (Tag und Woche), mit `#` nach Kategorie |
 | `Esc` | Dialog oder Menü schließen |
 | `Alt` + `Q` | Fenster schließen: Aufgabendialog, Ideen-Dialog, Import-Vorschau, Sicherungen oder das Datenmenü |
@@ -397,6 +411,7 @@ flowchart LR
       RC["js/recurrence.js / calendar.js<br/>Serien, feste Termine"]
       FT["js/free-time.js<br/>Lückenlotse"]
       DL["js/deadline.js<br/>Kipppunkt"]
+      PI["js/plan-impact.js<br/>Sehendes Umplanen"]
       FP["js/focus-policy.js<br/>Fokus nur heute"]
       ID["js/ideas.js<br/>Ideen-Inbox"]
       CS["js/category-search.js<br/>#Kategorie finden"]
@@ -411,9 +426,10 @@ flowchart LR
 
   SRV -- statische Dateien aus js/ --> UI
   UI --> APP
-  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & FP & ID & CS & SY
+  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & PI & FP & ID & CS & SY
   LT --> IN
   DL --> FT & IN
+  PI --> FT & IN & DL & RC & LT
   ID --> QE & CS
   QE --> CS
   APP <-- "storage-Ereignis, Merge" --> LS
@@ -509,6 +525,7 @@ js/                     Anwendungscode (ES-Module, ohne Build)
   focus-policy.js       Fokus-Regel: nur Aufgaben von heute sind fokussierbar
   ideas.js              Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
   deadline.js           Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
+  plan-impact.js        Sehendes Umplanen: gemeinsamer Planungskontext, Kollision, Lücken, Frist-Domino, Alternativtag
   date-utils.js         Kalender- und Formatierungsfunktionen
   utils.js              escapeHtml, clamp, uid
   time-entries.js       Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
@@ -602,7 +619,7 @@ Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
 - **`Alt+Q` auf dem Mac** erzeugt mit `Option+Q` normalerweise ein Sonderzeichen. Dort bleibt `Esc` der Weg. Die App ist ohnehin auf Windows ausgelegt.
 - **Kipppunkt:** rechnet nur 21 Tage voraus, nur für Einzelaufgaben, und ohne gelernte Kapazität mit den freien Lücken allein (eher optimistisch). Ein älterer Build verwirft Fristen und Ideen beim Laden.
 - **Der Server braucht Windows** (PowerShell 5.1). Auf anderen Systemen lässt sich `index.html` direkt öffnen, mit den genannten Speicher-Nachteilen.
-- **Verschieben per Drag & Drop** funktioniert mit der Maus, nicht per Touch oder Tastatur. Dort bleiben der Aufgabendialog und die Weichenstellung.
+- **Verschieben per Drag & Drop** funktioniert mit der Maus; für Tastatur und Touch gibt es jetzt direkt **Sehendes Umplanen** (`M` bzw. den Verschieben-Knopf an jeder offenen Aufgabe), den Aufgabendialog und die Weichenstellung.
 - **Gebetszeiten** werden nicht automatisch nach Datum und Standort berechnet. Das bräuchte den Standort (Datenschutz), eine Berechnungsmethode (z. B. MWL, Umm al-Qura) und eine astronomische Bibliothek oder einen Online-Dienst – beides passt nicht zur bisherigen Architektur ohne Abhängigkeiten und ohne Netz. Heute: feste Uhrzeit pro Serie, bei Bedarf einzelne Termine anpassen.
 - **Wiederholungen:** „Dieser und alle folgenden Termine“ ändern ist nicht vorgesehen (nur ein Termin oder die ganze Serie; Serie beenden und neu anlegen geht). Offene Termine vergangener Tage erscheinen nicht in der Weichenstellung – der nächste Termin ersetzt sie.
 - **Das Wochen-Wetter** braucht 5 erledigte Aufgaben mit Timer, die Kapazität 5 Tage mit erfasster Arbeit. Die Wahrscheinlichkeit bewertet die gesamte Woche, Verschieben innerhalb der Woche ändert nur die Tageszustände.

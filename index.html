@@ -257,6 +257,7 @@
       </header>
 
       <nav class="day-strip" id="dayStrip" aria-label="Tag in dieser Woche wählen"></nav>
+      <p class="day-strip-impact" id="dayStripImpact" role="status" aria-live="polite" hidden></p>
 
       <div class="day-layout">
         <section class="day-agenda" aria-labelledby="dayAgendaTitle">
@@ -726,6 +727,52 @@
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <p class="sr-only" id="quickEntryStatus" role="status" aria-live="polite"></p>
 
+  <dialog class="modal move-dialog" id="moveDialog" aria-labelledby="moveDialogHeading">
+    <div class="modal-card move-dialog-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker" id="moveDialogKicker">Sehendes Umplanen</p>
+          <h2 id="moveDialogHeading">Aufgabe verschieben</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="moveDialogClose" aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="move-task-summary" id="moveTaskSummary">
+        <strong class="move-task-title" id="moveTaskTitle"></strong>
+        <p class="move-task-meta" id="moveTaskMeta"></p>
+      </div>
+
+      <div class="move-week-bar">
+        <button type="button" class="week-arrow" id="movePrevWeek" aria-label="Vorherige Woche">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </button>
+        <span class="move-week-label" id="moveWeekLabel"></span>
+        <button type="button" class="week-arrow" id="moveNextWeek" aria-label="Nächste Woche">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button type="button" class="today-btn" id="moveThisWeekBtn">Diese Woche</button>
+      </div>
+
+      <div class="move-week-grid" id="moveWeekGrid" role="group" aria-label="Zieltag wählen"></div>
+
+      <div class="move-impact-detail" id="moveImpactDetail" role="status" aria-live="polite">
+        <span class="plan-impact-dot" aria-hidden="true"></span>
+        <span class="move-impact-text" id="moveImpactText">Wähle einen Tag, um die Auswirkung zu sehen.</span>
+        <button type="button" class="plan-impact-alt" id="moveBestAltBtn" hidden></button>
+      </div>
+
+      <div class="move-custom-row">
+        <label for="moveCustomDate">Anderes Datum</label>
+        <input type="date" id="moveCustomDate">
+        <button type="button" class="btn btn-secondary btn-small" id="moveCustomApply">Dorthin legen</button>
+      </div>
+
+      <p class="move-dialog-help"><kbd>←</kbd><kbd>→</kbd> Tag prüfen · <kbd>Enter</kbd> verschiebt · <kbd>Esc</kbd> schließt</p>
+    </div>
+  </dialog>
+
   <dialog class="modal idea-dialog" id="ideaDialog" aria-labelledby="ideaDialogHeading">
     <form class="modal-card" id="ideaForm" novalidate>
       <div class="modal-head">
@@ -803,6 +850,11 @@
           <input type="date" id="taskDayInput" name="day">
         </div>
         <p class="day-origin" id="taskDayOrigin" aria-live="polite" hidden></p>
+        <div class="plan-impact-hint" id="taskImpactHint" role="status" aria-live="polite" hidden>
+          <span class="plan-impact-dot" aria-hidden="true"></span>
+          <span class="plan-impact-text" id="taskImpactText"></span>
+          <button type="button" class="plan-impact-alt" id="taskImpactAltBtn" hidden></button>
+        </div>
       </fieldset>
 
       <fieldset class="field timing-field">

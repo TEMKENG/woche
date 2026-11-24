@@ -119,6 +119,15 @@ import {
 } from "./sync-merge.js";
 import { createSharedStore } from "./shared-store.js";
 import { categoryFilter, matchCategories, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
+import {
+  buildPlanningContext,
+  dayLoadSummary,
+  evaluateTaskPlacement,
+  evaluateWeekTargets,
+  findTimeConflicts,
+  IMPACT_SEVERITY,
+  suggestBestAlternative,
+} from "./plan-impact.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -143,6 +152,26 @@ const dom = {
   dayTriageToggle: document.getElementById("dayTriageToggle"),
   dayTriageToggleLabel: document.getElementById("dayTriageToggleLabel"),
   dayTriageBody: document.getElementById("dayTriageBody"),
+  dayStripImpact: document.getElementById("dayStripImpact"),
+  taskImpactHint: document.getElementById("taskImpactHint"),
+  taskImpactText: document.getElementById("taskImpactText"),
+  taskImpactAltBtn: document.getElementById("taskImpactAltBtn"),
+  moveDialog: document.getElementById("moveDialog"),
+  moveDialogKicker: document.getElementById("moveDialogKicker"),
+  moveDialogHeading: document.getElementById("moveDialogHeading"),
+  moveDialogClose: document.getElementById("moveDialogClose"),
+  moveTaskTitle: document.getElementById("moveTaskTitle"),
+  moveTaskMeta: document.getElementById("moveTaskMeta"),
+  movePrevWeek: document.getElementById("movePrevWeek"),
+  moveWeekLabel: document.getElementById("moveWeekLabel"),
+  moveNextWeek: document.getElementById("moveNextWeek"),
+  moveThisWeekBtn: document.getElementById("moveThisWeekBtn"),
+  moveWeekGrid: document.getElementById("moveWeekGrid"),
+  moveImpactDetail: document.getElementById("moveImpactDetail"),
+  moveImpactText: document.getElementById("moveImpactText"),
+  moveBestAltBtn: document.getElementById("moveBestAltBtn"),
+  moveCustomDate: document.getElementById("moveCustomDate"),
+  moveCustomApply: document.getElementById("moveCustomApply"),
   dayFocusTaskSelect: document.getElementById("dayFocusTaskSelect"),
   dayFocusSelectNote: document.getElementById("dayFocusSelectNote"),
   syncStatus: document.getElementById("syncStatus"),
@@ -414,8 +443,15 @@ const ui = {
   editingIdeaId: null,
   fromIdeaId: null,
   ideaQuery: "",
-  // Kipppunkte of all open tasks with a deadline, computed once per renderAll.
+  // Kipppunkte and shared planning context, computed once per renderAll.
   deadlines: new Map(),
+  planContext: null,
+  inRenderPass: false,
+  movingTaskId: null,
+  moveWeekAnchor: null,
+  movePreviewDay: null,
+  dragImpactMap: null,
+  dayStripDraggingId: null,
   // "occurrence" or "series" while a single occurrence of a series is open.
   editScope: null,
   calendarMode: (() => {
@@ -1087,21 +1123,49 @@ function planTaskForToday(taskId) {
    Render: chrome + hero
    -------------------------------------------------------------------------- */
 
+function refreshPlanningContext() {
+  const todayKey = isoDate(new Date());
+  const frame = loadDayFrame();
+  const nowMinutes = minutesNow();
+  const horizonEnd = isoDate(addDays(parseISODate(todayKey), 20));
+  const byDay = tasksInRange(todayKey, horizonEnd);
+  ui.planContext = buildPlanningContext({
+    tasks: state.tasks,
+    sessions: state.sessions,
+    todayKey,
+    frame,
+    nowMinutes,
+    tasksByDay: byDay,
+    spentOf: getTaskSeconds,
+  });
+  return ui.planContext;
+}
+
+function getPlanningContext() {
+  return ui.planContext || refreshPlanningContext();
+}
+
 function renderAll() {
   prepareTaskIndex();
-  ui.deadlines = deadlineModel();
-  renderWeekChrome();
-  renderDayView();
-  renderHero();
-  renderFocus();
-  renderBoard();
-  renderForecast();
-  renderReview();
-  if (ui.view === "calendar") renderCalendar();
-  renderIdeasTabCount();
-  if (ui.view === "ideas") renderIdeas();
-  updateDocumentTitle();
-  syncLiveTicker();
+  ui.inRenderPass = true;
+  try {
+    refreshPlanningContext();
+    ui.deadlines = ui.planContext.deadlines;
+    renderWeekChrome();
+    renderDayView();
+    renderHero();
+    renderFocus();
+    renderBoard();
+    renderForecast();
+    renderReview();
+    if (ui.view === "calendar") renderCalendar();
+    renderIdeasTabCount();
+    if (ui.view === "ideas") renderIdeas();
+    updateDocumentTitle();
+    syncLiveTicker();
+  } finally {
+    ui.inRenderPass = false;
+  }
 }
 
 function renderWeekChrome() {
@@ -1198,6 +1262,7 @@ function renderDayStrip(selectedDay) {
   const selectedKey = isoDate(selectedDay);
   const todayKey = isoDate(new Date());
   const days = weekDays(selectedDay);
+  const ctx = getPlanningContext();
 
   dom.dayStrip.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
@@ -1206,11 +1271,13 @@ function renderDayStrip(selectedDay) {
     const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
     const isSelected = dayKey === selectedKey;
     const isToday = dayKey === todayKey;
+    const load = dayLoadSummary(ctx, dayKey);
     return `
       <button
         type="button"
         class="day-strip-item ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""}"
         data-day-strip="${dayKey}"
+        data-load-state="${load.state}"
         aria-pressed="${isSelected}"
         aria-label="${formatDayLong(day)}, ${done} von ${tasks.length} erledigt"
       >
@@ -1218,6 +1285,7 @@ function renderDayStrip(selectedDay) {
         <strong>${day.getDate()}</strong>
         <small>${tasks.length ? `${done}/${tasks.length}` : "frei"}</small>
         <span class="day-strip-progress" aria-hidden="true"><i style="width:${progress}%"></i></span>
+        <span class="day-strip-drop-tag" aria-hidden="true" hidden></span>
       </button>
     `;
   }).join("");
@@ -1335,7 +1403,7 @@ function dayTaskMarkup(task) {
   const seconds = getTaskSeconds(task);
   const isActive = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
   return `
-    <article class="day-task ${isFixed(task) ? "is-fixed" : ""}" data-day-task-id="${escapeHtml(task.id)}" tabindex="0" aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – bearbeiten">
+    <article class="day-task ${isFixed(task) ? "is-fixed" : ""}" data-day-task-id="${escapeHtml(task.id)}" tabindex="0" draggable="true" aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – bearbeiten">
       <button type="button" class="day-task-check" data-day-check-id="${escapeHtml(task.id)}" aria-label="Als erledigt markieren" title="Erledigt">
         <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
       </button>
@@ -1359,6 +1427,9 @@ function dayTaskMarkup(task) {
         ${isActive || isFocusable(task, isoDate(new Date())) ? `<button type="button" class="day-task-action ${isActive ? "is-active" : ""}" data-day-focus-id="${escapeHtml(task.id)}" aria-label="${isActive ? "Timer stoppen" : "Fokus starten"}" title="${isActive ? "Timer stoppen" : "Fokus starten"}">
           <svg class="icon" aria-hidden="true"><use href="${isActive ? "#i-pause" : "#i-play"}"/></svg>
         </button>` : ""}
+        <button type="button" class="day-task-action" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
+          <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
+        </button>
         <button type="button" class="day-task-action" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
@@ -2013,6 +2084,9 @@ function taskCardMarkup(task, index) {
         ${task.seriesId ? repeatBadge(task, true) : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         ${wandererBadge(task, true)}
+        ${!task.done ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
+          <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
+        </button>` : ""}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
@@ -2031,6 +2105,7 @@ function renderBoard() {
   const previousScroll = dom.board.scrollLeft;
   const days = weekDays();
   const today = isoDate(new Date());
+  const ctx = getPlanningContext();
 
   dom.board.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
@@ -2044,6 +2119,13 @@ function renderBoard() {
     const summary = dayTasks.length
       ? `${doneCount}/${dayTasks.length} · ${formatDuration(estimateSeconds, "short")}`
       : "frei";
+    const load = dayLoadSummary(ctx, dayKey);
+    const loadPct = load.state === "past" || load.state === "free" ? 0 : clamp(Math.round(load.ratio * 100), 10, 100);
+    const loadTitle = load.state === "over"
+      ? `Auslastung: voll (${formatDuration(load.loadMinutes * 60, "short")} offen)`
+      : (load.state === "tight"
+        ? `Auslastung: knapp (${formatDuration(load.loadMinutes * 60, "short")} offen)`
+        : (load.openCount ? `Auslastung: passt (${formatDuration(load.loadMinutes * 60, "short")} offen)` : "Noch frei"));
 
     const cards = dayTasks.map((task, index) => taskCardMarkup(task, index)).join("");
     const empty = !dayTasks.length
@@ -2051,7 +2133,7 @@ function renderBoard() {
       : "";
 
     return `
-      <section class="day-col ${isToday ? "is-today" : ""} ${isWeekend ? "is-weekend" : ""}" data-day="${dayKey}" aria-label="${formatDayLong(day)}">
+      <section class="day-col ${isToday ? "is-today" : ""} ${isWeekend ? "is-weekend" : ""}" data-day="${dayKey}" data-load-state="${load.state}" aria-label="${formatDayLong(day)}">
         <header class="day-head">
           <div class="day-label">
             <span class="day-name">${dayName}</span>
@@ -2063,6 +2145,8 @@ function renderBoard() {
           </button>
         </header>
         <div class="day-progress" aria-hidden="true"><span style="width:${progress}%"></span></div>
+        <div class="day-load-gauge is-${load.state}" title="${escapeHtml(loadTitle)}" aria-hidden="true"><span style="width:${loadPct}%"></span></div>
+        <p class="day-drop-badge" aria-hidden="true" hidden></p>
         <div class="task-list">${cards}${empty}</div>
         <button type="button" class="add-task" data-add-day="${dayKey}">
           <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
@@ -2117,8 +2201,9 @@ function leftoverTasks() {
 function currentForecast() {
   const days = weekDays().map(isoDate);
   const todayKey = isoDate(new Date());
-  const calibration = buildCalibration(state.tasks);
-  const capacity = dailyCapacity(state.tasks, todayKey, state.sessions);
+  const cached = ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey ? ui.planContext : null;
+  const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
+  const capacity = cached ? cached.capacity : dailyCapacity(state.tasks, todayKey, state.sessions);
   const openByDay = {};
   days.forEach((day) => {
     openByDay[day] = tasksForDay(day)
@@ -2192,10 +2277,11 @@ function renderForecastDays(forecast) {
       : FORECAST_DAY_DESCRIPTIONS[item.state];
     return `
       <li class="forecast-day is-${item.state}" data-forecast-day="${item.day}" data-state="${item.state}" title="${escapeHtml(`${formatDayLong(date)}: ${detail}`)}">
-        <span class="forecast-day-name">${WEEKDAYS_SHORT[index]}</span>
-        <span class="forecast-day-track" aria-hidden="true"><i style="height:${load}%"></i></span>
-        <small>${escapeHtml(label)}</small>
-        <span class="sr-only">${escapeHtml(`${formatDayLong(date)}: ${FORECAST_DAY_DESCRIPTIONS[item.state]}${item.count ? `, ${detail}` : ""}`)}</span>
+        <button type="button" class="forecast-day-btn" data-forecast-jump="${item.day}" aria-label="${escapeHtml(`${formatDayLong(date)}: ${FORECAST_DAY_DESCRIPTIONS[item.state]}${item.count ? `, ${detail}` : ""} – zur Spalte springen`)}">
+          <span class="forecast-day-name">${WEEKDAYS_SHORT[index]}</span>
+          <span class="forecast-day-track" aria-hidden="true"><i style="height:${load}%"></i></span>
+          <small>${escapeHtml(label)}</small>
+        </button>
       </li>
     `;
   }).join("");
@@ -2308,9 +2394,10 @@ function gapPilotModel(dayKey, tasks) {
   const todayKey = isoDate(new Date());
   if (dayKey < todayKey) return null;
   const isToday = dayKey === todayKey;
-  const frame = loadDayFrame();
-  const now = isToday ? minutesNow() : null;
-  const calibration = buildCalibration(state.tasks);
+  const cached = ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey ? ui.planContext : null;
+  const frame = cached ? cached.frame : loadDayFrame();
+  const now = isToday ? (cached ? cached.nowMinutes : minutesNow()) : null;
+  const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
   const blocks = tasks.filter(isFixed).map(blockOf);
 
   // A running timer on a flexible task keeps the user busy until its realistic end.
@@ -2504,7 +2591,9 @@ function renderDayDeadlines(dayKey, todayKey) {
     dom.dayDeadlinesList.innerHTML = "";
     return;
   }
-  const capacityKnown = Boolean(dailyCapacity(state.tasks, todayKey, state.sessions));
+  const capacityKnown = Boolean(ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey
+    ? ui.planContext.capacity
+    : dailyCapacity(state.tasks, todayKey, state.sessions));
   dom.dayDeadlinesCount.textContent = String(entries.length);
   dom.dayDeadlinesIntro.textContent = `Bei ${entries.length === 1 ? "dieser Aufgabe" : "diesen Aufgaben"} entscheidet sich bald, ob die Frist hält. `
     + (capacityKnown
@@ -2661,8 +2750,9 @@ function openTasksByDay(days) {
 function triagePlan(todayKey) {
   const leftovers = collectLeftovers(state.tasks, todayKey);
   if (!leftovers.length) return { leftovers, plan: new Map(), capacitySeconds: null };
-  const calibration = buildCalibration(state.tasks);
-  const capacity = dailyCapacity(state.tasks, todayKey, state.sessions);
+  const cached = ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey ? ui.planContext : null;
+  const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
+  const capacity = cached ? cached.capacity : dailyCapacity(state.tasks, todayKey, state.sessions);
   const capacitySeconds = capacity ? capacity.seconds : null;
   const plan = planLeftovers(leftovers, {
     todayKey,
@@ -2733,6 +2823,7 @@ function renderDayTriage(dayKey, todayKey) {
   dom.dayTriageAllBtn.hidden = leftovers.length < 2 || isTriageCollapsed();
   applyTriageCollapsed();
 
+  const planCtx = getPlanningContext();
   dom.dayTriageList.innerHTML = leftovers.map((task) => {
     const entry = plan.get(task.id);
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
@@ -2741,13 +2832,17 @@ function renderDayTriage(dayKey, todayKey) {
     const age = wanderAgeDays(task, todayKey);
     const label = entry ? triageDayLabel(entry) : null;
     const longDay = entry ? formatDayLong(parseISODate(entry.day)) : "";
+    const conflicts = entry && isFixed(task) ? findTimeConflicts(planCtx, task, entry.day) : [];
+    const conflictNote = conflicts.length
+      ? ` · <span class="triage-conflict">Konflikt am ${escapeHtml(label.day)} mit ${escapeHtml(conflicts[0].title)} (${escapeHtml(conflicts[0].range)})</span>`
+      : "";
     return `
       <li class="triage-row ${wanderer ? "is-wanderer" : ""}" data-triage-row="${escapeHtml(task.id)}">
         <div class="triage-task">
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" aria-describedby="triage-meta-${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
-            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}</small>
+            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}${conflictNote}</small>
             ${wanderer ? `
               <p class="triage-wander">
                 <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
@@ -2921,6 +3016,7 @@ function updateEstimateHint() {
     ? `${info.scope === "category" ? `${category.label}: Deine` : "Deine"} Schätzungen treffen meist genau.`
     : `${subject} ${formatFactor(info.factor)} deiner Schätzung – realistisch ≈ ${formatDuration(realistic * 60, "short")}.`;
   dom.estimateHint.hidden = false;
+  renderTaskDialogImpact();
 }
 
 /* --------------------------------------------------------------------------
@@ -3396,9 +3492,9 @@ function syncViewTabs() {
 
 const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas"];
 const KEYBOARD_HINTS = {
-  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
 };
@@ -3553,23 +3649,417 @@ function moveOccurrence(task, day) {
 function moveTask(taskId, day) {
   const task = taskById(taskId);
   if (!task || !isISODate(day) || task.day === day) return;
+  const conflicts = isFixed(task) ? findTimeConflicts(getPlanningContext(), task, day) : [];
+  const conflictSuffix = conflicts.length ? ` Hinweis: überschneidet sich mit „${conflicts[0].title}“ (${conflicts[0].range}).` : "";
+
   if (task.seriesId) {
+    const series = taskSeries(task);
+    const key = task.occurrenceKey;
+    const prevOcc = series && series.repeat.occurrences[key] ? clone(series.repeat.occurrences[key]) : null;
     if (!moveOccurrence(task, day)) return;
     state.isDemo = false;
     saveState();
     ui.justMovedId = task.id;
     renderAll();
     ui.justMovedId = null;
-    showToast(`Nur dieser Termin liegt jetzt am ${formatDayLong(parseISODate(day))}. Die Serie bleibt unverändert.`);
+    showToast(`Nur dieser Termin liegt jetzt am ${formatDayLong(parseISODate(day))}. Die Serie bleibt unverändert.${conflictSuffix}`, {
+      label: "Rückgängig",
+      duration: 6000,
+      action: () => {
+        const live = series ? taskById(series.id) : null;
+        if (!live || !live.repeat) return;
+        const current = live.repeat.occurrences[key];
+        if (!current || current.day !== day) return;
+        if (prevOcc) live.repeat.occurrences[key] = prevOcc;
+        else delete live.repeat.occurrences[key];
+        saveState();
+        renderAll();
+      },
+    });
     return;
   }
+
+  const previous = snapshotPlacement([task]);
+  const movedTo = new Map([[task.id, day]]);
   Object.assign(task, applyDeferral(task, day, isoDate(new Date())));
   state.isDemo = false;
   saveState();
   ui.justMovedId = task.id;
   renderAll();
   ui.justMovedId = null;
-  showToast(`Nach ${formatDayLong(parseISODate(day))} verschoben.`);
+  showToast(`Nach ${formatDayLong(parseISODate(day))} verschoben.${conflictSuffix}`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => restorePlacement(previous, movedTo),
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Sehendes Umplanen: Echtzeit-Auswirkungs-Kompass & Barrierefreies Verschieben
+   -------------------------------------------------------------------------- */
+
+const IMPACT_SHORT_LABELS = {
+  [IMPACT_SEVERITY.ok]: "passt",
+  [IMPACT_SEVERITY.tight]: "knapp",
+  [IMPACT_SEVERITY.over]: "voll",
+  [IMPACT_SEVERITY.conflict]: "Konflikt",
+  [IMPACT_SEVERITY.pastDeadline]: "nach Frist",
+};
+
+function impactShortLabel(evaluation, { allowCurrent = true } = {}) {
+  if (!evaluation) return "";
+  if (allowCurrent && evaluation.sameDay && evaluation.severity === IMPACT_SEVERITY.ok) return "aktuell";
+  if (evaluation.isPastDay && evaluation.severity === IMPACT_SEVERITY.ok) return "vorbei";
+  return IMPACT_SHORT_LABELS[evaluation.severity] || "";
+}
+
+function impactTone(evaluation) {
+  if (!evaluation) return "ok";
+  if (evaluation.isPastDay && evaluation.severity === IMPACT_SEVERITY.ok) return "past";
+  return evaluation.severity;
+}
+
+function impactRoomMinutes(evaluation) {
+  if (!evaluation || evaluation.isPastDay) return null;
+  if (evaluation.remainingCapacityMinutes !== null && evaluation.remainingGapMinutes !== null) {
+    return Math.min(evaluation.remainingCapacityMinutes, evaluation.remainingGapMinutes);
+  }
+  return evaluation.remainingCapacityMinutes !== null ? evaluation.remainingCapacityMinutes : evaluation.remainingGapMinutes;
+}
+
+function impactSummaryText(evaluation, { task = null, includeDay = false } = {}) {
+  if (!evaluation) return "";
+  const dayPrefix = includeDay ? `${formatDayShort(parseISODate(evaluation.day))}: ` : "";
+  const parts = [];
+
+  if (evaluation.pastDeadline && task && isISODate(task.deadline)) {
+    parts.push(`Liegt nach der Frist (${formatDayShort(parseISODate(task.deadline))})`);
+  }
+  if (evaluation.seriesClash) {
+    parts.push("Diese Serie hat an diesem Tag bereits einen Termin");
+  }
+  if (evaluation.timeConflicts.length) {
+    const first = evaluation.timeConflicts[0];
+    const more = evaluation.timeConflicts.length > 1 ? ` und ${evaluation.timeConflicts.length - 1} weitere` : "";
+    parts.push(`Überschneidet sich mit „${first.title}“ (${first.range})${more}`);
+  }
+  if (evaluation.overCapacityBy > 0) {
+    parts.push(`Über Kapazität (+${formatDuration(evaluation.overCapacityBy * 60, "short")})`);
+  } else if (evaluation.overGapBy > 0) {
+    parts.push(`Mehr offen als freie Lücken (+${formatDuration(evaluation.overGapBy * 60, "short")})`);
+  } else if (evaluation.gapFit === "split-only") {
+    parts.push(`Keine einzelne Lücke groß genug (braucht ≈ ${formatDuration(evaluation.taskNeedMinutes * 60, "short")})`);
+  }
+
+  if (evaluation.deadlineRipples.length) {
+    const first = evaluation.deadlineRipples[0];
+    const verb = first.nextStatus === DEADLINE_STATUS.short
+      ? "reicht dann nicht mehr"
+      : (first.nextStatus === DEADLINE_STATUS.today ? "kippt dadurch auf heute" : "wird dadurch knapp");
+    parts.push(`„${first.title}“ (Frist ${formatDayShort(parseISODate(first.deadline))}) ${verb}`);
+  }
+
+  if (!parts.length) {
+    if (evaluation.isPastDay) return `${dayPrefix}Liegt in der Vergangenheit.`;
+    const room = impactRoomMinutes(evaluation);
+    if (evaluation.severity === IMPACT_SEVERITY.tight) {
+      return room !== null && room > 0
+        ? `${dayPrefix}Wird knapp · noch ≈ ${formatDuration(room * 60, "short")} Luft.`
+        : `${dayPrefix}Wird knapp.`;
+    }
+    if (evaluation.sameDay) {
+      return room !== null && room > 0
+        ? `${dayPrefix}Aktueller Tag · noch ≈ ${formatDuration(room * 60, "short")} frei.`
+        : `${dayPrefix}Aktueller Tag.`;
+    }
+    return room !== null && room > 0
+      ? `${dayPrefix}Passt gut · noch ≈ ${formatDuration(room * 60, "short")} frei.`
+      : `${dayPrefix}Passt gut.`;
+  }
+  return `${dayPrefix}${parts.join(" · ")}.`;
+}
+
+function impactDropBadgeText(evaluation) {
+  if (!evaluation) return "";
+  if (evaluation.pastDeadline) return "nach Frist";
+  if (evaluation.seriesClash) return "Serie belegt";
+  if (evaluation.timeConflicts.length) return `Konflikt ${evaluation.timeConflicts[0].time}`;
+  if (evaluation.overCapacityBy > 0) return `voll +${formatDuration(evaluation.overCapacityBy * 60, "short")}`;
+  if (evaluation.overGapBy > 0) return `voll +${formatDuration(evaluation.overGapBy * 60, "short")}`;
+  if (evaluation.deadlineRipples.length) return "Frist kippt";
+  if (evaluation.gapFit === "split-only") return "nur in Teilen";
+  const room = impactRoomMinutes(evaluation);
+  if (evaluation.severity === IMPACT_SEVERITY.tight) {
+    return room !== null && room > 0 ? `knapp · ${formatDuration(room * 60, "short")}` : "knapp";
+  }
+  return room !== null && room > 0 ? `passt · ${formatDuration(room * 60, "short")} frei` : "passt";
+}
+
+function renderMoveDetail(task, evaluation) {
+  if (!dom.moveImpactDetail || !evaluation) return;
+  dom.moveImpactDetail.dataset.severity = impactTone(evaluation);
+  dom.moveImpactText.textContent = impactSummaryText(evaluation, { task, includeDay: true });
+  const alt = evaluation.severity !== IMPACT_SEVERITY.ok ? evaluation.bestAlternative : null;
+  if (alt && alt.day !== evaluation.day) {
+    const freeText = alt.freeMinutes > 0 ? ` (${formatDuration(alt.freeMinutes * 60, "short")} frei)` : "";
+    dom.moveBestAltBtn.textContent = `Besser: ${formatDayShort(parseISODate(alt.day))}${freeText}`;
+    dom.moveBestAltBtn.dataset.altDay = alt.day;
+    dom.moveBestAltBtn.hidden = false;
+  } else {
+    dom.moveBestAltBtn.hidden = true;
+    delete dom.moveBestAltBtn.dataset.altDay;
+  }
+}
+
+function renderMoveDialog() {
+  if (!dom.moveDialog || !dom.moveDialog.open || !ui.movingTaskId) return;
+  const task = taskById(ui.movingTaskId);
+  if (!task || task.done) {
+    closeMoveDialog();
+    return;
+  }
+  const ctx = getPlanningContext();
+  const todayKey = ctx.todayKey;
+  const anchor = ui.moveWeekAnchor || parseISODate(task.day);
+  const days = getWeekDays(anchor);
+  const dayKeys = days.map(isoDate);
+  const weekNumber = `KW ${getISOWeek(days[0])}`;
+  const range = formatWeekRange(days[0]);
+  const isThisWeek = isCurrentWeekDate(days[0]);
+
+  dom.moveDialogKicker.textContent = task.seriesId ? "Sehendes Umplanen · einzelner Termin" : "Sehendes Umplanen";
+  dom.moveTaskTitle.textContent = task.title;
+  const need = isFixed(task) ? task.estimate : neededMinutes({ ...task, spent: getTaskSeconds(task) }, ctx.calibration);
+  const metaParts = [
+    `aktuell ${formatDayShort(parseISODate(task.day))}`,
+    isFixed(task) ? `fest ${timeRangeLabel(task)}` : `≈ ${formatDuration(need * 60, "short")}`,
+  ];
+  if (hasDeadline(task)) metaParts.push(`Frist ${formatDayShort(parseISODate(task.deadline))}`);
+  dom.moveTaskMeta.textContent = metaParts.join(" · ");
+
+  dom.moveWeekLabel.textContent = `${weekNumber} · ${range}`;
+  dom.moveThisWeekBtn.disabled = isThisWeek;
+
+  const evaluations = evaluateWeekTargets(ctx, task, dayKeys);
+  const previewDay = ui.movePreviewDay && evaluations.has(ui.movePreviewDay)
+    ? ui.movePreviewDay
+    : (evaluations.has(task.day) ? task.day : (evaluations.has(todayKey) ? todayKey : dayKeys[0]));
+  ui.movePreviewDay = previewDay;
+
+  dom.moveWeekGrid.innerHTML = days.map((day, index) => {
+    const dayKey = isoDate(day);
+    const ev = evaluations.get(dayKey);
+    const isCurrent = dayKey === task.day;
+    const isToday = dayKey === todayKey;
+    const isActive = dayKey === previewDay;
+    const statusText = impactShortLabel(ev);
+    const tone = impactTone(ev);
+    const pct = tone === "past"
+      ? 0
+      : (ev && ev.capacityMinutes
+        ? clamp(Math.round((ev.loadMinutes / ev.capacityMinutes) * 100), ev.loadMinutes ? 10 : 0, 100)
+        : (ev && ev.freeGapMinutes > 0
+          ? clamp(Math.round((ev.flexMinutes / ev.freeGapMinutes) * 100), ev.flexMinutes ? 10 : 0, 100)
+          : (ev && ev.loadMinutes ? 100 : 0)));
+    return `
+      <button
+        type="button"
+        class="move-day-btn ${isCurrent ? "is-current" : ""} ${isToday ? "is-today" : ""} ${isActive ? "is-active" : ""}"
+        data-move-day="${dayKey}"
+        data-impact="${tone}"
+        aria-label="${escapeHtml(`${formatDayLong(day)}: ${impactSummaryText(ev, { task })}`)}"
+      >
+        <span class="move-day-top"><span>${WEEKDAYS_SHORT[index]}</span><strong>${day.getDate()}.</strong></span>
+        <span class="move-day-status">${escapeHtml(statusText)}</span>
+        <span class="move-day-gauge" aria-hidden="true"><i style="width:${pct}%"></i></span>
+      </button>
+    `;
+  }).join("");
+
+  const previewEval = evaluateTaskPlacement(ctx, task, { targetDay: previewDay });
+  renderMoveDetail(task, previewEval);
+  if (document.activeElement !== dom.moveCustomDate) dom.moveCustomDate.value = previewDay;
+}
+
+function previewMoveDay(dayKey, { updateCustom = true } = {}) {
+  if (!ui.movingTaskId || !isISODate(dayKey)) return;
+  const task = taskById(ui.movingTaskId);
+  if (!task) return;
+  ui.movePreviewDay = dayKey;
+  dom.moveWeekGrid.querySelectorAll("[data-move-day]").forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.moveDay === dayKey);
+  });
+  const evaluation = evaluateTaskPlacement(getPlanningContext(), task, { targetDay: dayKey });
+  renderMoveDetail(task, evaluation);
+  if (updateCustom && dom.moveCustomDate && document.activeElement !== dom.moveCustomDate) {
+    dom.moveCustomDate.value = dayKey;
+  }
+}
+
+function openMoveDialog(taskId) {
+  const task = taskById(taskId);
+  if (!task || task.done || !dom.moveDialog) return;
+  ui.movingTaskId = task.id;
+  ui.moveWeekAnchor = parseISODate(task.day);
+  ui.movePreviewDay = task.day;
+  if (!dom.moveDialog.open) dom.moveDialog.showModal();
+  document.body.classList.add("modal-open");
+  renderMoveDialog();
+  const focusTarget = dom.moveWeekGrid.querySelector(`[data-move-day="${task.day}"]`)
+    || dom.moveWeekGrid.querySelector("[data-move-day]");
+  if (focusTarget) focusTarget.focus();
+}
+
+function closeMoveDialog() {
+  ui.movingTaskId = null;
+  ui.moveWeekAnchor = null;
+  ui.movePreviewDay = null;
+  if (dom.moveDialog && dom.moveDialog.open) dom.moveDialog.close();
+  document.body.classList.remove("modal-open");
+}
+
+function taskDialogDraft() {
+  const task = ui.editingId ? taskById(ui.editingId) : null;
+  const estimateRaw = dom.taskEstimate.value === "custom" ? Number(dom.taskEstimateCustom.value) : Number(dom.taskEstimate.value);
+  const estimate = Number.isFinite(estimateRaw) && estimateRaw > 0 ? clamp(Math.round(estimateRaw), 1, 600) : 30;
+  const isSeries = dom.taskRepeat.value !== "none" && ui.editScope !== "occurrence";
+  const deadline = isSeries || ui.editScope === "occurrence" ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null);
+  return {
+    id: task && !ui.cloneMode ? task.id : null,
+    seriesId: task && ui.editScope === "occurrence" ? task.seriesId : null,
+    title: dom.taskTitle.value.trim() || (task ? task.title : "Neue Aufgabe"),
+    day: ui.modalDay,
+    time: selectedTiming() === "fixed" && isClockTime(dom.taskTime.value) ? dom.taskTime.value : null,
+    estimate,
+    category: dom.taskCategory.value || "arbeit",
+    priority: dom.taskPriority.value || "normal",
+    spent: task && !ui.cloneMode ? getTaskSeconds(task) : 0,
+    done: Boolean(task && !ui.cloneMode && task.done),
+    deadline,
+    repeat: isSeries ? { frequency: dom.taskRepeat.value } : null,
+  };
+}
+
+function renderTaskDialogImpact() {
+  if (!dom.taskImpactHint || !isISODate(ui.modalDay)) return;
+  const draft = taskDialogDraft();
+  if (draft.done) {
+    dom.taskImpactHint.hidden = true;
+    return;
+  }
+  const existing = ui.editingId && !ui.cloneMode ? taskById(ui.editingId) : null;
+  const ctx = getPlanningContext();
+  const evaluation = evaluateTaskPlacement(ctx, draft, {
+    targetDay: ui.modalDay,
+    excludeId: existing ? existing.id : null,
+    sourceDay: existing ? existing.day : null,
+    isSeries: Boolean(draft.repeat),
+  });
+  if (!evaluation || (evaluation.isPastDay && evaluation.severity === IMPACT_SEVERITY.ok && dom.taskDayOrigin && !dom.taskDayOrigin.hidden)) {
+    dom.taskImpactHint.hidden = true;
+    return;
+  }
+  dom.taskImpactHint.hidden = false;
+  dom.taskImpactHint.dataset.severity = impactTone(evaluation);
+  dom.taskImpactText.textContent = impactSummaryText(evaluation, { task: draft });
+  const alt = evaluation.severity !== IMPACT_SEVERITY.ok ? evaluation.bestAlternative : null;
+  if (alt && alt.day !== ui.modalDay) {
+    dom.taskImpactAltBtn.textContent = `Stattdessen ${formatDayShort(parseISODate(alt.day))}`;
+    dom.taskImpactAltBtn.dataset.altDay = alt.day;
+    dom.taskImpactAltBtn.hidden = false;
+  } else {
+    dom.taskImpactAltBtn.hidden = true;
+    delete dom.taskImpactAltBtn.dataset.altDay;
+  }
+}
+
+function applyBoardDragImpact(taskId) {
+  const task = taskById(taskId);
+  if (!task || task.done) return;
+  const ctx = getPlanningContext();
+  const days = weekDays().map(isoDate);
+  const map = evaluateWeekTargets(ctx, task, days);
+  ui.dragImpactMap = map;
+  dom.board.classList.add("is-dragging-task");
+  dom.board.querySelectorAll(".day-col[data-day]").forEach((column) => {
+    const ev = map.get(column.dataset.day);
+    if (!ev) return;
+    column.dataset.dropImpact = ev.severity;
+    const badge = column.querySelector(".day-drop-badge");
+    if (badge) {
+      badge.textContent = ev.sameDay ? "aktueller Tag" : impactDropBadgeText(ev);
+      badge.hidden = false;
+    }
+  });
+}
+
+function clearBoardDragImpact() {
+  ui.dragImpactMap = null;
+  dom.board.classList.remove("is-dragging-task");
+  dom.board.querySelectorAll(".day-col[data-day]").forEach((column) => {
+    delete column.dataset.dropImpact;
+    const badge = column.querySelector(".day-drop-badge");
+    if (badge) {
+      badge.textContent = "";
+      badge.hidden = true;
+    }
+  });
+}
+
+function applyDayStripDragImpact(taskId) {
+  const task = taskById(taskId);
+  if (!task || task.done) return;
+  const ctx = getPlanningContext();
+  const days = weekDays(atNoon(ui.anchor)).map(isoDate);
+  const map = evaluateWeekTargets(ctx, task, days);
+  ui.dragImpactMap = map;
+  dom.dayStrip.classList.add("is-dragging-task");
+  dom.dayStrip.querySelectorAll("[data-day-strip]").forEach((button) => {
+    const ev = map.get(button.dataset.dayStrip);
+    if (!ev) return;
+    button.dataset.dropImpact = ev.severity;
+    const tag = button.querySelector(".day-strip-drop-tag");
+    if (tag) {
+      tag.textContent = impactShortLabel(ev);
+      tag.hidden = false;
+    }
+  });
+  if (dom.dayStripImpact) {
+    dom.dayStripImpact.dataset.severity = "ok";
+    dom.dayStripImpact.textContent = `„${task.title}“ auf einen Tag ziehen, um sie zu verschieben.`;
+    dom.dayStripImpact.hidden = false;
+  }
+}
+
+function clearDayStripDragImpact() {
+  ui.dayStripDraggingId = null;
+  ui.dragImpactMap = null;
+  dom.dayStrip.classList.remove("is-dragging-task");
+  dom.dayStrip.querySelectorAll("[data-day-strip]").forEach((button) => {
+    button.classList.remove("is-drop-target");
+    delete button.dataset.dropImpact;
+    const tag = button.querySelector(".day-strip-drop-tag");
+    if (tag) {
+      tag.textContent = "";
+      tag.hidden = true;
+    }
+  });
+  if (dom.dayStripImpact) {
+    dom.dayStripImpact.hidden = true;
+    dom.dayStripImpact.textContent = "";
+    delete dom.dayStripImpact.dataset.severity;
+  }
+}
+
+function jumpToWeekDay(dayKey) {
+  if (!isISODate(dayKey)) return;
+  const column = dom.board.querySelector(`.day-col[data-day="${dayKey}"]`);
+  if (!column) return;
+  column.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest", inline: "center" });
+  column.classList.remove("is-jump-highlight");
+  void column.offsetWidth;
+  column.classList.add("is-jump-highlight");
+  window.setTimeout(() => column.classList.remove("is-jump-highlight"), 1400);
 }
 
 /* --------------------------------------------------------------------------
@@ -3863,6 +4353,7 @@ function closeDialogNow(dialog) {
   hideCloseGuard(dialog);
   if (dialog === dom.taskDialog) closeTaskDialog();
   else if (dialog === dom.ideaDialog) closeIdeaDialog();
+  else if (dialog === dom.moveDialog) closeMoveDialog();
   else if (dialog === dom.importPreviewDialog) closeImportPreview();
   else if (dialog.open) dialog.close();
   // The browser moves focus out of a closed dialog only at its next render;
@@ -4084,6 +4575,7 @@ function setModalDay(dayKey) {
   if (dom.taskDayInput && dom.taskDayInput.value !== dayKey) dom.taskDayInput.value = dayKey;
   renderDayOrigin();
   if (dom.taskRepeat && dom.taskRepeat.value !== "none") renderRepeatNote();
+  renderTaskDialogImpact();
 }
 
 function openTaskDialog(taskId = null, day = null, options = {}) {
@@ -4145,6 +4637,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   renderScope(task);
   renderDayPicker(ui.modalDay);
   updateEstimateHint();
+  renderTaskDialogImpact();
   resetTimeEntryForm(task);
   renderTimeLog();
   if (options.logTime && task && !dom.timeEntryDuration.value) {
@@ -4212,6 +4705,7 @@ function syncTiming() {
   } else {
     dom.timingHint.textContent = "Flexibel: irgendwann an diesem Tag. Die Priorität sagt, wie wichtig – nicht wann.";
   }
+  renderTaskDialogImpact();
 }
 
 /* --------------------------------------------------------------------------
@@ -5675,6 +6169,13 @@ dom.board.addEventListener("click", (event) => {
     return;
   }
 
+  const moveButton = event.target.closest("[data-move-id]");
+  if (moveButton) {
+    event.stopPropagation();
+    openMoveDialog(moveButton.dataset.moveId);
+    return;
+  }
+
   const cloneButton = event.target.closest("[data-clone-id]");
   if (cloneButton) {
     openTaskDialog(cloneButton.dataset.cloneId, null, { clone: true });
@@ -5776,7 +6277,7 @@ dom.gapPilotFrame.addEventListener("change", () => {
   }
   dom.dayFrameEnd.setCustomValidity("");
   saveDayFrame({ start, end });
-  renderDayView();
+  renderAll();
 });
 // The pilot depends on the clock: refresh it once a minute while the day view is open.
 window.setInterval(() => {
@@ -5901,6 +6402,13 @@ dom.dayView.addEventListener("click", (event) => {
     return;
   }
 
+  const moveButton = event.target.closest("[data-move-id]");
+  if (moveButton) {
+    event.stopPropagation();
+    openMoveDialog(moveButton.dataset.moveId);
+    return;
+  }
+
   const cloneButton = event.target.closest("[data-clone-id]");
   if (cloneButton) {
     openTaskDialog(cloneButton.dataset.cloneId, null, { clone: true });
@@ -5941,6 +6449,7 @@ dom.board.addEventListener("dragstart", (event) => {
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", card.dataset.taskId);
   }
+  applyBoardDragImpact(card.dataset.taskId);
   window.requestAnimationFrame(() => card.classList.add("is-dragging"));
 });
 
@@ -5948,6 +6457,7 @@ dom.board.addEventListener("dragend", (event) => {
   const card = event.target.closest(".task-card");
   if (card) card.classList.remove("is-dragging");
   clearDropTargets();
+  clearBoardDragImpact();
   ui.draggingId = null;
   window.setTimeout(() => {
     ui.suppressClick = false;
@@ -5988,12 +6498,157 @@ dom.board.addEventListener("drop", (event) => {
   event.preventDefault();
   const taskId = (event.dataTransfer && event.dataTransfer.getData("text/plain")) || ui.draggingId;
   clearDropTargets();
+  clearBoardDragImpact();
   ui.suppressClick = true;
   if (taskId) moveTask(taskId, column.dataset.day);
   window.setTimeout(() => {
     ui.suppressClick = false;
   }, 80);
 });
+
+// Day view: drag open tasks directly onto the 7-day strip with live impact preview.
+dom.dayTaskList.addEventListener("dragstart", (event) => {
+  const row = event.target.closest("[data-day-task-id]");
+  if (!row) return;
+  ui.dayStripDraggingId = row.dataset.dayTaskId;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", row.dataset.dayTaskId);
+  }
+  applyDayStripDragImpact(row.dataset.dayTaskId);
+  window.requestAnimationFrame(() => row.classList.add("is-dragging"));
+});
+
+dom.dayTaskList.addEventListener("dragend", (event) => {
+  const row = event.target.closest("[data-day-task-id]");
+  if (row) row.classList.remove("is-dragging");
+  clearDayStripDragImpact();
+});
+
+dom.dayStrip.addEventListener("dragover", (event) => {
+  const target = event.target.closest("[data-day-strip]");
+  if (!target || !ui.dayStripDraggingId) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  dom.dayStrip.querySelectorAll("[data-day-strip].is-drop-target").forEach((item) => {
+    if (item !== target) item.classList.remove("is-drop-target");
+  });
+  target.classList.add("is-drop-target");
+  const ev = ui.dragImpactMap && ui.dragImpactMap.get(target.dataset.dayStrip);
+  const task = taskById(ui.dayStripDraggingId);
+  if (ev && dom.dayStripImpact) {
+    dom.dayStripImpact.dataset.severity = ev.severity;
+    dom.dayStripImpact.textContent = impactSummaryText(ev, { task, includeDay: true });
+    dom.dayStripImpact.hidden = false;
+  }
+});
+
+dom.dayStrip.addEventListener("dragleave", (event) => {
+  const target = event.target.closest("[data-day-strip]");
+  if (target && !target.contains(event.relatedTarget)) {
+    target.classList.remove("is-drop-target");
+  }
+});
+
+dom.dayStrip.addEventListener("drop", (event) => {
+  const target = event.target.closest("[data-day-strip]");
+  if (!target) return;
+  const taskId = (event.dataTransfer && event.dataTransfer.getData("text/plain")) || ui.dayStripDraggingId;
+  if (!taskId) return;
+  event.preventDefault();
+  const targetDay = target.dataset.dayStrip;
+  clearDayStripDragImpact();
+  moveTask(taskId, targetDay);
+});
+
+// Clickable Wochen-Wetter days jump directly to the matching column in the week board.
+dom.forecastDays.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-forecast-jump]");
+  if (button) jumpToWeekDay(button.dataset.forecastJump);
+});
+
+// Sehendes Umplanen: move dialog controls.
+if (dom.moveDialog) {
+  dom.moveDialogClose.addEventListener("click", closeMoveDialog);
+  dom.moveDialog.addEventListener("click", (event) => {
+    if (event.target === dom.moveDialog) closeMoveDialog();
+  });
+  dom.moveDialog.addEventListener("close", () => {
+    document.body.classList.remove("modal-open");
+    if (!dom.moveDialog.open && ui.movingTaskId) closeMoveDialog();
+  });
+  dom.movePrevWeek.addEventListener("click", () => {
+    if (!ui.moveWeekAnchor) return;
+    ui.moveWeekAnchor = addDays(ui.moveWeekAnchor, -7);
+    ui.movePreviewDay = null;
+    renderMoveDialog();
+  });
+  dom.moveNextWeek.addEventListener("click", () => {
+    if (!ui.moveWeekAnchor) return;
+    ui.moveWeekAnchor = addDays(ui.moveWeekAnchor, 7);
+    ui.movePreviewDay = null;
+    renderMoveDialog();
+  });
+  dom.moveThisWeekBtn.addEventListener("click", () => {
+    ui.moveWeekAnchor = atNoon(new Date());
+    ui.movePreviewDay = isoDate(new Date());
+    renderMoveDialog();
+  });
+  dom.moveWeekGrid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-move-day]");
+    if (!button || !ui.movingTaskId) return;
+    const taskId = ui.movingTaskId;
+    const targetDay = button.dataset.moveDay;
+    closeMoveDialog();
+    moveTask(taskId, targetDay);
+  });
+  dom.moveWeekGrid.addEventListener("mouseover", (event) => {
+    const button = event.target.closest("[data-move-day]");
+    if (button) previewMoveDay(button.dataset.moveDay);
+  });
+  dom.moveWeekGrid.addEventListener("focusin", (event) => {
+    const button = event.target.closest("[data-move-day]");
+    if (button) previewMoveDay(button.dataset.moveDay);
+  });
+  dom.moveWeekGrid.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const buttons = Array.from(dom.moveWeekGrid.querySelectorAll("[data-move-day]"));
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next = buttons[index + (event.key === "ArrowRight" ? 1 : -1)];
+    if (next) {
+      next.focus();
+      previewMoveDay(next.dataset.moveDay);
+    }
+  });
+  dom.moveBestAltBtn.addEventListener("click", () => {
+    const altDay = dom.moveBestAltBtn.dataset.altDay;
+    if (!altDay || !ui.movingTaskId) return;
+    const taskId = ui.movingTaskId;
+    closeMoveDialog();
+    moveTask(taskId, altDay);
+  });
+  dom.moveCustomDate.addEventListener("change", () => {
+    if (isISODate(dom.moveCustomDate.value)) {
+      previewMoveDay(dom.moveCustomDate.value, { updateCustom: false });
+    }
+  });
+  dom.moveCustomApply.addEventListener("click", () => {
+    if (!ui.movingTaskId || !isISODate(dom.moveCustomDate.value)) return;
+    const taskId = ui.movingTaskId;
+    const targetDay = dom.moveCustomDate.value;
+    closeMoveDialog();
+    moveTask(taskId, targetDay);
+  });
+}
+
+if (dom.taskImpactAltBtn) {
+  dom.taskImpactAltBtn.addEventListener("click", () => {
+    const altDay = dom.taskImpactAltBtn.dataset.altDay;
+    if (isISODate(altDay)) setModalDay(altDay);
+  });
+}
 
 dom.taskTitle.addEventListener("input", () => {
   dom.taskTitle.setCustomValidity("");
@@ -6005,15 +6660,18 @@ dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
 dom.taskRepeat.addEventListener("change", () => {
   syncRepeatForm();
   syncDeadlineField();
+  renderTaskDialogImpact();
 });
 dom.taskDeadline.addEventListener("input", () => {
   dom.taskDeadline.setCustomValidity("");
   renderDeadlineHint();
+  renderTaskDialogImpact();
 });
 dom.taskDeadlineClear.addEventListener("click", () => {
   dom.taskDeadline.value = "";
   dom.taskDeadline.setCustomValidity("");
   renderDeadlineHint();
+  renderTaskDialogImpact();
   dom.taskDeadline.focus();
 });
 dom.dayDeadlinesList.addEventListener("click", handleDeadlineClick);
@@ -6065,8 +6723,14 @@ dom.taskEstimate.addEventListener("change", () => {
   if (isCustom) dom.taskEstimateCustom.focus();
   updateEstimateHint();
 });
-dom.taskEstimateCustom.addEventListener("input", updateEstimateHint);
-dom.taskCategory.addEventListener("change", updateEstimateHint);
+dom.taskEstimateCustom.addEventListener("input", () => {
+  updateEstimateHint();
+  renderTaskDialogImpact();
+});
+dom.taskCategory.addEventListener("change", () => {
+  updateEstimateHint();
+  renderTaskDialogImpact();
+});
 dom.forecastCarryBtn.addEventListener("click", carryOverLeftovers);
 dom.dayTriageList.addEventListener("click", handleTriageClick);
 dom.dayTriageAllBtn.addEventListener("click", distributeLeftovers);
@@ -6220,12 +6884,20 @@ document.addEventListener("keydown", (event) => {
     && (target.matches("input, textarea, select") || target.isContentEditable)
     && !target.closest("dialog:not([open])");
 
-  if (dom.taskDialog.open || dom.importPreviewDialog.open || dom.ideaDialog.open || isTyping) return;
+  if (dom.taskDialog.open || dom.importPreviewDialog.open || dom.ideaDialog.open || (dom.moveDialog && dom.moveDialog.open) || isTyping) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
 
   if (event.key.toLowerCase() === "n") {
     event.preventDefault();
     openTaskDialog();
+  } else if (event.key.toLowerCase() === "m" && (ui.view === "day" || ui.view === "week")) {
+    const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
+    const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;
+    const candidate = (focusedId && taskById(focusedId)) || getFocusTask();
+    if (candidate && !candidate.done) {
+      event.preventDefault();
+      openMoveDialog(candidate.id);
+    }
   } else if (event.key === "ArrowLeft") {
     event.preventDefault();
     shiftPeriod(-1);
@@ -6301,6 +6973,8 @@ window.addEventListener("storage", (event) => {
     }
     renderAll();
     refreshOpenTaskDialog();
+    if (dom.taskDialog.open) renderTaskDialogImpact();
+    if (dom.moveDialog && dom.moveDialog.open) renderMoveDialog();
     // Never push away a toast that still offers an action (Rückgängig, Wiederherstellen).
     const busyToast = dom.toast && dom.toast.classList.contains("is-visible") && dom.toast.classList.contains("has-action");
     if (!busyToast) showToast("Daten aus einem anderen Tab übernommen.");
@@ -6352,6 +7026,12 @@ function handleDayChange(todayKey, previousKey) {
     button.classList.toggle("is-today", button.dataset.modalDay === todayKey);
   });
   renderAll();
+  if (dom.taskDialog.open) {
+    renderDayOrigin();
+    renderDeadlineHint();
+    renderTaskDialogImpact();
+  }
+  if (dom.moveDialog && dom.moveDialog.open) renderMoveDialog();
   quickEntries.forEach((entry) => renderQuickChips(entry));
   if (state.activeTimer) updateLiveUI();
 }
@@ -6443,6 +7123,15 @@ Object.assign(window, {
   planDeadlines,
   usableMinutes,
   deadlineModel,
+  buildPlanningContext,
+  dayLoadSummary,
+  evaluateTaskPlacement,
+  evaluateWeekTargets,
+  findTimeConflicts,
+  suggestBestAlternative,
+  IMPACT_SEVERITY,
+  openMoveDialog,
+  closeMoveDialog,
   parseIdeaText,
   filterIdeas,
   addIdea,
