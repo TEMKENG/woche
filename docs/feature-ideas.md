@@ -1,6 +1,6 @@
 # Feature-Ideen: Backlog aus der Multi-Agent-Analyse
 
-> **Stand:** 2026-11-23. **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
+> **Stand:** 2026-11-24. **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
 >
 > **Herkunft.** Fünf spezialisierte Subagents haben das Repository unabhängig voneinander gelesen und Ideen entwickelt. Es gab keine Code-Änderungen durch die Agents. Agent 5 hat danach die Ideen der anderen vier geprüft, Behauptungen im Code gegengeprüft und eine Bewertungsmatrix erstellt. Die Auswahl und die Umsetzung habe ich als koordinierende Instanz verantwortet, auf Basis dieses Reviews.
 >
@@ -20,10 +20,10 @@
 
 | Status | Ideen |
 |---|---|
-| ✅ **Implementiert** | [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0: kein Speichern beim Rendern](#16-sync-stufe-0-härten) (Teil), außerdem die Vorgaben aus dem Auftrag: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
-| ⭐ **Empfohlen (nächste Schritte)** | [Wochenfahrplan](#2-wochenfahrplan), [Tagesdrehbuch](#3-tagesdrehbuch), [Wiedereinstiegs-Zettel](#6-wiedereinstiegs-zettel), [Sync Stufe 0 Rest und Stufe 1](#16-sync-stufe-0-härten) |
-| ⏸ **Zurückgestellt** | Entlasten/Wochenvertrag, Zusage-Check, Gelingenszeiten, Lückenstückeln, Überraschungs-Puffer, Huckepack-Anker, Wanderer-Autopsie, Plan-Zwilling, Datei-Persistenz |
-| ✖ **Verworfen** | Jetzt-Knopf, Schwebe mit Wertkurve, Versprechens-Konto, Ordner-Sync/Backend/CRDT als nächster Schritt |
+| ✅ **Implementiert** | [Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass](#runde-2-sehendes-umplanen--echtzeit-auswirkungs-kompass) (`feat/visual-reschedule-impact`), [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0–2](#16-sync-stufe-0-härten) (`fix/task-dialog-concurrency`, `feat/revision-based-merge`, `feat/local-shared-state-api`), außerdem: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
+| ⭐ **Empfohlen (nächste Schritte)** | [Tagesband mit Passform-Echo](#runde-2-backlog-nicht-ausgewählte-ideen) (R2), [Warteschleife & Latenz-Kipppunkt](#runde-2-backlog-nicht-ausgewählte-ideen) (R2), [Wochenfahrplan](#2-wochenfahrplan), [Tagesdrehbuch](#3-tagesdrehbuch), [Wiedereinstiegs-Zettel](#6-wiedereinstiegs-zettel) |
+| ⏸ **Zurückgestellt** | ICS-Termin-Brücke (R2), Globale Spurensuche & Altlasten-Fang (R2), Ideen-Randblatt & Aktiver Rückblick (R2), Atem-Routinen (R2), Wochenrhythmus & Tagesbudget-Profil (R2), Fokus-Bändchen (R2), Entlasten/Wochenvertrag, Zusage-Check (ersetzt durch Sehendes Umplanen), Gelingenszeiten, Lückenstückeln, Überraschungs-Puffer, Huckepack-Anker, Wanderer-Autopsie, Plan-Zwilling |
+| ✖ **Verworfen** | Jetzt-Knopf, Schwebe mit Wertkurve, Versprechens-Konto, Ordner-Sync/Backend/CRDT als nächster Schritt, Zwei-Konten-Kraft „Last vs. Lebenspflege“ (R2), Themen-Bündler & Staffel-Fokus (R2), Ein-Klick-Zeitecho „wie geschätzt“ (R2, Kalibrierungs-Risiko) |
 
 ---
 
@@ -259,6 +259,148 @@ Siehe [synchronization-analysis.md](synchronization-analysis.md), Option C. ⭐ 
 **Review (A5)**
 - Kein Agent hatte den Tageswechsel bei offener App für seine Idee mitgedacht. Sowohl der Fokus als auch der Kipppunkt hängen davon ab, deshalb haben beide jetzt einen Test mit Fake-Uhr über Mitternacht.
 - `loadDayFrame()` liest bei jedem Aufruf `localStorage`.
+
+---
+
+## Multi-Agent-Analyse Runde 2 (2026-11-24): Entdeckung, Diskussion & Auswahl
+
+Auf Basis des neuen Entwicklungsstands (inkl. `js/`-Modularisierung, Sync Stufe 0–2, Fristen mit Kipppunkt, Ideen-Inbox, Fokus-Auswahl in der Tagesansicht, Kategoriensuche, einklappbarer Weichenstellung und `Alt+Q`) haben erneut fünf spezialisierte Subagents das gesamte Repository **unabhängig voneinander** analysiert (Runde 1: 19 eigenständige Ideen) und ihre Ergebnisse anschließend **gemeinsam diskutiert, gebündelt, kritisch geprüft und gewichtet bewertet** (Runde 2).
+
+### Zentrale Erkenntnisse der fünf Agents (Runde 2)
+
+| Agent | Rolle | Wichtigste System- und Alltagserkenntnis |
+|---|---|---|
+| **A1** | Product Strategist & Productivity Expert | Planungs-Intelligenz wirkt erst *nach* dem Planen; externe Wartezeiten, starre Serien und fehlende Rückkopplung zwischen Ansichten erzeugen Alltagsschmerz. |
+| **A2** | UX/UI & Interaction Designer | Die Tagesansicht ist mit bis zu 7 vertikalen Blöcken gesättigt; das Wochenboard hat „blindes“ Drag & Drop ohne Live-Kapazität/Fristgrenze und ohne Tastatur-Alternative; `#dayStrip` und `#forecastDays` sind passiv. |
+| **A3** | Software Architect & Data Engineer | `calendar.js`, `free-time.js`, `deadline.js` und `insights.js` rechnen nebeneinander und lösen 4× redundante `buildCalibration`/`dailyCapacity`-Läufe pro `renderAll()` aus; ein gemeinsamer gecachter Planungskontext erlaubt deterministische Auswirkungs-Diffs in `< 1 ms` komplett ohne Monte-Carlo und ohne Schema-Änderung. |
+| **A4** | Innovation Researcher & Future Product Designer | Klassische Planer bleiben im Moment der Entscheidung stumm und melden Konflikte erst hinterher; starre Kalender-Serien und fehlende Wartezustände verzerren die Alltagsrealität. |
+| **A5** | Critical Reviewer & Technical Feasibility Expert | Bestätigt 4× Doppelberechnung in `renderAll()`, fehlendes Refresh der Kipppunkte bei Tagesrahmen-Änderung, stille Doppelbuchungen beim Verschieben fester Termine in der Weichenstellung und die harte Schutzgrenze: **kein weiteres permanentes Panel in der Tagesansicht**, volle Sync-/Merge-Kompatibilität und 0 Formel-Regressionen. |
+
+### Gewichtete Bewertungsmatrix (Runde 2)
+
+Gewichtung: **Tatsächlicher Nutzermehrwert 25 % · Innovationsgrad 20 % · Alltagstauglichkeit 20 % · Technische Machbarkeit 15 % · Verbesserung der UX 10 % · Langfristiges Potenzial 10 %** (Skala 1–10 pro Kriterium).
+
+| Rang | Cluster / Idee (Herkunft) | Nutzen (25%) | Innov (20%) | Alltag (20%) | Machb (15%) | UX (10%) | Pot (10%) | **Gesamt** | Aufwand | Wartbarkeit | Datenschutz | Tech. Risiko | Abhängigkeiten | Status |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|---|
+| **1** | **Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass** (A2-2, A3-2, A3-1-Cache; einstimmige Synthese A1–A5) | 9 | 9 | 9 | 8 | 9 | 9 | **8,85** | M | Hoch (reines Modul) | 100 % lokal | Gering–Mittel | Keine | ✅ **Ausgewählt** |
+| **2** | **Tagesband mit Live-Passform-Echo** (A2-1) | 8 | 8 | 8 | 9 | 9 | 7 | **8,15** | S–M | Sehr hoch | 100 % lokal | Gering | Keine | ⭐ Empfohlen |
+| **3** | **Warteschleife & Latenz-Kipppunkt** (A1-1, A4-2) | 9 | 8 | 8 | 6 | 7 | 8 | **7,85** | M–L | Mittel (6+ Filter) | 100 % lokal | Mittel–Hoch | Schema-Erw. | ⭐ Empfohlen |
+| **4** | **ICS-Termin-Brücke** (A5-2) | 9 | 5 | 8 | 7 | 7 | 8 | **7,40** | M | Hoch (isoliert) | 100 % lokal | Mittel (RFC-5545) | Keine | ⏸ Zurückgestellt |
+| **5** | **Globale Spurensuche & Altlasten-Fang (> 13 Tage)** (A5-1) | 7 | 5 | 8 | 9 | 8 | 7 | **7,20** | S–M | Sehr hoch | 100 % lokal | Sehr gering | Keine | ⏸ Zurückgestellt |
+| **6** | **Ideen-Randblatt & Aktiver Wochenabschluss** (A2-3, A1-4, A5-3) | 7 | 6 | 8 | 8 | 7 | 7 | **7,15** | M | Mittel | 100 % lokal | Gering | Keine | ⏸ Zurückgestellt |
+| **7** | **Atem-Routinen / Elastische Pflegezyklen** (A4-1, A1-2) | 7 | 9 | 6 | 4 | 6 | 8 | **6,75** | L | Niedrig | 100 % lokal | Hoch (Sync/Serien) | Umbau `recurrence.js` | ⏸ Zurückgestellt |
+| **8** | **Wochenrhythmus & Wochentags-Kapazitätsprofil** (A3-1, A1-3) | 7 | 6 | 6 | 7 | 6 | 9 | **6,70** | M | Hoch | 100 % lokal | Mittel (Kaltstart) | Keine | ⏸ Zurückgestellt |
+| **9** | **Fokus-Bändchen & Ein-Klick-Zeitecho** (A2-4, A4-3) | 6 | 5 | 7 | 8 | 7 | 5 | **6,30** | S | Hoch | 100 % lokal | Mittel (Kalibrierung) | Keine | ⏸ / ✖ (Zeitecho) |
+| **10** | **Serien-Pulsschlag & 60-Tage-Konflikt-Radar** (A3-4) | 5 | 6 | 5 | 8 | 5 | 5 | **5,65** | S–M | Hoch | 100 % lokal | Gering | Keine | ⏸ Zurückgestellt |
+| **11** | **Wortstamm-Schätzkompass & Fokus-Block-Diagnose** (A3-3) | 5 | 6 | 4 | 7 | 5 | 5 | **5,30** | S–M | Mittel | 100 % lokal | Gering | Keine | ⏸ Zurückgestellt |
+
+---
+
+### Runde 2: Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass
+
+> **Status:** ✅ Ausgewählt & umgesetzt in `feat/visual-reschedule-impact` (einstimmige Synthese aus Runde 2, Platz 1 mit **8,85 / 10**).
+
+#### 1. Name der neuen Funktion
+**Sehendes Umplanen (Echtzeit-Auswirkungs-Kompass & Barrierefreies Verschieben)**
+
+#### 2. Ausgangsproblem
+Alle vier Planungsrechner von `woche.` (Kalender-Kollisionen, freie Lücken, Tageskapazität und Fristen-Kipppunkte) arbeiteten bisher erst *rückwirkend* nach dem Speichern und völlig getrennt voneinander. Wer eine Aufgabe im Wochenboard zog, im Dialog umplante oder in der Tagesansicht verschieben wollte, tat das im Blindflug:
+- Überbuchungen fielen erst nach dem Ablegen und Hochscrollen ins Wochen-Wetter auf.
+- Terminkollisionen fester Termine blieben beim Verschieben unsichtbar (auch in der Weichenstellung).
+- Versteckte **Frist-Dominoeffekte** (eine neue oder verschobene Aufgabe am Donnerstag verdrängt die nutzbare Zeit einer *anderen* Fristaufgabe bis Freitag, deren Kipppunkt dadurch sofort auf heute rutscht) blieben bis nach dem Speichern verborgen.
+- Tastatur- und Touch-Nutzer hatten keine direkte Verschiebe-Interaktion ohne volles Bearbeitungs-Modal (bekannte Einschränkung im README); `#dayStrip` und `#forecastDays` waren reine Anzeige-Elemente.
+- Gleichzeitig berechnete `renderAll()` `buildCalibration()` und `dailyCapacity()` bis zu 4× redundant pro Render.
+
+#### 3. Gelöste Benutzerprobleme
+1. **Kein blindes Umplanen mehr:** Schon *bevor* eine Aufgabe abgelegt oder gespeichert wird, zeigt `woche.` ehrlich, ob der Zieltag passt, knapp wird, überbucht ist, einen festen Termin schneidet, eine Frist überschreitet oder eine *andere* Frist zum Kippen bringt.
+2. **Konstruktiver Ausweg statt bloßer Warnung:** Bei jedem Konflikt schlägt der Kompass automatisch den frühesten konfliktfreien Alternativtag im 21-Tage-Horizont vor (fristbewusst und werktagsgerecht) – mit einem Klick übernehmbar.
+3. **Schnelles, barrierefreies Verschieben überall:** Mit Taste `M` oder dem kompakten Verschieben-Knopf direkt an Aufgaben (Tag und Woche) sowie durch Ziehen von Tagesaufgaben auf den `#dayStrip` gelingt Umplanen in Sekunden per Tastatur, Maus oder Touch – inklusive Rückgängig.
+4. **Lebendiges Wochen-Wetter:** Ein Klick auf einen Tag im Wochen-Wetter springt direkt zur jeweiligen Spalte im Wochenboard.
+
+#### 4. Erwarteter Mehrwert
+- **Sofort ab Tag 1 wirksam** (kein Kaltstart-Problem: Terminkollisionen, freie Lücken und Frist-Dominoeffekte funktionieren ohne wochenlange Historie; gelernte Kapazität ergänzt ab 5 Tagen nahtlos).
+- **Verhindert Überbuchung an der Quelle** statt erst Tage später in der Weichenstellung.
+- **Macht die App sogar schneller:** Durch den einmal pro `renderAll()` aufgebauten `PlanningContext` entfallen mehrfache Jahres-Scans.
+
+#### 5. Innovative Komponente
+Ein **rein deterministischer `< 1 ms` Constraint-Diff-Simulator** (`js/plan-impact.js`, komplett ohne KI, ohne Cloud, ohne 400 Monte-Carlo-Läufe), der im Moment des Greifens, Navigierens oder Bearbeitens gleichzeitig **vier Dimensionen** gegeneinander abwägt:
+1. Feste Terminkollisionen inkl. wiederkehrender Serien (`calendar.js:layoutBlocks`),
+2. reale freie Lücken im Tagesrahmen (`free-time.js:computeGaps`),
+3. realistische Tageslast gegen gelernte Kapazität (`insights.js`),
+4. **Frist-Dominoeffekte über alle anderen offenen Fristaufgaben** (`deadline.js:planDeadlines` vorher vs. nachher).
+
+#### 6. Konkrete Nutzungsszenarien
+1. *Frist-Domino erkennen:* Du willst „Keller aufräumen (90 Min)“ auf Donnerstag legen. Der Kompass meldet live: *„Donnerstag wird voll · ‚Steuererklärung‘ (Frist Fr) kippt dadurch auf heute — besser: Sa 28.11. (passt frei)“*. Ein Klick wählt den Samstag.
+2. *Doppelbuchung verhindern:* Du verschiebst einen festen Termin `14:00` von Dienstag auf Mittwoch. Im Verschieben-Dialog und beim Drag-Hover meldet Mittwoch sofort `Konflikt` (*„Überschneidet sich mit Arzttermin (14:00–15:00)“*), während Donnerstag `passt` anzeigt.
+3. *Tastatur-Verschieben in der Tagesansicht:* Du fokussierst eine offene Aufgabe, drückst `M`, siehst alle 7 Tage der Woche mit Ampel-Pegel und Live-Begründung, drückst `→` auf Freitag und `Enter` – fertig, mit Toast-Undo.
+4. *Tagesansicht per Drag & Drop:* Du ziehst eine Aufgabe direkt nach oben auf „Fr“ im `#dayStrip` – alle 7 Tage zeigen sofort ihren Live-Pegel, nach dem Ablegen wandert sie mit Rückgängig auf Freitag.
+5. *Fristgrenze sichtbar:* Bei einer Aufgabe mit Frist Donnerstag erscheinen Freitag–Sonntag im Verschieben-Dialog und im Wochenboard sanft schraffiert (`nach Frist Do`), bleiben aber ohne Bevormundung wählbar.
+
+#### 7. UX/UI-Konzept
+- **Null neue permanente Panels in der Tagesansicht** (strikte Einhaltung der Sättigungs-Schutzgrenze).
+- **Kompakter „Aufgabe verschieben“-Dialog (`#moveDialog`):** Erreichbar über Taste `M` (bei fokussierter Aufgabe) oder einen dezenten Verschieben-Button an offenen Aufgaben in Tag & Woche. Zeigt die 7 Tage der aktuellen Woche (mit `←`/`→`-Wochenwechsel und optionalem Datumsfeld) als präzise Knöpfe mit 3-px-Pegellinie, Kurzstatus (`passt` / `knapp` / `voll` / `Konflikt` / `nach Frist`), darunter eine ruhige `aria-live="polite"`-Auswirkungszeile mit 1-Klick-Alternativtag. Unterstützt `Esc` und `Alt+Q`.
+- **Feine 3-px-Kapazitätspegel & Live-Drag-Feedback:** Bestehende Spaltenköpfe (`.day-head`) im Wochenboard und Tagesknöpfe im `#dayStrip` tragen eine dezente Haarlinie für die aktuelle Auslastung. Beim Ziehen einer Aufgabe leuchten alle 7 Ziele sofort mit ihrem Live-Impact auf (`data-drop-impact`), inkl. kompakter Statuszeile und dezenter Frist-Schraffur.
+- **Live-Auswirkungszeile im Aufgabendialog (`#taskImpactHint`):** Eine ruhige Statuszeile unter Tag/Uhrzeit/Dauer/Frist mit sofortigem Feedback und optionalem 1-Klick-Alternativ-Button.
+- **Klickbares Wochen-Wetter:** Jeder Tag in `#forecastDays` wird zum `<button>`, der zur Spalte scrollt und sie kurz hervorhebt.
+- **Weichenstellung:** Feste Termine mit Überschneidung am vorgeschlagenen Zieltag erhalten eine leise Konflikt-Markierung.
+- **Designsystem:** Ausschließlich bestehende CSS-Variablen (`--lime`, `--amber`, `--danger`, `--ink`, `--line`), Hell- und Dunkelmodus, `prefers-reduced-motion`, vollständige Tastatur- und Screenreader-Unterstützung.
+
+#### 8. Technische Architektur
+- **Neues reines Modul `js/plan-impact.js`** (ohne DOM, ohne Storage, in `serve.ps1:$allowedModules` freigeschaltet und auf `window` für Unit-Tests exportiert):
+  - `buildPlanningContext({ tasks, sessions, todayKey, frame, horizonDays, calibration, capacity, tasksInRangeFn })`
+  - `evaluateTaskPlacement(context, draft, options)`
+  - `evaluateWeekTargets(context, task, weekDays, options)`
+  - `suggestBestAlternative(context, draft, options)`
+  - `IMPACT_SEVERITY`
+- **Caching in `js/app.js`:** `buildPlanningContext` wird genau einmal pro `renderAll()` (gecacht für den aktuellen Render-Durchlauf inkl. `calibration`, `capacity`, `deadlines`, `frame`) aufgebaut und von `deadlineModel`, `gapPilotModel`, `triagePlan`, `currentForecast` sowie dem neuen Impact-UI geteilt.
+- **Mitternacht & Tagesrahmen:** `handleDayChange()` und Änderungen an `gapPilotFrame` aktualisieren den Planungskontext und ggf. geöffnete Dialog-Auswirkungen sofort.
+
+#### 9. Notwendige Datenmodelländerungen
+**Keine (Zero-Schema-Change).** Alle Berechnungen sind vollständig aus dem bestehenden Zustand (`tasks`, `sessions`, `dayFrame`) abgeleitet. `state.version` bleibt `1`; `state-model.js`, `sync-merge.js`, `shared-store.js` und Export/Import bleiben unverändert und zu 100 % abwärts- und mehrbrowser-kompatibel.
+
+#### 10. Betroffene bestehende Komponenten
+- Neu: `js/plan-impact.js`, `tests/test_plan_impact.py`
+- Erweitert: `serve.ps1` (`$allowedModules`), `index.html` (`#moveDialog`, `#taskImpactHint`, `#dayStripImpact`, Tastatur-Hinweis `M`), `styles.css` (Pegel-Haarlinien, Drop-Impact-Zustände, `#moveDialog`, `#taskImpactHint`, Fix für `:focus-visible`), `js/app.js` (gemeinsamer Planungskontext, Verschieben-Dialog + `M`-Shortcut, Drag-Feedback auf Board & `#dayStrip`, Live-Impact im Aufgabendialog, klickbares Wochen-Wetter, Konflikthinweis in Weichenstellung, Tagesrahmen-Refresh).
+- Dokumentation: `docs/feature-ideas.md`, `CHANGELOG.md`, `README.md`, `tests/README.md`, Screenshots in `docs/assets/screenshots/`.
+
+#### 11. Implementierungsplan
+1. Reines Modul `js/plan-impact.js` entwerfen & in `serve.ps1` whitelisten.
+2. Gemeinsamen Planungskontext in `js/app.js` einführen (Performance-Caching + `gapPilotFrame`-Refresh).
+3. HTML/CSS für `#moveDialog`, `#taskImpactHint`, `#dayStrip`-Drag, Pegel-Haarlinien und klickbares Wochen-Wetter integrieren.
+4. Interaktionen in `js/app.js` anbinden (Taste `M`, Move-Buttons, Dialog-Live-Impact, Board- & DayStrip-Drag, Wetter-Klick, Triage-Konflikthinweis, Mitternachts-Update).
+5. Umfassende Unit-, Integrations-, E2E-, Sync-/2-Tab-, Mitternachts- und Performance-Tests in `tests/test_plan_impact.py` schreiben und gesamte Testsuite + ESLint + Secretlint + PSScriptAnalyzer grün fahren.
+6. Anwendung lokal starten, visuell prüfen, Screenshots aktualisieren, `CHANGELOG.md` und `README.md` pflegen, PR erstellen.
+
+#### 12. Risiken und Gegenmaßnahmen
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Regressionen in bestehenden Rechenmodellen (`insights`, `deadline`, `triage`, `gap_pilot`) | Bestehende Formeln bleiben unverändert; `plan-impact.js` ruft die vorhandenen reinen Funktionen direkt auf. Komplette ~510-Test-Suite wird ausgeführt. |
+| Flackern oder Verlangsamung bei schnellen Dialog-Eingaben | Rein deterministische Arithmetik (`< 1 ms`), Basis-Kontext ist gecacht, nur 1–2 Tage werden neu gerechnet. Performance-Test verifiziert `< 5 ms`. |
+| Ungetestbares Drag & Drop in Playwright/Edge | Jede Verschiebe- und Impact-Aktion ist vollständig per Tastatur (`M`) und Klick bedienbar; zusätzlich testen wir Drag-Handler + alle Impact-Zustände direkt und über den Dialog. |
+| Visuelle Unruhe auf Wochenkarten oder in der Tagesansicht | Keine neuen Badges auf Karten, kein neues Panel in der Tagesansicht; Pegel sind 3 px dezent, Detailtexte erscheinen erst beim aktiven Planen/Verschieben. |
+| Veralteter Planungskontext über Mitternacht oder bei Sync aus Tab 2 | Planungskontext wird bei `renderAll()`, `handleDayChange()` und `storage`/Shared-Sync-Updates neu gebaut; offener `#moveDialog` / `#taskDialog` aktualisiert seine Auswirkung live. |
+
+---
+
+### Runde-2-Backlog: Nicht ausgewählte Ideen (als langfristiger Produkt-Backlog erhalten)
+
+Alle 19 in Runde 1 entwickelten Ideen bleiben vollständig dokumentiert:
+
+| ID | Idee (Agent) | Kurzbeschreibung & gelöstes Problem | Einordnung / Begründung |
+|---|---|---|---|
+| **A2-1** | **Tagesband mit Live-Passform-Echo** (A2) | 44-px-Zeitlineal im bestehenden Lückenlotsen; Hover/Klick auf Aufgabe lässt passende freie Lücken limettenfarben proportional aufleuchten und umgekehrt. | ⭐ **Platz 2 (8,15)** – stärkster nächster UX-Schritt für die Tages-Mikroebene; baut sauber auf demselben `PlanningContext` auf. |
+| **A1-1 + A4-2** | **Warteschleife & Latenz-Kipppunkt** (A1, A4) | Optionale Felder `waitingUntil` / `waitingNote` (auf Dritte wartende Aufgaben zählen nicht zur Last und sammeln keine falschen `deferrals`) + `leadDays` (nicht-komprimierbare Post-/Bearbeitungszeit vor der Frist) mit Kipppunkt-Frühwarnung. | ⭐ **Platz 3 (7,85)** – fachlich hervorragend für Behörden/Alltag; zurückgestellt wegen Querschnitts-Filtern über 6+ Module und Schema-Erweiterung. |
+| **A5-2** | **ICS-Termin-Brücke** (A5) | Import externer `.ics`-Termine mit Vorschau & Duplikaterkennung plus Wochen-Export als `.ics` fürs Handy. | ⏸ **Platz 4 (7,40)** – hoher Praxisnutzen gegen doppelte Terminpflege, aber eher Utility mit RFC-5545-Kantenfällen. |
+| **A5-1** | **Globale Spurensuche (`Strg+K`) & Altlasten-Fang (> 13 Tage)** (A5) | On-Demand-Suche über alle Wochen, Erledigten und Ideen + ruhige Fußzeile in der Weichenstellung gegen die 13-Tage-Klippe. | ⏸ **Platz 5 (7,20)** – sehr sauber und risikoarm, guter kleiner Folge-PR. |
+| **A1-4 + A2-3 + A5-3** | **Ideen-Brücke, Ideen-Randblatt & Aktiver Wochenabschluss** (A1, A2, A5) | Rückweg `Aufgabe → Idee` (Wanderer angstfrei parken), optionales Randblatt, aktiver Rückblick (offene Aufgaben verteilen, Kategorien nach Zeit/Anzahl, Serien-Dauer nachjustieren). | ⏸ **Platz 6 (7,15)** – sinnvoll als gezieltes Rückblick-Upgrade ohne Board-Enge. |
+| **A4-1 + A1-2** | **Atem-Routinen & Flexible Wochenrhythmen** (A4, A1) | Elastische „Seit-zuletzt“-Pflegezyklen (`cooldown`: frisch/reif/überreif ab letztem Erledigungstag) bzw. Quoten-Routinen (`N× pro Woche`). | ⏸ **Platz 7 (6,75)** – sehr innovativ, aber hoher Umbau in `recurrence.js` und Sync-/Abwärtskompatibilitäts-Risiko. |
+| **A3-1 + A1-3** | **Wochenrhythmus & Wochentags-Kapazitätsprofil** (A3, A1) | Hierarchische Empirical-Bayes-Kapazität je Wochentag (Werktag vs. Wochenende) + optionaler Ruhetag-Schutz. | ⏸ **Platz 8 (6,70)** – Caching-Kern bereits im Gewinner enthalten; Wochentags-Modell erst nach genug Historie & ohne Formel-Regressionen sinnvoll. |
+| **A2-4** | **Fokus-Bändchen & Ein-Klick-Zeitecho** (A2) | Durchgängige Timer-Pille in der Topbar über alle Ansichten + 1-Klick-Zeitbuchung im Erledigt-Toast. | ⏸ Fokus-Bändchen als kleiner UI-PR denkbar; ✖ **Zeitecho „wie geschätzt“ verworfen**, da es `buildCalibration()` mit künstlichen `1,0`-Werten verfälschen würde. |
+| **A3-4** | **Serien-Pulsschlag & 60-Tage-Konflikt-Radar** (A3) | Routinen-Drift-Analyse (Wochentag/Dauer), prospektive 60-Tage-Kollisionsprüfung für Serien und Aktivierung von `windowStart`/`windowEnd` im Lückenlotsen. | ⏸ **Platz 10 (5,65)** – gut für Power-User mit vielen Serien; Teilaspekt Konfliktprüfung bereits in `plan-impact.js` angelegt. |
+| **A3-3** | **Wortstamm-Schätzkompass & Fokus-Block-Diagnose** (A3) | Lernende Dauer in Schnellzeile/Dialog aus eigenen Titel-Wortstämmen + Fokus-Block-Realitätscheck aus Timer-Sessions. | ⏸ **Platz 11 (5,30)** – starkes Kaltstart-Problem bei kurzen Alltagstiteln. |
+| **A4-3** | **Themen-Bündler & Staffel-Fokus** (A4) | Verstreute Klein-Aufgaben gleicher Kategorie bündeln und als Durchlauf-Block abarbeiten. | ✖ **Verworfen** – passt im gemischten Familien-/Alltagsprofil selten; zu viel Optimierungs-Regie. |
+| **A4-4** | **Zwei-Konten-Kraft „Last vs. Lebenspflege“** (A4) | Feste Einteilung aller 15 Kategorien in Leistung vs. Auftanken für getrennte Kapazitätskonten. | ✖ **Verworfen** – Definitions-Streit und Pflegeaufwand (selbstkritisch in Runde 2 zurückgezogen). |
 
 ---
 

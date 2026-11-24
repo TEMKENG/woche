@@ -30,6 +30,7 @@ Läuft schon ein anderer Server auf 4321, mit `$env:WOCHE_TEST_PORT = "4377"` ei
 - `test_category_search.py`: Zielkonfiguration der Kategorien, `#Gebe` → Glaube & Gebet und weitere Kategorien.
 - `test_triage_collapse.py`: Weichenstellung ein- und ausklappen.
 - `test_dialog_shortcut.py`: `Alt+Q` und `Esc`, Schutz ungespeicherter Eingaben.
+- `test_plan_impact.py`: Sehendes Umplanen (`js/plan-impact.js`), Terminkollisionen, Frist-Dominoeffekt, Taste `M` und Verschieben-Dialog mit Rückgängig, Live-Auswirkung im Aufgabendialog, klickbares Wochen-Wetter, Tagesrahmen-Refresh, Mehr-Tab-Sync, Mitternachtswechsel und Performance.
 
 Der Testserver startet mit `WOCHE_SHARED_STATE=off` und einem temporären `WOCHE_DATA_DIR`. Die echte Datei unter `%LOCALAPPDATA%\woche` berührt die Suite nie. `stored(page)` liefert das gemeinsame Dokument plus den gerätelokalen Teil (`woche.device.v1`).
 
