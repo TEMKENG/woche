@@ -107,6 +107,7 @@
             </div>
             <div class="menu-sep"></div>
             <div class="menu-label">Deine Daten</div>
+            <p class="menu-sync" id="syncStatus" data-status="pending" role="status">Gemeinsamer Speicher wird geprüft …</p>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Daten exportieren</span>
@@ -114,6 +115,10 @@
             <button type="button" class="menu-item" role="menuitem" data-action="import">
               <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
               <span>Daten importieren</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-action="backups" id="backupsMenuItem" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span>Sicherungen der gemeinsamen Datei</span>
             </button>
             <div class="menu-sep"></div>
             <button type="button" class="menu-item" role="menuitem" data-action="demo">
@@ -229,6 +234,15 @@
             <p id="dayFocusTaskMeta">Wähle unten eine Aufgabe für den Fokus.</p>
           </div>
 
+          <div class="focus-task-row day-focus-select-row">
+            <label class="focus-select-wrap">
+              <span class="focus-select-label">Aufgabe</span>
+              <select id="dayFocusTaskSelect" aria-label="Aufgabe des angezeigten Tages für den Fokus wählen" aria-describedby="dayFocusSelectNote"></select>
+              <svg class="icon focus-select-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </label>
+          </div>
+          <p class="focus-select-note" id="dayFocusSelectNote" hidden></p>
+
           <div class="focus-footer day-focus-footer">
             <button type="button" class="focus-btn" id="dayFocusToggle" aria-pressed="false">
               <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
@@ -292,10 +306,18 @@
                 <p class="section-kicker">Weichenstellung</p>
                 <h3 id="dayTriageTitle">Liegen geblieben <span class="panel-count" id="dayTriageCount">0</span></h3>
               </div>
-              <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+              <div class="triage-head-actions">
+                <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+                <button type="button" class="triage-toggle" id="dayTriageToggle" aria-expanded="true" aria-controls="dayTriageBody">
+                  <span id="dayTriageToggleLabel">Einklappen</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </button>
+              </div>
             </div>
-            <p class="triage-intro" id="dayTriageIntro"></p>
-            <ul class="triage-list" id="dayTriageList"></ul>
+            <div class="triage-body" id="dayTriageBody">
+              <p class="triage-intro" id="dayTriageIntro"></p>
+              <ul class="triage-list" id="dayTriageList"></ul>
+            </div>
           </section>
           <section class="triage deadline-watch" id="dayDeadlines" aria-labelledby="dayDeadlinesTitle" hidden>
             <div class="triage-head">
@@ -711,7 +733,7 @@
           <p class="section-kicker" id="ideaDialogKicker">Idee parken</p>
           <h2 id="ideaDialogHeading">Was geht dir durch den Kopf?</h2>
         </div>
-        <button type="button" class="icon-btn modal-close" data-close-idea aria-label="Dialog schließen">
+        <button type="button" class="icon-btn modal-close" data-close-idea aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
           <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
         </button>
       </div>
@@ -756,10 +778,17 @@
           <p class="section-kicker" id="taskDialogKicker">Neue Aufgabe</p>
           <h2 id="taskDialogHeading">Was steht an?</h2>
         </div>
-        <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="Dialog schließen">
+        <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
           <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
         </button>
       </div>
+
+      <section class="task-conflict" id="taskConflict" role="alert" aria-labelledby="taskConflictTitle" hidden>
+        <p class="task-conflict-title" id="taskConflictTitle"></p>
+        <p class="task-conflict-text" id="taskConflictText"></p>
+        <div class="task-conflict-fields" id="taskConflictFields" hidden></div>
+        <div class="task-conflict-actions" id="taskConflictActions" hidden></div>
+      </section>
 
       <label class="field field-title">
         <span>Aufgabe</span>
@@ -977,12 +1006,13 @@
           <p class="section-kicker">Datenimport</p>
           <h2 id="importPreviewHeading">Sicherung prüfen</h2>
         </div>
-        <button type="button" class="icon-btn modal-close" id="importPreviewClose" aria-label="Import abbrechen">
+        <button type="button" class="icon-btn modal-close" id="importPreviewClose" aria-label="Import abbrechen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
           <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
         </button>
       </div>
       <p class="import-preview-notice" id="importPreviewNotice">
-        Der Import ersetzt alle Aufgaben, Zeiterfassungen und Ideen, nicht nur die angezeigte Woche.
+        <strong>Ersetzen</strong> ersetzt alle Aufgaben, Zeiterfassungen und Ideen, nicht nur die angezeigte Woche.
+        <strong>Zusammenführen</strong> behält deine Daten und übernimmt aus der Datei, was neu oder neuer ist.
         Deine bisherigen Daten bleiben bis zur Bestätigung unverändert.
       </p>
       <dl class="import-preview-grid">
@@ -995,13 +1025,32 @@
       <div class="modal-actions">
         <span class="modal-spacer"></span>
         <button type="button" class="btn btn-secondary" id="importPreviewCancel">Abbrechen</button>
-        <button type="submit" class="btn btn-primary" id="importConfirmBtn">Alle Daten ersetzen</button>
+        <button type="submit" class="btn btn-secondary" id="importMergeBtn" name="mode" value="merge">Zusammenführen</button>
+        <button type="submit" class="btn btn-primary" id="importConfirmBtn" name="mode" value="replace">Alle Daten ersetzen</button>
       </div>
     </form>
   </dialog>
 
+  <dialog class="modal" id="backupDialog" aria-labelledby="backupHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Gemeinsamer Speicher</p>
+          <h2 id="backupHeading">Sicherungen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="backupClose" aria-label="Sicherungen schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="backup-intro">Der Server sichert die gemeinsame Datei höchstens alle zehn Minuten vor dem Überschreiben und behält die letzten 30 Stände. Eine Sicherung öffnet die bekannte Import-Vorschau: zusammenführen oder alles ersetzen.</p>
+      <p class="backup-file">Datei: <code id="backupFile"></code></p>
+      <ul class="backup-list" id="backupList"></ul>
+      <p class="backup-empty" id="backupEmpty" hidden>Noch keine Sicherung vorhanden.</p>
+    </div>
+  </dialog>
+
   <input type="file" id="importInput" accept="application/json,.json" hidden>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

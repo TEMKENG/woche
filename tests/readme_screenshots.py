@@ -11,12 +11,16 @@ einem laufenden Fokus-Timer, festen Terminen (Mittagsgebet, Kinder
 abholen), zwei Aufgaben mit Frist und einigen geparkten Ideen. Keine
 persönlichen Daten.
 
+Der Server läuft mit eingeschaltetem gemeinsamem Speicher in einem
+temporären Ordner, die echte Datei unter %LOCALAPPDATA% bleibt unberührt.
+
 Ergebnis: docs/assets/screenshots/*.png
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -147,7 +151,8 @@ def open_page(browser, width: int, height: int, scheme: str = "light", query: st
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    proc = c.start_server(PORT)
+    proc = c.start_server(PORT, env={"WOCHE_SHARED_STATE": "on",
+                                     "WOCHE_DATA_DIR": tempfile.mkdtemp(prefix="woche-screens-")})
     c.wait_health(BASE)
     try:
         with sync_playwright() as pw:
@@ -167,15 +172,43 @@ def main() -> None:
             page.evaluate("openTaskDialog('l1')")
             page.wait_for_timeout(300)
             page.locator("#taskForm").screenshot(path=OUT / "task-dialog.png")
-            page.keyboard.press("Escape")
+            page.fill("#taskTitle", "Steuerunterlagen sortieren und abheften")
+            page.keyboard.press("Alt+KeyQ")
+            page.wait_for_timeout(150)
+            page.locator("#taskForm").screenshot(path=OUT / "dialog-schliessen.png")
+            page.click("[data-close-guard='discard']")
+            page.click("#dayTriageToggle")
+            page.wait_for_timeout(300)
+            page.locator("#dayTriage").screenshot(path=OUT / "weichenstellung-eingeklappt.png")
+            page.click("#dayTriageToggle")
+            page.click("#menuBtn")
+            page.wait_for_timeout(300)
+            page.locator("#dataMenu").screenshot(path=OUT / "datenmenue.png")
             page.context.close()
 
             page = open_page(browser, 1440, 1180)
             page.evaluate("state.activeTimer = null; renderAll();")  # the search is locked while a timer runs
             page.wait_for_timeout(1300)  # CSS transitions run in real time, not on the fake clock
+            page.locator("#dayFocusPanel").screenshot(path=OUT / "fokus-auswahl-tag.png")
             page.fill("#dayFocusSearch", "ka")
             page.wait_for_timeout(200)
             page.locator("#dayFocusPanel").screenshot(path=OUT / "fokus-suche.png")
+            page.fill("#dayFocusSearch", "#Gebe")
+            page.wait_for_timeout(200)
+            page.locator("#dayFocusPanel").screenshot(path=OUT / "kategorie-suche.png")
+            page.fill("#dayFocusSearch", "")
+
+            # Two tabs of the same browser: tab B changes the title while tab A edits it too.
+            other = page.context.new_page()
+            other.goto(f"{BASE}/?view=day")
+            page.evaluate("openTaskDialog('l1')")
+            page.wait_for_timeout(300)
+            other.evaluate("() => { taskById('l1').title = 'Steuerunterlagen 2025 sortieren'; saveState(); }")
+            page.wait_for_timeout(300)
+            page.fill("#taskTitle", "Steuerunterlagen sortieren und abheften")
+            page.click("#saveTaskBtn")
+            page.wait_for_timeout(1300)  # the dialog's entrance runs in real time
+            page.locator("#taskForm").screenshot(path=OUT / "konflikt-dialog.png")
             page.context.close()
 
             page = open_page(browser, 1440, 1180, query="?view=week")

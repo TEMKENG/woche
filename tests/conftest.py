@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -20,19 +21,28 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = int(os.environ.get("WOCHE_TEST_PORT", "4321"))
 BASE = f"http://127.0.0.1:{PORT}"
 STORAGE_KEY = "woche.tracker.v1"
+DEVICE_KEY = "woche.device.v1"
 CHANNEL = os.environ.get("WOCHE_BROWSER", "msedge")  # msedge | chrome | chromium
 
 
-def start_server(port: int) -> subprocess.Popen:
+def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
+    """Startet serve.ps1. Der gemeinsame Speicher (/api/state) ist für Tests
+    standardmäßig aus und zeigt nie auf die echte Datei unter %LOCALAPPDATA%;
+    test_shared_state.py schaltet ihn mit eigenem Datenordner ein."""
+    server_env = dict(os.environ)
+    server_env["WOCHE_SHARED_STATE"] = "off"
+    server_env["WOCHE_DATA_DIR"] = tempfile.mkdtemp(prefix="woche-test-data-")
+    server_env.update(env or {})
     proc = subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
          "-File", str(ROOT / "serve.ps1"), "-Port", str(port), "-NoBrowser"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=server_env,
     )
     return proc
 
 
-def wait_health(base: str, timeout: float = 15.0) -> None:
+def wait_health(base: str, timeout: float = 60.0) -> None:
+    """Ein kalter CI-Runner braucht für den PowerShell-Start oft länger als lokal."""
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
@@ -67,12 +77,19 @@ def server():
 
 
 @pytest.fixture(scope="session")
-def browser() -> Browser:
+def playwright_instance():
+    """Eine Playwright-Instanz für den ganzen Lauf; eine zweite im selben
+    Prozess scheitert, deshalb starten auch Mehrbrowser-Tests hier."""
     with sync_playwright() as pw:
-        kwargs = {} if CHANNEL == "chromium" else {"channel": CHANNEL}
-        b = pw.chromium.launch(**kwargs)
-        yield b
-        b.close()
+        yield pw
+
+
+@pytest.fixture(scope="session")
+def browser(playwright_instance) -> Browser:
+    kwargs = {} if CHANNEL == "chromium" else {"channel": CHANNEL}
+    b = playwright_instance.chromium.launch(**kwargs)
+    yield b
+    b.close()
 
 
 @pytest.fixture()
@@ -136,5 +153,16 @@ def make_state(tasks: list[dict], sessions: list[dict] | None = None, **kw) -> d
 
 
 def stored(page: Page) -> dict | None:
+    """Was die App gespeichert hat: das gemeinsame Dokument plus der
+    gerätelokale Teil (laufender Timer, gewählter Fokus), der seit den
+    Revisionen unter einem eigenen Schlüssel liegt."""
     raw = page.evaluate("k => localStorage.getItem(k)", STORAGE_KEY)
-    return json.loads(raw) if raw else None
+    if not raw:
+        return None
+    data = json.loads(raw)
+    device_raw = page.evaluate("k => localStorage.getItem(k)", DEVICE_KEY)
+    if device_raw:
+        device = json.loads(device_raw)
+        data["activeTimer"] = device.get("activeTimer")
+        data["focusTaskId"] = device.get("focusTaskId")
+    return data

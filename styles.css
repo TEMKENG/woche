@@ -2900,6 +2900,8 @@ kbd {
 
 .modal-actions {
   display: flex;
+  /* Five buttons (Löschen, Duplizieren, Erledigt, Abbrechen, Speichern) do not fit in one row. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 7px;
@@ -6844,4 +6846,269 @@ button.session-item:hover {
 .day-task-deadline.is-urgent {
   color: var(--ink);
   font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Stale task dialog: changed or deleted in another tab
+   -------------------------------------------------------------------------- */
+
+.task-conflict {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+
+.task-conflict[data-tone="notice"] {
+  border-left-color: var(--blue);
+}
+
+.task-conflict[data-tone="deleted"] {
+  border-left-color: var(--danger);
+}
+
+.task-conflict-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.task-conflict-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.task-conflict-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.task-conflict-field {
+  display: grid;
+  gap: 4px;
+  /* Fieldsets default to min-content width: long values would push the dialog sideways. */
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+}
+
+.task-conflict-field legend {
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.task-conflict-field label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.task-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Shared local file: status in the data menu, backup dialog
+   -------------------------------------------------------------------------- */
+
+.menu-sync {
+  margin: 0 12px 8px;
+  max-width: 260px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.menu-sync[data-status="connected"]::before {
+  content: "● ";
+  color: var(--green);
+}
+
+.menu-sync[data-status="offline"]::before,
+.menu-sync[data-status="error"]::before {
+  content: "● ";
+  color: var(--danger);
+}
+
+.backup-intro,
+.backup-file,
+.backup-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.backup-file code {
+  word-break: break-all;
+}
+
+.backup-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.backup-when {
+  display: grid;
+  gap: 2px;
+}
+
+.backup-when small {
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Day view: the same focus selection as the week, limited to the shown day
+   -------------------------------------------------------------------------- */
+
+.day-focus-select-row {
+  margin-top: 12px;
+}
+
+.focus-select-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------------------
+   Focus search: "#term" shows the matching categories as chips
+   -------------------------------------------------------------------------- */
+
+.focus-category-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.focus-category-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.focus-category-chip:hover {
+  background: var(--surface-strong);
+}
+
+.focus-category-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Weichenstellung: fold in and out
+   -------------------------------------------------------------------------- */
+
+.triage-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.triage-toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.triage-toggle:hover {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+
+.triage-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.triage-toggle .icon {
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+
+.triage.is-collapsed .triage-toggle .icon {
+  transform: rotate(-90deg);
+}
+
+.triage.is-collapsed .triage-head {
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .triage-toggle .icon {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Close guard: unsaved input in a dialog closed with Esc or Alt+Q
+   -------------------------------------------------------------------------- */
+
+.close-guard {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  font-size: var(--fs-sm);
+}
+
+.close-guard p {
+  margin: 0;
+}
+
+.close-guard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

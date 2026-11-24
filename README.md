@@ -2,7 +2,7 @@
 
 **Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-`woche.` plant deine Woche auf einem Blatt, misst nebenbei, wie lange Dinge bei dir wirklich dauern, und sagt dir ehrlich, ob dein Plan aufgeht. Gedanken, die noch keine Aufgabe sind, parkst du in der **Ideen-Inbox**. Bei Aufgaben mit Frist sagt dir der **Kipppunkt**, wann du spätestens anfangen musst. Liegengebliebenes rutscht nicht still weiter, sondern jede offene Aufgabe von gestern bekommt eine bewusste Entscheidung. Kein Konto, keine Cloud, kein Build-Schritt. Alles bleibt in deinem Browser.
+`woche.` plant deine Woche auf einem Blatt, misst nebenbei, wie lange Dinge bei dir wirklich dauern, und sagt dir ehrlich, ob dein Plan aufgeht. Gedanken, die noch keine Aufgabe sind, parkst du in der **Ideen-Inbox**. Bei Aufgaben mit Frist sagt dir der **Kipppunkt**, wann du spätestens anfangen musst. Liegengebliebenes rutscht nicht still weiter, sondern jede offene Aufgabe von gestern bekommt eine bewusste Entscheidung. Kein Konto, keine Cloud, kein Build-Schritt. Alles bleibt auf deinem Rechner: im Browser und, über den mitgelieferten lokalen Server, in **einer gemeinsamen Datei für alle Browser** auf diesem Computer. Chrome, Edge und Firefox sehen dieselben Daten, und gleichzeitige Änderungen werden zusammengeführt statt überschrieben.
 
 ![Tagesansicht mit laufendem Fokus-Timer, Tagesleiste, Schnellzeile und Lückenlotse](docs/assets/screenshots/day-view.png)
 
@@ -59,6 +59,12 @@
 | ![Weichenstellung für liegengebliebene Aufgaben](docs/assets/screenshots/weichenstellung.png) | ![Fristen im Blick: Reisepass-Antrag, heute anfangen](docs/assets/screenshots/kipppunkte.png) |
 | **Aufgabendialog mit Frist und Zeiterfassung** | **Nachtausgabe (Dunkelmodus)** |
 | ![Aufgabendialog mit Frist, Kipppunkt und realistischer Dauer](docs/assets/screenshots/task-dialog.png) | ![Wochenansicht im Dunkelmodus](docs/assets/screenshots/week-dark.png) |
+| **Fokus-Auswahl in der Tagesansicht** | **Kategoriensuche: `#Gebe` findet *Glaube & Gebet*** |
+| ![Fokus-Panel der Tagesansicht mit Auswahlfeld für die Aufgaben des Tages](docs/assets/screenshots/fokus-auswahl-tag.png) | ![Fokus-Suche mit #Gebe: Kategorie-Chip Glaube & Gebet und passender Treffer](docs/assets/screenshots/kategorie-suche.png) |
+| **Gleichzeitig in zwei Tabs geändert** | **Ungespeicherte Eingaben beim Schließen (`Esc` / `Alt+Q`)** |
+| ![Aufgabendialog mit Konfliktauswahl: deine Eingabe oder die Fassung aus dem anderen Tab](docs/assets/screenshots/konflikt-dialog.png) | ![Aufgabendialog mit Hinweis auf ungespeicherte Änderungen: weiter bearbeiten oder verwerfen](docs/assets/screenshots/dialog-schliessen.png) |
+| **Weichenstellung eingeklappt** | **Datenmenü mit gemeinsamem Speicher** |
+| ![Eingeklappte Weichenstellung: nur Kopf mit Anzahl und Ausklappen](docs/assets/screenshots/weichenstellung-eingeklappt.png) | <img src="docs/assets/screenshots/datenmenue.png" alt="Datenmenü: gemeinsamer Speicher aktiv, Export, Import, Sicherungen" width="60%"> |
 | **Handy: Tag, Woche, Ideen** | **Die ganze Tagesansicht** |
 | <img src="docs/assets/screenshots/mobile-day.png" alt="Tagesansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-week.png" alt="Wochenansicht auf dem Handy" width="32%"> <img src="docs/assets/screenshots/mobile-ideen.png" alt="Ideen-Inbox auf dem Handy" width="32%"> | <a href="docs/assets/screenshots/day-full.png"><img src="docs/assets/screenshots/day-full.png" alt="Komplette Tagesansicht mit Weichenstellung, Fristen und Tagesliste" width="100%"></a> |
 
@@ -123,6 +129,7 @@ Wechsel über die Reiter oben oder die Tasten `1` / `2` / `3` / `4` / `5` (Tag, 
 - **Alle nach Vorschlag verteilen** wendet genau die angezeigten Vorschläge an. Wichtige und große Aufgaben werden zuerst platziert, und jede Platzierung zählt zur Last des Tages.
 - **Wanderer:** `woche.` merkt sich, wie oft eine Aufgabe schon von einem vergangenen Tag weitergeschoben wurde. Ab dem dritten Mal erscheint ein leiser Hinweis wie „4× gewandert, seit 13 Tagen unterwegs“, zusammen mit **Kleiner machen**, das den Dialog direkt auf der Schätzung öffnet. Auf der Karte bleibt eine kleine Spur („4×“).
 - Jede Entscheidung lässt sich per Toast **rückgängig** machen. *Loslassen* entfernt die Aufgabe samt ihrer Zeitbuchungen, *Rückgängig* holt beides zurück.
+- **Einklappen:** Der Knopf *Einklappen* rechts im Kopf faltet die Liste weg. Es bleibt nur „Liegen geblieben“ mit der Anzahl. *Ausklappen* zeigt alles wieder. Der Zustand gilt für diesen Browser und bleibt über Ansichtswechsel und Neuladen erhalten.
 
 **Bedienung:** Mit Maus, Touch oder Tastatur. Nach jeder Entscheidung bleibt der Fokus in der Liste, sodass `Enter` die nächste Aufgabe entscheidet. Alle Knöpfe haben vollständige Screenreader-Beschriftungen.
 
@@ -197,7 +204,8 @@ Ohne `#` schlägt `woche.` die Kategorie aus einem kleinen Wörterbuch und deine
 <img src="docs/assets/screenshots/fokus-suche.png" alt="Fokus-Panel der Tagesansicht mit Suche nach heutigen Aufgaben" width="380" align="right">
 
 - Startet für die ausgewählte Aufgabe (Fokus-Panel oder Play-Knopf an der Karte).
-- **Nur für heute:** Auswählen und starten lassen sich ausschließlich offene Aufgaben, die für den heutigen Kalendertag geplant sind, auch heutige Serientermine und Termine, die auf heute verschoben wurden. Zukünftige und liegen gebliebene Aufgaben sind über keinen Weg startbar (Auswahl, Suche, Lückenlotse, Play-Knopf). Ein Hinweis bietet bei Einzelaufgaben **Auf heute legen** an, Liegengebliebenes geht dabei wie in der Weichenstellung. Ein Timer, der vor Mitternacht gestartet wurde, läuft weiter, bis du ihn stoppst. Die Regel steht in `focus-policy.js`.
+- **Auswahlfeld in Tag und Woche:** Beide Fokus-Panels haben dasselbe Auswahlfeld. In der Wochenansicht listet es die Aufgaben von heute, in der Tagesansicht **genau die Aufgaben des angezeigten Tages**, mit dem konkreten Termin jeder Serie an diesem Tag. Erledigte fehlen. Zeigt die Tagesansicht einen anderen Tag als heute, stehen dessen Aufgaben gesperrt da („nur heute startbar“), und ein Hinweis erklärt warum.
+- **Nur für heute:** Auswählen und starten lassen sich ausschließlich offene Aufgaben, die für den heutigen Kalendertag geplant sind, auch heutige Serientermine und Termine, die auf heute verschoben wurden. Zukünftige und liegen gebliebene Aufgaben sind über keinen Weg startbar (Auswahl, Suche, Lückenlotse, Play-Knopf). Ein Hinweis bietet bei Einzelaufgaben **Auf heute legen** an, Liegengebliebenes geht dabei wie in der Weichenstellung. Ein Timer, der vor Mitternacht gestartet wurde, läuft weiter, bis du ihn stoppst. Die Regel steht in `js/focus-policy.js`.
 - Läuft nach einem Neuladen oder Browser-Neustart weiter, weil nur der Startzeitpunkt gespeichert wird.
 - Zeigt Fortschritt gegen die Schätzung und meldet Überzeit.
 - Eine Session über Mitternacht wird beim Stoppen an der lokalen Mitternacht geteilt und jedem Tag korrekt zugeordnet.
@@ -222,16 +230,40 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 
 ### Weitere Funktionen
 
-- **Aufgaben:** Titel, Notiz, Tag, Kategorie (15 feste, jede mit Farbe und Symbol: Arbeit, Familie & Kinder, Privat, Soziales, Haushalt, Finanzen, Behörden & Papiere, Orga, Gesundheit, Glaube & Gebet, Reisen & Ausflüge, Erholung, Lernen, Kreativ, Sonstiges; neue Kategorien sind eine Zeile in `state-model.js` plus ein Symbol), Dauer, Priorität. Duplizieren und Löschen sind möglich.
+- **Aufgaben:** Titel, Notiz, Tag, Kategorie, Dauer, Priorität. Duplizieren und Löschen sind möglich.
+- **Kategorien:** 15 feste, jede mit Farbe und Symbol. Der Schlüssel wird gespeichert und ändert sich nie, Bezeichnung und Farben sind nur Anzeige. Eine neue Kategorie ist eine Zeile in `js/state-model.js` plus ein Symbol `i-cat-<schlüssel>` in `index.html`.
+
+  | Schlüssel | Bezeichnung | Farbe | Schrift | | Schlüssel | Bezeichnung | Farbe | Schrift |
+  |---|---|---|---|---|---|---|---|---|
+  | `arbeit` | Arbeit | `#e86c4b` | `#a94930` | | `gesundheit` | Gesundheit | `#4d9f76` | `#357554` |
+  | `familie` | Familie & Kinder | `#d75f88` | `#a63c63` | | `glaube` | Glaube & Gebet | `#5866b8` | `#3c478f` |
+  | `privat` | Privat | `#6d8fe4` | `#4968b3` | | `reisen` | Reisen & Ausflüge | `#1f9eb3` | `#14707f` |
+  | `soziales` | Soziales | `#4f9fc7` | `#2d7492` | | `erholung` | Erholung | `#d1935d` | `#a36532` |
+  | `haushalt` | Haushalt | `#4c9b87` | `#256b5b` | | `lernen` | Lernen | `#9575d3` | `#6d4dab` |
+  | `finanzen` | Finanzen | `#7d8f5a` | `#5d6c3c` | | `kreativ` | Kreativ | `#b263ad` | `#803f7c` |
+  | `verwaltung` | Behörden & Papiere | `#6f8296` | `#4a5a6b` | | `sonstiges` | Sonstiges | `#969187` | `#6b675e` |
+  | `orga` | Orga | `#bd9551` | `#896428` | | | | | |
+
 - **Fokus-Suche:** Im Fokus-Panel von Tages- und Wochenansicht filtert ein Suchfeld (`/`) die offenen Aufgaben des angezeigten Tages bzw. der angezeigten Woche sofort nach Titel, Kategorie, Notiz, Wochentag und Priorität (mehrere Wörter = alle müssen passen, Umlaute egal). Treffer von heute stehen oben, `Enter` oder Klick wählt sie als Fokusaufgabe. Treffer anderer Tage sind als „nicht heute“ markiert und öffnen die Details, `Esc` oder × setzt zurück. Der Suchbegriff bleibt beim Wechsel zwischen Tag und Woche stehen. Findet die Tagessuche nichts, sucht **In der ganzen Woche suchen** mit demselben Begriff weiter. Die Suche verändert keine Aufgabe.
+- **Kategoriensuche mit `#`:** `#` steht für eine Kategorie, gefunden über ihre **Bezeichnung** oder ihren Schlüssel. Groß- und Kleinschreibung sind egal, Wortanfänge und Teilwörter zählen, Umlaute in beiden Schreibweisen. `#Gebe` findet *Glaube & Gebet*, `#behörde`, `#behoerde` und `#behorde` *Behörden & Papiere*, `#kinder` *Familie & Kinder*. Gefiltert wird nach der Kategorie, nicht nach dem Text. Die passenden Kategorien erscheinen als Chips, ein Klick macht den Filter eindeutig. Kombinierbar mit Wörtern (`#gebe bibel`). Gilt genauso in der Ideen-Suche und in der Schnellzeile.
 - **Zeitliche Bindung:** Jede Aufgabe ist entweder **flexibel** (irgendwann am Tag) oder hat eine **feste Uhrzeit** (Beginn + Dauer, z. B. Karate 16:30–17:30, Gebete, Arzttermine). Die Priorität ist davon unabhängig: Sie sagt, wie wichtig etwas ist, nie, wann es stattfindet. Feste Termine stehen in jeder Liste zuerst und nach Uhrzeit sortiert, mit dunkler Uhrzeit-Marke; flexible folgen nach Priorität. Uhrzeiten werden als lokale Uhrzeit („16:30“) gespeichert und bleiben über die Zeitumstellung gleich.
 - **Kalender** (`3`): Tag, Woche und Monat. Feste Termine stehen an ihrer Uhrzeit (Überschneidungen nebeneinander und rot markiert), flexible Aufgaben in der Zeile „Flexibel“. Klick auf eine freie Stelle plant einen festen Termin, Karten lassen sich auf eine Uhrzeit oder in die Flexibel-Zeile ziehen. Überfällige Einzelaufgaben sind rot markiert, im Monat werden tägliche Serien zu einer Zeile zusammengefasst. Gebetszeiten werden als feste (wiederkehrende) Termine mit manuell gesetzter Uhrzeit gepflegt; eine automatische Berechnung nach Standort ist bewusst nicht eingebaut (siehe Einschränkungen).
 - **Wiederkehrende Aufgaben:** täglich, an bestimmten Wochentagen (z. B. Karate Mo + Fr), alle 2 Wochen, monatlich oder individuell (alle N Tage/Wochen/Monate), mit Startdatum, optionalem Enddatum und optionalem Zeitfenster. Jeder Termin wird einzeln abgehakt und zeitlich erfasst. Ein einzelner Termin lässt sich unabhängig ändern, verschieben (auch per Drag & Drop) oder überspringen; „Serie ab hier beenden“ lässt erledigte Termine stehen. Änderungen an der ganzen Serie schreiben erledigte Termine nicht um.
 - **Verschieben per Drag & Drop** zwischen den Tagen im Wochenboard.
-- **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Einmal pro Woche erinnert `woche.` an ein Backup.
+- **Export und Import als JSON** über das Menü `…`. Vor dem Import zeigt eine Vorschau Umfang und Zeitraum. Dort wählst du **Zusammenführen** (deine Daten bleiben, Neueres aus der Datei kommt dazu) oder **Alle Daten ersetzen**. Einmal pro Woche erinnert `woche.` an ein Backup.
 - **Darstellung:** helle „Wochenblatt“-Gestaltung und dunkle „Nachtausgabe“. Folgt dem System oder wird über `…` → **Darstellung** fest eingestellt.
-- **Mehrere Tabs** im selben Browser übernehmen Änderungen des anderen Tabs sofort über das `storage`-Ereignis. Andere Browser, Profile und Geräte teilen keine Daten. Details und Grenzen stehen in [docs/synchronization-analysis.md](docs/synchronization-analysis.md).
 - **Beispielwoche** beim ersten Start. Entfernen über `…` → **Alle Daten löschen**.
+
+### Mehrere Tabs und Browser: ein Datenstand, nichts geht verloren
+
+- **Ein gemeinsamer Speicher für alle Browser:** Läuft `woche.` über den mitgelieferten Server, liegen die Daten zusätzlich in `%LOCALAPPDATA%\woche\state.json`. Chrome, Edge, Firefox und verschiedene Profile auf diesem Computer arbeiten damit auf demselben Stand. Jeder Tab holt die Datei beim Start, alle 4 Sekunden bei sichtbarem Fenster und beim Zurückkehren, und schreibt eigene Änderungen nach einem Augenblick zurück. Ist die Datei nicht erreichbar, arbeitet der Browser mit seinem eigenen Speicher weiter und reicht Änderungen nach. Den Status zeigt `…` → **Deine Daten**.
+- **Zusammenführen statt Überschreiben:** Ändern zwei Tabs oder Browser verschiedene Felder derselben Aufgabe, bleiben beide Änderungen erhalten. Ändern beide dasselbe Feld, gilt die neuere Änderung, und die Seite, deren Änderung verworfen wurde, bekommt einen Hinweis.
+- **Offene Aufgabendialoge sind geschützt:** Ändert ein anderer Tab die Aufgabe, während der Dialog offen ist, erscheint ein Hinweis. Beim Speichern bleiben die Änderungen von dort erhalten. Hast du dasselbe Feld geändert, wählst du je Feld *Deine Eingabe* oder *Anderer Tab*, oder du lädst die aktuelle Version.
+- **Gelöschtes bleibt gelöscht:** Wurde die Aufgabe woanders gelöscht, legt der Dialog sie nicht wieder an. Du kannst verwerfen oder ausdrücklich **Wiederherstellen und speichern**, mit ihren Zeitbuchungen.
+- **Laufender Timer und gewählter Fokus** gelten je Browser. Tabs desselben Browsers teilen sie, ein anderer Browser nicht.
+- **Sicherungen:** Der Server sichert die gemeinsame Datei höchstens alle zehn Minuten vor dem Überschreiben (die letzten 30). Wiederherstellen über `…` → **Sicherungen der gemeinsamen Datei**.
+
+Wie das technisch funktioniert, steht unter [Technische Architektur](#synchronisierung-revisionen-merge-und-gemeinsame-datei) und in [docs/synchronization-analysis.md](docs/synchronization-analysis.md).
 
 ### Tastatur
 
@@ -243,8 +275,11 @@ Bleibt `woche.` über Mitternacht geöffnet, springt die App selbst auf den neue
 | `T` | Heute |
 | `1` / `2` / `3` / `4` / `5` | Tag / Woche / Kalender / Rückblick / Ideen |
 | `I` | Idee parken (von überall) |
-| `/` | Fokus-Suche (Tag und Woche) |
+| `/` | Fokus-Suche (Tag und Woche), mit `#` nach Kategorie |
 | `Esc` | Dialog oder Menü schließen |
+| `Alt` + `Q` | Fenster schließen: Aufgabendialog, Ideen-Dialog, Import-Vorschau, Sicherungen oder das Datenmenü |
+
+`Esc` und `Alt+Q` verwerfen ungespeicherte Eingaben nie still. Der erste Druck fragt nach (*Weiter bearbeiten* / *Verwerfen und schließen*), ein zweiter Druck verwirft. Gespeichert, gelöscht oder geändert wird beim Schließen nie etwas. **Warum nicht `Strg+Q`?** Firefox unter Linux beendet damit den ganzen Browser, und eine Webseite kann das nicht verhindern. macOS beendet Programme mit `Cmd+Q`, Firefox unter Windows mit `Strg+Umschalt+Q`, einen Finger daneben. `Alt+Q` ist unter Windows frei. `AltGr+Q` (`@`) löst bewusst nichts aus.
 
 ---
 
@@ -323,9 +358,12 @@ Nach der Einrichtung startet der Server bei jeder Windows-Anmeldung unsichtbar (
 1. Mit `4` den Rückblick öffnen: Quote, Fokuszeit pro Tag, Kategorien, alle Sessions.
 2. Mit `←` / `→` frühere Wochen ansehen.
 
-**6. Daten sichern**
+**6. Daten sichern und in mehreren Browsern arbeiten**
 - `…` → **Daten exportieren** speichert eine JSON-Datei.
-- `…` → **Daten importieren** stellt sie nach einer Vorschau wieder her.
+- `…` → **Daten importieren** zeigt eine Vorschau. **Zusammenführen** behält deine Daten und übernimmt Neueres aus der Datei, **Alle Daten ersetzen** stellt genau den Stand der Datei her.
+- Läuft `woche.` über `start.bat`, öffnest du die App einfach in einem zweiten Browser unter `http://127.0.0.1:4173/`. Er übernimmt den gemeinsamen Stand. Unter `…` → **Deine Daten** steht, ob der gemeinsame Speicher aktiv ist.
+- Etwas versehentlich überschrieben? `…` → **Sicherungen der gemeinsamen Datei** → einen Stand wählen → zusammenführen oder ersetzen.
+- Meldet ein Aufgabendialog „Gleichzeitig in einem anderen Tab geändert“, je Feld wählen und **Auswahl speichern**, oder **Aktuelle Version laden**.
 
 ---
 
@@ -337,8 +375,9 @@ Nach der Einrichtung startet der Server bei jeder Windows-Anmeldung unsichtbar (
 |---|---|
 | Oberfläche | HTML, CSS (Custom Properties, `color-mix`, Hell/Dunkel), inline SVG-Icons |
 | Logik | Vanilla JavaScript als ES-Module, kein Framework, kein Bundler |
-| Persistenz | `localStorage` (`woche.tracker.v1`), JSON-Export/-Import |
-| Server | `serve.ps1`: lokaler Static-Server auf `127.0.0.1` mit Datei-Whitelist und Sicherheits-Headern |
+| Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` Timer und Fokus), gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` über `serve.ps1`, JSON-Export/-Import |
+| Synchronisierung | Revisionen und Zeitstempel je Feld, Grabsteine, feldbasierter Merge (`js/sync-merge.js`), ETag/If-Match gegen die Datei (`js/shared-store.js`) |
+| Server | `serve.ps1`: lokaler Server auf `127.0.0.1` mit Datei-Whitelist, Sicherheits-Headern und der Zustands-API |
 | Qualität | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe |
 
 ### Aufbau
@@ -347,32 +386,40 @@ Nach der Einrichtung startet der Server bei jeder Windows-Anmeldung unsichtbar (
 flowchart LR
   subgraph Browser
     UI["index.html + styles.css"]
-    APP["app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz"]
+    APP["js/app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz"]
     subgraph Reine Module ohne DOM
-      SM["state-model.js<br/>Schema, Normalisierung, Seed"]
-      TE["time-entries.js<br/>Buchungen, Tagesaufteilung"]
-      IN["insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
-      LT["leftover-triage.js<br/>Weichenstellung"]
-      QE["quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
-      DC["day-clock.js<br/>Tageswechsel"]
-      RC["recurrence.js / calendar.js<br/>Serien, feste Termine"]
-      FT["free-time.js<br/>Lückenlotse"]
-      DL["deadline.js<br/>Kipppunkt"]
-      FP["focus-policy.js<br/>Fokus nur heute"]
-      ID["ideas.js<br/>Ideen-Inbox"]
-      DU["date-utils.js / utils.js"]
+      SM["js/state-model.js<br/>Schema, Normalisierung, Seed"]
+      TE["js/time-entries.js<br/>Buchungen, Tagesaufteilung"]
+      IN["js/insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
+      LT["js/leftover-triage.js<br/>Weichenstellung"]
+      QE["js/quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
+      DC["js/day-clock.js<br/>Tageswechsel"]
+      RC["js/recurrence.js / calendar.js<br/>Serien, feste Termine"]
+      FT["js/free-time.js<br/>Lückenlotse"]
+      DL["js/deadline.js<br/>Kipppunkt"]
+      FP["js/focus-policy.js<br/>Fokus nur heute"]
+      ID["js/ideas.js<br/>Ideen-Inbox"]
+      CS["js/category-search.js<br/>#Kategorie finden"]
+      SY["js/sync-merge.js<br/>Revisionen, Grabsteine, Merge"]
+      DU["js/date-utils.js / utils.js"]
     end
-    LS[("localStorage")]
+    ST["js/shared-store.js<br/>GET/PUT /api/state"]
+    LS[("localStorage<br/>Offline-Zwischenspeicher")]
   end
   SRV["serve.ps1<br/>127.0.0.1:4173"]
+  FILE[("%LOCALAPPDATA%\woche\state.json<br/>+ backups/")]
 
-  SRV -- statische Dateien --> UI
+  SRV -- statische Dateien aus js/ --> UI
   UI --> APP
-  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & FP & ID
+  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & FP & ID & CS & SY
   LT --> IN
   DL --> FT & IN
-  ID --> QE
-  APP <--> LS
+  ID --> QE & CS
+  QE --> CS
+  APP <-- "storage-Ereignis, Merge" --> LS
+  APP --> ST
+  ST <-- "ETag / If-Match, 412 → Merge" --> SRV
+  SRV <--> FILE
   APP -- "POST /__shutdown" --> SRV
 ```
 
@@ -380,9 +427,10 @@ flowchart LR
 
 - **Ein Zustand, alles abgeleitet:** `state` (Aufgaben, Buchungen, Ideen, Timer) wird nach jeder Änderung gespeichert, danach rendert `renderAll()` die Ansichten neu. Kennzahlen, Zeitfaktor, Prognose, Lücken, Kipppunkte und Vorschläge werden nie gespeichert, sondern bei jedem Rendern aus dem Zustand berechnet. Das Rendern selbst schreibt nichts. Bis November 2026 speicherte `renderFocus()` dabei, siehe [Synchronisierungsanalyse](docs/synchronization-analysis.md).
 - **Buchungen sind die Wahrheit:** `sessions` tragen den tatsächlichen Arbeitstag. `task.spent` wird daraus abgeleitet (`syncTrackedTime`).
-- **Reine Module** enthalten die Fachlogik ohne DOM-Zugriff und sind dadurch direkt im Browser testbar. `app.js` legt sie für die Tests auf `window` ab.
+- **Reine Module** enthalten die Fachlogik ohne DOM-Zugriff und sind dadurch direkt im Browser testbar. `js/app.js` legt sie für die Tests auf `window` ab.
 - **Zeit ist lokal:** Tage sind ISO-Daten (`YYYY-MM-DD`) im lokalen Kalender. Datumsberechnungen laufen über die Mittagszeit, damit Sommer- und Winterzeit keine Tage verschieben.
-- **Tageswechsel ohne Polling:** `day-clock.js` stellt einen Timer auf die nächste lokale Mitternacht, höchstens eine Stunde im Voraus. Zusätzlich prüft es bei `visibilitychange`, `focus` und `pageshow`. Der Sekundentakt läuft nur, solange ein Fokus-Timer aktiv ist.
+- **Nichts wird blind überschrieben:** Jede Änderung wird beim Speichern gestempelt, und jeder Schreibvorgang führt vorher zusammen (siehe unten).
+- **Tageswechsel ohne Polling:** `js/day-clock.js` stellt einen Timer auf die nächste lokale Mitternacht, höchstens eine Stunde im Voraus. Zusätzlich prüft es bei `visibilitychange`, `focus` und `pageshow`. Der Sekundentakt läuft nur, solange ein Fokus-Timer aktiv ist.
 
 ### Datenmodell
 
@@ -407,42 +455,68 @@ flowchart LR
     "archived": false, "convertedTo": null,  // oder { taskId, day } nach „Zur Aufgabe“
     "createdAt": 1763452800000, "updatedAt": 1763452800000
   }],
-  "focusTaskId": null,
-  "activeTimer": { "taskId": "task-…", "startedAt": 1763452800000 }
+  "tombstones": { "tasks": { "task-…": 1763452800000 }, "sessions": {}, "ideas": {} }
 }
+// Jede Aufgabe, Buchung und Idee trägt zusätzlich:
+"meta": { "rev": 3, "updatedAt": 1763452800000,
+          "fields": { "title": 1763452800000, "day": 1763400000000 },  // wann jedes Feld zuletzt geändert wurde
+          "occ": { "2026-11-18": 1763452800000 },                      // nur Serien: je Termin
+          "restoredAt": 1763452900000 }                                // nur nach ausdrücklichem Wiederherstellen
+
+// Gerätelokal, eigener Schlüssel woche.device.v1 (nie in der gemeinsamen Datei):
+{ "activeTimer": { "taskId": "task-…", "startedAt": 1763452800000 }, "focusTaskId": "task-…" }
 ```
 
-`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. Unbekannte Felder werden verworfen. Ältere Exporte bleiben dadurch lesbar. Wiederholungen sind eine Regel an einer Aufgabe (`repeat`: `frequency`, `interval`, `weekdays`, `monthDay`, `until`, optional `windowStart`/`windowEnd`). Die Termine werden pro Tag abgeleitet (`recurrence.js`, rechnet in ganzen Kalendertagen und ist damit sommerzeitfest) und haben die stabile ID `serienId~YYYY-MM-DD` (das Datum, das die Regel erzeugt hat). Gespeichert wird ein Termin nur, wenn etwas mit ihm passiert ist: erledigt, gebuchte Zeit, übersprungen (`skipped`), verschoben (`day`) oder einzeln geändert (`title`, `estimate` …). Erledigte Termine merken sich ihre Werte (`snapshot`). Alte tägliche Serien mit Zeitfenster bleiben unverändert gültig. Exporte mit den neuen Regeln lassen sich in ältere Versionen nicht verlustfrei importieren.
+`normalizeState()` prüft beim Laden und Import jedes Feld und ergänzt fehlende Felder mit sicheren Standardwerten. **Unbekannte Felder bleiben erhalten**, an Aufgaben, Buchungen, Ideen und auf oberster Ebene, damit eine ältere Version Felder einer neueren nicht löscht. Ältere Exporte bleiben lesbar. Daten ohne `meta` gelten als „älter als jede echte Änderung“. Der Export enthält zusätzlich Timer und Fokus. Wiederholungen sind eine Regel an einer Aufgabe (`repeat`: `frequency`, `interval`, `weekdays`, `monthDay`, `until`, optional `windowStart`/`windowEnd`). Die Termine werden pro Tag abgeleitet (`js/recurrence.js`, rechnet in ganzen Kalendertagen und ist damit sommerzeitfest) und haben die stabile ID `serienId~YYYY-MM-DD` (das Datum, das die Regel erzeugt hat). Gespeichert wird ein Termin nur, wenn etwas mit ihm passiert ist: erledigt, gebuchte Zeit, übersprungen (`skipped`), verschoben (`day`) oder einzeln geändert (`title`, `estimate` …). Erledigte Termine merken sich ihre Werte (`snapshot`). Alte tägliche Serien mit Zeitfenster bleiben unverändert gültig. Exporte mit den neuen Regeln lassen sich in ältere Versionen nicht verlustfrei importieren.
+
+### Synchronisierung: Revisionen, Merge und gemeinsame Datei
+
+Umgesetzt sind die Stufen 0 bis 2 aus [docs/synchronization-analysis.md](docs/synchronization-analysis.md).
+
+1. **Stempeln:** `saveState()` vergleicht den Zustand mit dem zuletzt synchronisierten Stand (*Baseline*). Geänderte Felder und Serientermine bekommen den aktuellen Zeitstempel, neue Datensätze werden ganz gestempelt, verschwundene hinterlassen einen Grabstein. Keine Stelle im Code muss selbst stempeln.
+2. **Zusammenführen (`mergeStates`):** Datensätze werden über die ID vereinigt, Felder einzeln verglichen, und der neuere Stempel gewinnt. Mit gemeinsamem Vorfahren (der Baseline) wird erkannt, wenn beide Seiten dasselbe Feld geändert haben. Das wird gemeldet. Ein Grabstein schlägt jede Kopie, außer sie wurde danach ausdrücklich wiederhergestellt (`restoredAt`). Buchungen einer gelöschten Aufgabe gehen mit. `spent` wird danach neu aus den Buchungen berechnet.
+3. **Tabs:** `saveState()` liest vor dem Schreiben neu und führt zusammen. Das `storage`-Ereignis führt zusammen statt zu ersetzen und schreibt nur dann einmal zurück, wenn dieser Tab etwas hat, das dem anderen fehlt. Der Merge ist symmetrisch, deshalb kommen beide Tabs nach einer Runde zur Ruhe.
+4. **Gemeinsame Datei:** `GET /api/state` liefert die Datei mit `ETag`. `PUT` schreibt nur mit passendem `If-Match`, sonst gibt es `412` mit dem aktuellen Stand. Der Client führt dann zusammen und versucht es erneut (höchstens 4 Versuche). `localStorage` bleibt der Zwischenspeicher, wenn die Datei nicht erreichbar ist.
+5. **Aufgabendialog:** merkt sich beim Öffnen seinen Ausgangsstand und gleicht beim Speichern mit demselben Feldvergleich ab: woanders geänderte Felder übernehmen, gleiche Felder entscheiden lassen, gelöschte Aufgaben nie neu anlegen.
 
 ### Server-Endpunkte
 
 | Pfad | Zweck |
 |---|---|
-| `GET /`, freigegebene Dateien | Auslieferung der App (Whitelist in `serve.ps1`) |
+| `GET /`, freigegebene Dateien | Auslieferung der App (Whitelist in `serve.ps1`, Module nur unter `js/`) |
 | `GET /__health` | Lebenszeichen, damit ein zweiter Start den laufenden Server erkennt |
 | `POST /__shutdown` | Beenden aus der App, nur mit passendem Origin und Header |
+| `GET /api/state` | gemeinsamer Datenstand mit `ETag`. `If-None-Match` → `304`. Ohne Datei `null` mit ETag `"empty"` |
+| `PUT /api/state` | schreibt atomisch (`.tmp` + `File.Replace`). Pflicht: `If-Match` (`428`), `application/json` (`415`), `Content-Length` (`411`) ≤ 10 MB (`413`), gültiges woche.-Dokument (`400`). Veraltet → `412` mit aktuellem Stand |
+| `GET /api/backups`, `GET /api/backups/<name>` | Liste und Inhalt der Sicherungen |
+
+Alle `/api`-Aufrufe brauchen den Header `X-Woche-Client: 1` und, falls vorhanden, den eigenen `Origin` und `Sec-Fetch-Site: same-origin`. Schreiben braucht den `Origin` immer. Eine fremde Webseite kann den Header nicht ohne CORS-Preflight senden, und den beantwortet der Server nie. Fremde `Host`-Header lehnt er mit `421` ab. Das schützt vor Webseiten (CSRF, DNS-Rebinding), nicht vor Programmen, die unter deinem Windows-Konto laufen: Sie könnten die Datei ohnehin direkt lesen. `WOCHE_DATA_DIR` verlegt den Datenordner, `WOCHE_SHARED_STATE=off` schaltet die API ab.
 
 ### Projektstruktur
 
 ```text
 index.html              Oberfläche und SVG-Icons
 styles.css              Layout, Typografie, Hell/Dunkel, responsive Ansichten
-app.js                  Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
-state-model.js          Kategorien, Schema, normalizeState, Beispielwoche
-recurrence.js           Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
-calendar.js             Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
-free-time.js            Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
-focus-policy.js         Fokus-Regel: nur Aufgaben von heute sind fokussierbar
-ideas.js                Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
-deadline.js             Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
-date-utils.js           Kalender- und Formatierungsfunktionen
-utils.js                escapeHtml, clamp, uid
-time-entries.js         Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
-insights.js             Wochen-Wetter: Zeitfaktor, Tageskapazität, Monte-Carlo-Prognose
-leftover-triage.js      Weichenstellung: Liegengebliebenes, Tageslast, Vorschläge, Wanderer
-quick-entry.js          Schnellzeile: Satz-Parser und lernender Kategorievorschlag
-day-clock.js            Automatischer Tageswechsel
-serve.ps1               lokaler Static-Server mit Health- und Shutdown-Endpunkt
+js/                     Anwendungscode (ES-Module, ohne Build)
+  app.js                Controller: Rendering, Interaktion, Timer, Persistenz, Import/Export
+  state-model.js        Kategorien, Schema, normalizeState, Beispielwoche
+  sync-merge.js         Revisionen, Grabsteine, feldbasierter Merge
+  shared-store.js       Client für die gemeinsame lokale Datei (/api/state)
+  category-search.js    Kategorien über Bezeichnung und Schlüssel finden (#Gebe)
+  recurrence.js         Wiederholungsregeln: Validierung, Termine pro Zeitraum, Beschreibung
+  calendar.js           Zeitliche Bindung, Kalender-Layout (Spalten bei Überschneidung, Monatsraster)
+  free-time.js          Lückenlotse: freie Lücken, Vorschläge, Tagesbilanz
+  focus-policy.js       Fokus-Regel: nur Aufgaben von heute sind fokussierbar
+  ideas.js              Ideen-Inbox: Erfassen, Suche, Archiv, Umwandlung in Aufgaben
+  deadline.js           Fristen mit Kipppunkt: nutzbare Zeit pro Tag, Rückwärtsplanung
+  date-utils.js         Kalender- und Formatierungsfunktionen
+  utils.js              escapeHtml, clamp, uid
+  time-entries.js       Zeitbuchungen: Aufteilung über Mitternacht, Validierung, Summen
+  insights.js           Wochen-Wetter: Zeitfaktor, Tageskapazität, Monte-Carlo-Prognose
+  leftover-triage.js    Weichenstellung: Liegengebliebenes, Tageslast, Vorschläge, Wanderer
+  quick-entry.js        Schnellzeile: Satz-Parser und lernender Kategorievorschlag
+  day-clock.js          Automatischer Tageswechsel
+serve.ps1               lokaler Server: statische Dateien, Health, Shutdown, Zustands-API mit Sicherungen
 start.bat               sichtbarer Starter
 start-hidden.vbs        unsichtbarer Starter für den Autostart
 autostart.ps1           Autostart einrichten / entfernen / prüfen
@@ -479,7 +553,7 @@ cd tests
 ..\.venv\Scripts\python readme_screenshots.py     # Screenshots dieser README neu erzeugen
 ```
 
-Die Suite (rund 390 Tests) steuert die echte App im Browser. Zeitabhängiges wie Mitternacht, Sommer- und Winterzeit, Zeitzonen und schlafende Tabs prüft sie mit Playwrights Fake-Clock.
+Die Suite (rund 510 Tests) steuert die echte App im Browser, auch mit zwei Tabs und mit zwei echten Browsern (Edge und Chrome gegen eine gemeinsame Datei in einem Testordner). Zeitabhängiges wie Mitternacht, Sommer- und Winterzeit, Zeitzonen und schlafende Tabs prüft sie mit Playwrights Fake-Clock.
 
 Tests mit `xfail(strict=True)` beschreiben bekannte, noch offene Befunde aus [tests/BERICHT.md](tests/BERICHT.md). Ist ein Befund behoben, meldet pytest `XPASS`. Dann die Markierung entfernen. Mehr dazu in [tests/README.md](tests/README.md).
 
@@ -491,29 +565,26 @@ Es gibt **kein TypeScript und keinen Produktions-Build**. Ausgeliefert werden di
 
 ### Erweitern
 
-- **Fachlogik** gehört als reine Funktion in ein Modul ohne DOM, nach dem Vorbild von `insights.js` oder `leftover-triage.js`. `app.js` bindet sie nur an.
-- **Ein neues Modul** braucht vier Einträge:
-  - die Whitelist `$allowedStaticFiles` in `serve.ps1`, sonst liefert der Server es nicht aus
-  - das `lint`-Skript in `package.json`
-  - `tests/eslint.config.mjs`
-  - die Pfadliste in `.github/workflows/quality.yml`
-- **Ein neues Aufgabenfeld** muss in `normalizeState()` (`state-model.js`) ergänzt werden, sonst geht es beim nächsten Laden verloren.
+- **Fachlogik** gehört als reine Funktion in ein Modul ohne DOM, nach dem Vorbild von `js/insights.js` oder `js/leftover-triage.js`. `js/app.js` bindet sie nur an.
+- **Ein neues Modul** kommt nach `js/` und braucht nur einen Eintrag: `$allowedModules` in `serve.ps1`, sonst liefert der Server es nicht aus. Lint, ESLint-Konfiguration und CI erfassen `js/` automatisch. `tests/test_server.py` prüft, dass beides übereinstimmt.
+- **Ein neues Aufgabenfeld** gehört in `normalizeState()` (`js/state-model.js`), damit es validiert wird. Unbekannte Felder bleiben zwar erhalten, aber ungeprüft. Gemergt wird es automatisch feldweise.
 - **Nach Zustandsänderungen** `saveState()` und `renderAll()` aufrufen. Für destruktive Aktionen das vorhandene Muster *Toast mit Rückgängig* nutzen.
-- **Für Tests** neue Funktionen in `app.js` am Ende über `Object.assign(window, …)` freigeben und im Browser über `page.evaluate` prüfen.
+- **Für Tests** neue Funktionen in `js/app.js` am Ende über `Object.assign(window, …)` freigeben und im Browser über `page.evaluate` prüfen.
 
 ---
 
 ## Daten und Backup
 
-Alle Aufgaben, Zeiten, Sessions und Ideen liegen im `localStorage` des Browsers, gebunden an die Adresse `http://127.0.0.1:4173`. Ein Neustart von Windows oder Browser löscht sie nicht. Damit sie erhalten bleiben:
+Alle Aufgaben, Zeiten, Buchungen und Ideen liegen an zwei Orten auf deinem Rechner:
 
-- `woche.` möglichst immer über Port **4173** öffnen,
-- die Website-Daten für `127.0.0.1` nicht löschen,
-- regelmäßig `…` → **Daten exportieren** nutzen. `woche.` erinnert wöchentlich daran.
+- in der **gemeinsamen Datei** `%LOCALAPPDATA%\woche\state.json`, sobald `woche.` über den Server läuft, mit Sicherungen unter `%LOCALAPPDATA%\woche\backups\`,
+- im `localStorage` jedes Browsers als Zwischenspeicher. Er hängt an der Adresse `http://127.0.0.1:4173`, die gemeinsame Datei nicht.
+
+Ein Neustart von Windows oder Browser löscht nichts. Das Löschen der Website-Daten im Browser kostet nichts mehr, solange die Datei existiert: Der Browser holt beim nächsten Start den gemeinsamen Stand. Regelmäßig `…` → **Daten exportieren** bleibt trotzdem sinnvoll, zum Beispiel für ein Backup außerhalb des Rechners. `woche.` erinnert wöchentlich daran.
 
 Es werden keine Daten an Dritte übertragen. Die App lädt keine externen Ressourcen. Keine Funktion nutzt KI- oder Online-Dienste. Zeitfaktor, Prognose, Lückenlotse und Kipppunkt sind deterministische Rechnungen auf deinen lokalen Daten.
 
-**Mehrere Browser oder Geräte?** Das teilt heute keine Daten. Wie sich `woche.` in Tabs, Browsern, Profilen und auf Geräten verhält, wo dabei Änderungen verloren gehen können und welche Wege es zu einer Synchronisierung gibt (mit Aufwand, Kosten und Empfehlung), steht in [docs/synchronization-analysis.md](docs/synchronization-analysis.md).
+**Mehrere Browser auf diesem Computer** teilen sich die Datei. **Mehrere Geräte** (zweiter PC, Handy) teilen nichts: Der Server ist absichtlich nur lokal erreichbar. Analyse, Umsetzungsstand und mögliche nächste Stufe stehen in [docs/synchronization-analysis.md](docs/synchronization-analysis.md).
 
 ---
 
@@ -521,9 +592,14 @@ Es werden keine Daten an Dritte übertragen. Die App lädt keine externen Ressou
 
 Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
 
-- **Daten hängen am Port.** Ist 4173 belegt, startet der Server auf einem anderen Port. Das ist für den Browser eine andere Herkunft mit leerem Speicher, und die App warnt nicht davor (B12).
-- **Nur lokal und ein Gerät.** Keine Synchronisierung zwischen Browsern, Profilen oder Geräten. Der Weg dorthin ist Export und Import, und der Import *ersetzt* den Bestand. Siehe [Synchronisierungsanalyse](docs/synchronization-analysis.md).
-- **Mehrere Tabs:** Ist in einem Tab ein Aufgabendialog offen, während ein anderer Tab dieselbe Aufgabe ändert oder löscht, überschreibt das Speichern im ersten Tab diese Änderung bzw. legt die gelöschte Aufgabe neu an (Analyse T1–T3, empfohlen als „Sync Stufe 0“).
+- **Ein Gerät.** Die gemeinsame Datei verbindet Browser und Profile auf *einem* Windows-Rechner, keine Geräte. Für mehrere Geräte bleibt Export/Import mit *Zusammenführen*.
+- **Ausweich-Port (B12):** Ist 4173 belegt, startet der Server auf einem anderen Port und warnt nur in der Konsole. Die Daten kommen dank gemeinsamer Datei trotzdem an, nur Ansicht, Theme und Tagesrahmen des Browsers hängen weiter an der Adresse.
+- **Kein Live-Push zwischen Browsern:** Ein anderer Browser sieht Änderungen nach höchstens etwa 4 Sekunden (bei sichtbarem Fenster), ein Hintergrund-Tab beim Zurückkehren. Tabs desselben Browsers sehen sie sofort.
+- **Gleichzeitig dasselbe Feld:** Außerhalb des Aufgabendialogs (z. B. per Drag & Drop in zwei Browsern im selben Moment) gilt die neuere Änderung, und es gibt einen Hinweis, aber kein Rückgängig für die verworfene Fassung. Im Dialog entscheidest du selbst.
+- **Grabsteine laufen nach 90 Tagen ab.** Ein Browser, der länger als 90 Tage nicht geöffnet wurde und eine damals gelöschte Aufgabe noch kennt, kann sie zurückbringen. Ebenso eine sehr alte `woche.`-Version, die noch keine Grabsteine schreibt.
+- **Timer und Fokus gelten je Browser.** Ein in Chrome laufender Timer ist in Firefox nicht zu sehen.
+- **Firefox** ist automatisiert nicht getestet. Für Playwright ist hier kein Firefox installiert, die Mehrbrowser-Tests laufen mit Edge und Chrome. Die App nutzt nur Standard-APIs (`fetch`, `storage`-Ereignis, `<dialog>`).
+- **`Alt+Q` auf dem Mac** erzeugt mit `Option+Q` normalerweise ein Sonderzeichen. Dort bleibt `Esc` der Weg. Die App ist ohnehin auf Windows ausgelegt.
 - **Kipppunkt:** rechnet nur 21 Tage voraus, nur für Einzelaufgaben, und ohne gelernte Kapazität mit den freien Lücken allein (eher optimistisch). Ein älterer Build verwirft Fristen und Ideen beim Laden.
 - **Der Server braucht Windows** (PowerShell 5.1). Auf anderen Systemen lässt sich `index.html` direkt öffnen, mit den genannten Speicher-Nachteilen.
 - **Verschieben per Drag & Drop** funktioniert mit der Maus, nicht per Touch oder Tastatur. Dort bleiben der Aufgabendialog und die Weichenstellung.
@@ -531,8 +607,8 @@ Diese Punkte sind im Code oder in [tests/BERICHT.md](tests/BERICHT.md) belegt:
 - **Wiederholungen:** „Dieser und alle folgenden Termine“ ändern ist nicht vorgesehen (nur ein Termin oder die ganze Serie; Serie beenden und neu anlegen geht). Offene Termine vergangener Tage erscheinen nicht in der Weichenstellung – der nächste Termin ersetzt sie.
 - **Das Wochen-Wetter** braucht 5 erledigte Aufgaben mit Timer, die Kapazität 5 Tage mit erfasster Arbeit. Die Wahrscheinlichkeit bewertet die gesamte Woche, Verschieben innerhalb der Woche ändert nur die Tageszustände.
 - **Löschen** im Aufgabendialog fragt per Bestätigungsdialog und bietet kein Rückgängig (B15). *Loslassen* in der Weichenstellung hat eines.
-- **Darstellung:** Im Dialog einer erledigten Aufgabe ragt „Änderungen speichern“ bei schmaler Dialogbreite über den Rand. Im Dunkelmodus ist die Beschriftung „Stoppen“ des Fokus-Buttons zu kontrastarm.
-- **Weitere offene Befunde** stehen als `xfail`-Tests in [tests/BERICHT.md](tests/BERICHT.md), z. B. B06 (beschädigte Daten werden ohne Sicherung überschrieben) und B08 (Timer älter als 7 Tage wird verworfen).
+- **Darstellung:** Im Dunkelmodus ist die Beschriftung „Stoppen“ des Fokus-Buttons zu kontrastarm. (Der über den Rand ragende Knopf „Änderungen speichern“ ist behoben, die Aktionsleiste bricht jetzt um.)
+- **Weitere offene Befunde** stehen als `xfail`-Tests in [tests/BERICHT.md](tests/BERICHT.md), z. B. B06 (beschädigte Daten im `localStorage` werden ohne Sicherung überschrieben; die gemeinsame Datei wird vor dem Ersetzen dagegen immer gesichert) und B08 (Timer älter als 7 Tage wird verworfen). B16 (gelöschte Aufgabe wird von einem zweiten Tab neu angelegt) ist behoben.
 
 ## Mögliche Erweiterungen
 
@@ -541,7 +617,7 @@ Das vollständige Ideen-Backlog steht in [docs/feature-ideas.md](docs/feature-id
 - **Wochenfahrplan:** „Woche durchplanen“ legt die flexiblen Aufgaben in die echten freien Lücken aller kommenden Tage, fristbewusst und nur als Vorschlag. Die Bausteine (nutzbare Zeit pro Tag, Kipppunkt) sind vorhanden.
 - **Tagesdrehbuch:** Der Lückenlotse spielt den Tag durch und sagt „Feierabend realistisch 19:40“.
 - **Wiedereinstiegs-Zettel:** Beim Stoppen ohne Erledigt optional den nächsten Schritt notieren, damit der Wiedereinstieg schneller geht.
-- **Sync Stufe 0 und 1:** offene Dialoge gegen Änderungen aus anderen Tabs absichern, danach Revisionen pro Datensatz (siehe Analyse).
+- **Sync Stufe 3 (nur bei Bedarf):** mehrere Windows-Geräte über einen synchronisierten Ordner mit einer Datei je Gerät, die Merge-Logik ist vorhanden. Für das Handy bräuchte es ein eigenes Backend, also eine bewusste Abkehr von „alles lokal“ (siehe Analyse).
 
 Aus früheren Analysen, weiterhin offen: lernende Dauer in der Schnellzeile (Median früherer ähnlicher Titel) und ein Rückblick mit Handlung (Offengebliebenes gezielt in die nächste Woche übernehmen).
 

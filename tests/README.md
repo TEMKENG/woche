@@ -22,7 +22,18 @@ cd tests
 
 Läuft schon ein anderer Server auf 4321, mit `$env:WOCHE_TEST_PORT = "4377"` einen freien Port wählen (nicht 4341 oder 4351: `test_server.py` beendet Server auf diesen Ports).
 
-**Neue Testdateien dieses Stands:** `test_focus_today.py` (Fokus nur heute, Test mit zwei Tabs gegen das Hin und Her beim Speichern), `test_day_week_search.py` (Suche in Tag und Woche), `test_ideas.py` (Ideen-Inbox), `test_deadline.py` (Fristen mit Kipppunkt), dazu Erweiterungen in `test_overdue_details.py` (ganze Zeile der Weichenstellung klickbar).
+**Synchronisierung und UI (Stand 2026-11-23, zweiter Teil):**
+- `test_sync_merge.py`: Rechenkern `js/sync-merge.js`, zwei Tabs mit verschiedenen Feldern, neu Lesen vor dem Schreiben, kein Hin und Her, Grabsteine, Import zusammenführen/ersetzen.
+- `test_dialog_concurrency.py`: veraltete Aufgabendialoge. Ändern oder löschen in Tab B, beide gleichzeitig, verschiedene Felder, dasselbe Feld, aktuelle Version laden, ausdrücklich wiederherstellen, Rückgängig über IDs.
+- `test_shared_state.py`: `GET/PUT /api/state` (ETag, 412, 403/411/413/415/428, Validierung, Sicherungen) und **zwei echte Browser** (Edge und Chrome) gegen eine gemeinsame Datei. Jeder Test startet einen eigenen Server mit eigenem Datenordner.
+- `test_focus_day_selector.py`: Fokus-Auswahl in der Tagesansicht.
+- `test_category_search.py`: Zielkonfiguration der Kategorien, `#Gebe` → Glaube & Gebet und weitere Kategorien.
+- `test_triage_collapse.py`: Weichenstellung ein- und ausklappen.
+- `test_dialog_shortcut.py`: `Alt+Q` und `Esc`, Schutz ungespeicherter Eingaben.
+
+Der Testserver startet mit `WOCHE_SHARED_STATE=off` und einem temporären `WOCHE_DATA_DIR`. Die echte Datei unter `%LOCALAPPDATA%\woche` berührt die Suite nie. `stored(page)` liefert das gemeinsame Dokument plus den gerätelokalen Teil (`woche.device.v1`).
+
+**Neue Testdateien des ersten Teils:** `test_focus_today.py` (Fokus nur heute, Test mit zwei Tabs gegen das Hin und Her beim Speichern), `test_day_week_search.py` (Suche in Tag und Woche), `test_ideas.py` (Ideen-Inbox), `test_deadline.py` (Fristen mit Kipppunkt), dazu Erweiterungen in `test_overdue_details.py` (ganze Zeile der Weichenstellung klickbar).
 
 Unter Last, etwa wenn viele Browser-Instanzen parallel laufen, können einzelne Playwright-Tests mit Timeout scheitern und beim erneuten Lauf grün sein. Bei einem einzelnen Fehlschlag zuerst die Datei allein wiederholen.
 

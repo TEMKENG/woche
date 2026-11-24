@@ -1,5 +1,6 @@
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
 import { CATEGORIES } from "./state-model.js";
+import { matchCategories } from "./category-search.js";
 
 /* ==========================================================================
    quick-entry.js — Schnellzeile
@@ -130,7 +131,11 @@ export function resolveCategoryTag(raw) {
   if (!wanted) return null;
   if (CATEGORY_KEYS.includes(wanted)) return wanted;
   const matches = CATEGORY_KEYS.filter((key) => key.startsWith(wanted));
-  return matches.length === 1 ? matches[0] : null;
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) return null;
+  // Not a key: the visible label counts too ("#gebet" -> glaube), if it is unambiguous.
+  const byLabel = matchCategories(raw).filter((match) => match.score <= 1);
+  return byLabel.length === 1 ? byLabel[0].key : null;
 }
 
 function nextWeekday(todayKey, index) {
