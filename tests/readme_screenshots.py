@@ -14,7 +14,7 @@ persönlichen Daten.
 Der Server läuft mit eingeschaltetem gemeinsamem Speicher in einem
 temporären Ordner, die echte Datei unter %LOCALAPPDATA% bleibt unberührt.
 
-Ergebnis: docs/assets/screenshots/*.png
+Ergebnis: docs/user/assets/screenshots/*.png
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ import conftest as c
 
 PORT = 4392
 BASE = f"http://127.0.0.1:{PORT}"
-OUT = c.ROOT / "docs" / "assets" / "screenshots"
+OUT = c.ROOT / "docs" / "user" / "assets" / "screenshots"
 BERLIN = ZoneInfo("Europe/Berlin")
 NOW = dt.datetime(2026, 11, 18, 10, 15, tzinfo=BERLIN)
 TODAY = NOW.date()

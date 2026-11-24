@@ -1,0 +1,120 @@
+# Architektur & Projektstruktur
+
+`woche.` ist eine Local-First-Webanwendung in reinem HTML, CSS und nativen ES-Modulen (Vanilla JavaScript) mit einem minimalen lokalen HTTP-Server in PowerShell (`serve.ps1`).
+
+---
+
+## Technologie-Stack
+
+| Bereich | Technik |
+|---|---|
+| Oberfläche | Semantisches HTML5 (`<dialog>`), CSS3 (Custom Properties, `color-mix`, Hell-/Dunkelmodus), inline SVG-Sprite |
+| Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein Framework, kein Bundler |
+| Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` gerätelokaler Laufzustand), lokale Datei `%LOCALAPPDATA%\woche\state.json`, JSON-Export/-Import |
+| Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `serve.ps1` (`js/shared-store.js`) |
+| Lokaler Server | `serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
+| Qualitätssicherung | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe-core |
+
+---
+
+## Gesamtarchitektur & Modulabhängigkeiten
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["index.html + styles.css"]
+    APP["js/app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz, Events"]
+    subgraph Reine Module ohne DOM
+      SM["js/state-model.js<br/>Schema, Normalisierung, Seed"]
+      TE["js/time-entries.js<br/>Buchungen, Tagesaufteilung"]
+      IN["js/insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
+      LT["js/leftover-triage.js<br/>Weichenstellung"]
+      QE["js/quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
+      DC["js/day-clock.js<br/>Tageswechsel"]
+      RC["js/recurrence.js / calendar.js<br/>Serien, feste Termine, Layout"]
+      FT["js/free-time.js<br/>Lückenlotse"]
+      DL["js/deadline.js<br/>Kipppunkt"]
+      PI["js/plan-impact.js<br/>Sehendes Umplanen"]
+      FP["js/focus-policy.js<br/>Fokus nur heute"]
+      ID["js/ideas.js<br/>Ideen-Inbox"]
+      CS["js/category-search.js<br/>#Kategorie finden"]
+      SY["js/sync-merge.js<br/>Revisionen, Grabsteine, Merge"]
+      DU["js/date-utils.js / utils.js"]
+    end
+    ST["js/shared-store.js<br/>GET/PUT /api/state"]
+    LS[("localStorage<br/>Offline-Zwischenspeicher")]
+  end
+  SRV["serve.ps1<br/>127.0.0.1:4173"]
+  FILE[("%LOCALAPPDATA%\woche\state.json<br/>+ backups/")]
+
+  SRV -- statische Dateien aus js/ --> UI
+  UI --> APP
+  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & PI & FP & ID & CS & SY
+  LT --> IN
+  DL --> FT & IN
+  PI --> FT & IN & DL & RC & LT
+  ID --> QE & CS
+  QE --> CS
+  APP <-- "storage-Ereignis, Merge" --> LS
+  APP --> ST
+  ST <-- "ETag / If-Match, 412 → Merge" --> SRV
+  SRV <--> FILE
+  APP -- "POST /__shutdown" --> SRV
+```
+
+---
+
+## Architekturprinzipien
+
+1. **Ein Zustand, alles abgeleitet:** `state` (`tasks`, `sessions`, `ideas`, `tombstones`) ist die einzige persistierte Fachwahrheit. Nach Mutationen wird `saveState()` und `renderAll()` aufgerufen. Kennzahlen, Zeitfaktor, Tageskapazität, Wochen-Wetter, Lücken, Kipppunkte, Weichenstellung und Auswirkungs-Diffs werden nie gespeichert, sondern deterministisch abgeleitet. **Das Rendern selbst speichert nie.**
+2. **Gemeinsamer Planungskontext pro Render:** `renderAll()` baut über `buildPlanningContext()` (`js/plan-impact.js`) einmalig Kalibrierung, Tageskapazität, 21-Tage-Lücken, nutzbare Fristminuten und Basis-Kipppunkte auf und teilt diesen Kontext mit Prognose, Lückenlotse, Weichenstellung, Kipppunkten und Sehendem Umplanen.
+3. **Buchungen sind die Wahrheit:** `state.sessions` tragen das tatsächliche Arbeitsdatum (`date`). `task.spent` wird ausschließlich über `syncTrackedTime()` daraus abgeleitet.
+4. **Reine Fachmodule ohne DOM:** Sämtliche Fachlogik lebt in testbaren, DOM-freien Modulen unter `js/`. `js/app.js` fungiert als Controller und exportiert die reinen Funktionen am Ende über `Object.assign(window, …)` für direkte Browser-Unit-Tests via `page.evaluate`.
+5. **Lokale Kalenderzeit (DST-fest):** Tage sind ISO-Strings (`YYYY-MM-DD`). Datumsarithmetik rechnet über die lokale Mittagszeit (`atNoon`) bzw. ganze Kalendertage (`recurrence.js`), Uhrzeiten fester Termine sind lokale Wanduhrzeiten (`HH:MM`).
+6. **Tageswechsel ohne Dauer-Polling:** `js/day-clock.js` stellt einen Timeout auf die nächste lokale Mitternacht (gedeckelt auf 1 Stunde gegen Ruhezustand/eingefrorene Tabs) plus Sofortprüfung bei `visibilitychange`, `focus` und `pageshow`. Der 1-Sekunden-Takt läuft nur bei aktivem Fokus-Timer.
+7. **Nichts wird blind überschrieben:** Jede Änderung wird automatisch feldgenau gestempelt (`stampChanges`) und vor dem Schreiben zusammengeführt (`mergeStates`).
+
+---
+
+## Projektstruktur
+
+```text
+index.html                         Oberfläche, Dialoge und SVG-Icon-Sprite
+styles.css                         Designsystem („Wochenblatt“ / „Nachtausgabe“), Layout, Responsive
+js/                                Anwendungscode (19 native ES-Module, ohne Build)
+  app.js                           Controller: Rendering, Dialoge, Timer, Persistenz, Sync, Events
+  state-model.js                   15 Kategorien, Schema, normalizeState, passThrough, Seed
+  sync-merge.js                    Revisionen (meta), Grabsteine (tombstones), feldbasierter Merge
+  shared-store.js                  HTTP-Client für /api/state und /api/backups (ETag / If-Match)
+  plan-impact.js                   Sehendes Umplanen: Planungskontext, Kollision, Lücken, Frist-Domino, Alternativtag
+  deadline.js                      Fristen mit Kipppunkt: nutzbare Minuten/Tag, Rückwärtsplanung (21 Tage)
+  free-time.js                     Lückenlotse: freie Lücken zwischen festen Blöcken, Vorschläge, Tagesbilanz
+  leftover-triage.js               Weichenstellung: Liegengebliebenes (13 Tage), Tageslast, Vorschläge, Wanderer
+  insights.js                      Wochen-Wetter: Zeitfaktor, Tageskapazität (P75), 400× deterministisches Monte-Carlo
+  calendar.js                      Zeitliche Bindung (fest vs. flexibel), Kalender-Spaltenlayout, Monatsraster
+  recurrence.js                    Wiederholungsregeln, Expandieren pro Zeitraum, Beschreibungen
+  focus-policy.js                  Zentrale Fokus-Regel (nur offene Aufgaben von heute)
+  ideas.js                         Ideen-Inbox: Parser, Suche, Partitionierung, Umwandlung in Aufgabe
+  quick-entry.js                   Schnellzeile: Satz-Parser und lernender Wortstamm-Kategorievorschlag
+  category-search.js               #Kategorie-Suche über Bezeichnung und Schlüssel (Umlaut-normalisiert)
+  time-entries.js                  Zeitbuchungen: Mitternachts-Split, Validierung, Summenbildung
+  day-clock.js                     Automatischer Tageswechsel über Mitternacht
+  date-utils.js                    Kalender-, ISO-Wochen- und Formatierungsfunktionen
+  utils.js                         escapeHtml, clamp, uid
+serve.ps1                          Lokaler HTTP-Server: Whitelist, Sicherheitsheader, Zustands- & Backup-API
+start.bat / start-hidden.vbs       Sichtbarer bzw. unsichtbarer Starter für Windows
+autostart.ps1 / autostart-*.bat    Autostart-Verwaltung unter Windows
+beenden.bat / beenden.ps1          Sauberes Beenden des lokalen Servers
+docs/
+  user/                            Benutzerdokumentation + assets/screenshots/
+  developer/                       Entwicklerdokumentation
+  feature-ideas.md                 Multi-Agent-Produktideen-Backlog
+  synchronization-analysis.md      Historische Sync-Analyse (Stufen 0–3)
+  lueckenlotse-team-entscheidung.md Architekturentscheidung Lückenlotse
+tests/                             pytest + Playwright-Suite (28 Testdateien), ESLint-Config, Audit, Screenshot-Skript
+.github/                           CI-Workflow (quality.yml) und Dependabot
+```
+
+---
+
+**Weiterlesen:** [Datenmodell & Migrationen](data-model.md)
