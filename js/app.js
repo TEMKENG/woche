@@ -4647,24 +4647,21 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   captureDialogBase(task, cloning);
   if (!dom.taskDialog.open) dom.taskDialog.showModal();
   document.body.classList.add("modal-open");
-  window.setTimeout(() => {
-    if (options.logTime && !dom.timeLog.hidden) {
-      dom.timeLog.scrollIntoView({ block: "nearest" });
-      dom.timeEntryDuration.focus();
-      dom.timeEntryDuration.select();
-      return;
-    }
-    if (options.focusEstimate) {
-      dom.taskEstimate.focus();
-      return;
-    }
-    if (options.focusDeadline && !dom.deadlineField.hidden) {
-      dom.taskDeadline.focus();
-      return;
-    }
+  // Focus synchronously after showModal(): a delayed timeout can steal focus
+  // back to #taskTitle while the user (or a fast test) is already typing in
+  // another field such as #timeEntryDuration.
+  if (options.logTime && !dom.timeLog.hidden) {
+    dom.timeLog.scrollIntoView({ block: "nearest" });
+    dom.timeEntryDuration.focus();
+    dom.timeEntryDuration.select();
+  } else if (options.focusEstimate) {
+    dom.taskEstimate.focus();
+  } else if (options.focusDeadline && !dom.deadlineField.hidden) {
+    dom.taskDeadline.focus();
+  } else {
     dom.taskTitle.focus();
     if (task) dom.taskTitle.select();
-  }, 40);
+  }
 }
 
 /* --------------------------------------------------------------------------
