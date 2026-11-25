@@ -45,12 +45,15 @@
         "displayLanguageSelector": true,
         "installerIcon": "icons/icon.ico",
         "sidebarImage": "icons/nsis-sidebar.bmp",
-        "headerImage": "icons/nsis-header.bmp"
+        "headerImage": "icons/nsis-header.bmp",
+        "installerHooks": "nsis/hooks.nsh"
       },
       "wix": {
         "language": ["de-DE", "en-US", "fr-FR"],
         "bannerPath": "icons/wix-banner.bmp",
-        "dialogImagePath": "icons/wix-dialog.bmp"
+        "dialogImagePath": "icons/wix-dialog.bmp",
+        "fragmentPaths": ["wix/autostart.wxs"],
+        "componentRefs": ["WocheAutostart"]
       }
     },
     "linux": {

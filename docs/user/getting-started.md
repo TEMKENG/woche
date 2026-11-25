@@ -19,6 +19,7 @@ Du kannst `woche.` wie jedes andere Programm direkt auf deinem Computer oder And
 | **Android** | `woche-v…-android-arm64.apk` | Auf dem Handy antippen und einmalig *„Aus dieser Quelle zulassen“* bestätigen. |
 
 ### Gut zu wissen
+- **Automatischer Start mit Windows:** Bei der Windows-Installation (`.exe` und `.msi`) wird `woche.` direkt in den Windows-Autostart eingetragen und bei einer Deinstallation sauber wieder entfernt. Du kannst den Autostart jederzeit unter *Windows-Einstellungen → Apps → Autostart* ein- oder ausschalten.
 - **Bestehende Daten bleiben erhalten:** Wenn du `woche.` vorher auf demselben Windows-PC im Browser genutzt hast, übernimmt die installierte Desktop-App deine Aufgaben, Zeiten und Ideen sofort automatisch.
 - **Automatische Updates (Desktop):** Sobald am Ende einer Woche eine neue Version erscheint, weist dich `woche.` nach dem Start ruhig per Hinweis darauf hin – ein Klick auf **„Aktualisieren“** installiert das Update direkt.
 - **Beenden:** Einfach das Fenster schließen oder oben rechts auf **`…`** → **App beenden** klicken.
