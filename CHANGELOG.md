@@ -10,6 +10,15 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+- **Installierbare Desktop- & Android-App (Tauri v2) + wöchentliches Multi-Plattform-Release** (`feat/tauri-desktop-mobile-release`):
+  - **Tauri-v2-Backend (`src-tauri/`):** Verpackt das unveränderte Vanilla-Frontend (`index.html`, `styles.css`, `js/`) als schlanke native App für Windows (`.exe` NSIS mit Sprachauswahl DE/EN/FR, eigenem `woche.`-Branding & ohne Admin-Rechte sowie `.msi` für `de-DE`/`en-US`/`fr-FR`), macOS (Universal `.dmg`), Linux (`.AppImage` & `.deb`) sowie Android (`.apk`).
+  - **Zentrale Versionsverwaltung (Single Source of Truth):** `package.json` ist die alleinige Versionsquelle; `src-tauri/tauri.conf.json` liest direkt `"../package.json"` und `scripts/prepare-frontend.mjs` synchronisiert `src-tauri/Cargo.toml` vor jedem Build automatisch.
+  - **100 % datenkompatibler Rust-Speicher (`src-tauri/src/storage.rs`):** Atomare Schreibvorgänge, SHA-256-ETags, Konflikterkennung (`412`-Semantik) und 30 rotierende Backups direkt im gewohnten `%LOCALAPPDATA%\woche\state.json` (Windows), `~/Library/Application Support/woche` (macOS), `~/.local/share/woche` (Linux) bzw. App-Datenordner (Android) — inkl. Rust-Unit-Tests.
+  - **Nahtlose Frontend-Brücke & Desktop-Auto-Updater:** `js/shared-store.js` nutzt automatisch Tauri-IPC, wenn die App nativ läuft, und bleibt im Browser unverändert kompatibel zu `serve.ps1`. `js/app.js` unterstützt natives Beenden (`quit_app`) sowie stille Update-Prüfungen über GitHub Releases mit Toast-Hinweis. `index.html` und `styles.css` ergänzen `viewport-fit=cover` und `safe-area-inset-*` für Android.
+  - **Wöchentlicher Release-Workflow (`.github/workflows/release.yml`):** Prüft jeden Sonntag um 19:00 UTC (20:00 MEZ) auf neue Commits in `main`, erhöht die Version automatisch (`scripts/bump-version.mjs`), baut alle Desktop-Installer + Android-`.apk` und veröffentlicht ein GitHub Release.
+  - **Dokumentation:** Aktualisierte Benutzeranleitung in `docs/user/getting-started.md` und `README.md` sowie neue Entwickler- & Release-Anleitung unter `docs/developer/desktop-mobile-release.md`.
+
 ### Changed
 - **JavaScript-Dateien in `js/`** (#33, `refactor/organize-javascript-files`): Die 18 Browser-Module liegen jetzt in `js/` statt im Projektstamm. Eine `src/`-Konvention gab es nicht, und `src/` legt einen Build-Schritt nahe, den `woche.` bewusst nicht hat. Deshalb `js/`. Im Stamm bleiben `index.html`, `styles.css`, Icons, `serve.ps1` und die Start-Skripte. Tests (`tests/`) und Werkzeug-Konfiguration (`package.json`, `tests/eslint.config.mjs`) bleiben, wo sie sind.
   - Angepasst: `index.html` (`js/app.js`), die Whitelist in `serve.ps1` (Module nur noch unter `js/`), `npm run lint` (`eslint … js`), `tests/eslint.config.mjs` (`js/**/*.js`), die Pfadfilter in `.github/workflows/quality.yml` (`js/**`), die Modul-Importe in den Tests und README (Projektstruktur, Architekturdiagramm).

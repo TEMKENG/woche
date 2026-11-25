@@ -18,11 +18,11 @@ Klassische To-do-Listen kennen nur „offen“ und „erledigt“. `woche.` tren
 - **Planungsassistenten:** **Sehendes Umplanen** (`M`, Live-Auswirkung auf Termine, Lücken, Kapazität & Fristen), **Fristen mit Kipppunkt**, **Lückenlotse**, **Weichenstellung** für Liegengebliebenes und **Wochen-Wetter**.
 - **Fokus & Zeiterfassung:** Fokusmodus streng für heute, Fokus- und Kategoriensuche (`/` mit `#`), Fokus-Timer über Neuladen & Mitternacht hinweg sowie manuelles Nachtragen.
 - **Termine & Routinen:** Feste Uhrzeiten im Kalender, flexible Aufgaben, wiederkehrende Serien und die **Schnellzeile** (`S`) für Aufgaben in einem Satz.
-- **100 % lokal & sicher:** Gemeinsamer Speicher für alle Browser auf deinem Windows-PC, automatische Sicherungen sowie Export und Import (*Zusammenführen* oder *Ersetzen*).
+- **100 % lokal & plattformübergreifend:** Als installierbare App für **Windows, macOS, Linux und Android** (mit automatischen Desktop-Updates) oder klassisch im Browser – mit automatischen Sicherungen sowie Export und Import (*Zusammenführen* oder *Ersetzen*).
 
 ## Technologien in Kurzform
 
-HTML5 · CSS3 (Custom Properties, Hell/Dunkel) · Vanilla JavaScript (native ES-Module unter `js/`, ohne Build) · lokaler PowerShell-Server (`serve.ps1`) · `localStorage` + gemeinsame lokale JSON-Datei mit feldbasiertem Merge · pytest + Playwright, ESLint, Secretlint, PSScriptAnalyzer.
+HTML5 · CSS3 (Custom Properties, Hell/Dunkel) · Vanilla JavaScript (native ES-Module unter `js/`, ohne Frontend-Bundler) · **Tauri v2** (Rust-Backend für Desktop & Android) · lokaler PowerShell-Server (`serve.ps1`) · `localStorage` + gemeinsame lokale JSON-Datei mit feldbasiertem Merge · pytest + Playwright, Cargo Tests, ESLint, Secretlint, PSScriptAnalyzer.
 
 ---
 
@@ -33,7 +33,7 @@ Hier findest du verständliche Schritt-für-Schritt-Anleitungen zur Einrichtung,
 
 👉 **[Benutzerhandbuch öffnen (`docs/user/README.md`)](docs/user/README.md)**
 
-- [Erste Schritte (Starten, Beenden, Autostart)](docs/user/getting-started.md)
+- [Erste Schritte (App-Installation, Starten, Beenden, Autostart)](docs/user/getting-started.md)
 - [Alltag mit `woche.`](docs/user/user-guide.md)
 - [Planung, Kalender & Assistenten](docs/user/planning-and-calendar.md)
 - [Daten, Backup & mehrere Browser](docs/user/data-backup-and-restore.md)
@@ -49,4 +49,5 @@ Hier findest du die technische Architektur, das Datenmodell, die Synchronisierun
 - [Datenmodell & Migrationen](docs/developer/data-model.md)
 - [Persistenz & Synchronisierung](docs/developer/persistence-and-synchronization.md)
 - [Testing & CI/CD](docs/developer/testing-and-ci.md)
+- [Desktop-, Android- & Weekly-Release (Tauri v2)](docs/developer/desktop-mobile-release.md)
 - [Änderungsprotokoll (`CHANGELOG.md`)](CHANGELOG.md)
