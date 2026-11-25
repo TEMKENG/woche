@@ -12,7 +12,7 @@
 *.local.json
 *.sqlite
 *.db
-
+~
 # Local credentials and certificates
 .env
 .env.*
@@ -24,6 +24,9 @@
 
 # Python and browser-test artifacts
 node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/
 __pycache__/
 .pytest_cache/
 .playwright/

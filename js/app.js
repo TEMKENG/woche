@@ -5831,10 +5831,22 @@ function showShutdownScreen() {
 }
 
 async function quitApp() {
-  const confirmed = window.confirm("woche. beenden?\n\nDer lokale Server wird gestoppt. Deine Daten bleiben gespeichert. Zum Öffnen startest du die App später erneut.");
+  const isTauri = typeof window !== "undefined" && typeof window.__TAURI__?.core?.invoke === "function";
+  const promptText = isTauri
+    ? "woche. beenden?\n\nDeine Daten bleiben gespeichert."
+    : "woche. beenden?\n\nDer lokale Server wird gestoppt. Deine Daten bleiben gespeichert. Zum Öffnen startest du die App später erneut.";
+  const confirmed = window.confirm(promptText);
   if (!confirmed) return;
 
   setMenuOpen(false);
+  if (isTauri) {
+    try {
+      await window.__TAURI__.core.invoke("quit_app");
+      return;
+    } catch (error) {
+      // Fallback to browser shutdown below if invoke fails.
+    }
+  }
   try {
     await fetch("/__shutdown", {
       method: "POST",
@@ -7145,4 +7157,35 @@ if (freshlySeeded) {
   window.setTimeout(() => {
     showToast("Beispielwoche geladen. Klicke auf eine Karte, um sie zu bearbeiten.");
   }, 700);
+}
+
+// Desktop auto-update check (Tauri v2): silently checks GitHub Releases when
+// the updater plugin is enabled and offers a calm one-click update toast.
+async function checkForDesktopUpdate() {
+  const updater = window.__TAURI__?.updater;
+  if (!updater || typeof updater.check !== "function") return;
+  try {
+    const update = await updater.check();
+    if (!update || !update.available) return;
+    showToast(`Version ${update.version} von woche. ist verfügbar.`, {
+      label: "Aktualisieren",
+      action: async () => {
+        try {
+          showToast("Update wird geladen …");
+          await update.downloadAndInstall();
+          if (typeof window.__TAURI__?.process?.relaunch === "function") {
+            await window.__TAURI__.process.relaunch();
+          }
+        } catch (err) {
+          showToast("Update konnte nicht installiert werden.");
+        }
+      },
+    });
+  } catch (error) {
+    // Offline or updater not configured yet — stay silent.
+  }
+}
+
+if (typeof window !== "undefined" && window.__TAURI__?.updater) {
+  window.setTimeout(checkForDesktopUpdate, 4000);
 }

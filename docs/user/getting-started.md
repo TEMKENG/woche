@@ -1,18 +1,40 @@
 # Erste Schritte
 
-Diese Anleitung erklärt, wie du `woche.` auf deinem Windows-Computer startest, beendest und nach deinen Wünschen einrichtest.
+Diese Anleitung erklärt, wie du `woche.` als **installierbare App** (Windows, macOS, Linux und Android) oder klassisch im **Windows-Browser** startest, beendest und nach deinen Wünschen einrichtest.
 
 ---
 
-## Voraussetzungen
+## Option A: Als App installieren (empfohlen)
+
+Du kannst `woche.` wie jedes andere Programm direkt auf deinem Computer oder Android-Handy installieren – ganz ohne Browser-Tabs und ohne Konto.
+
+### Herunterladen
+Öffne die **[Release-Seite von `woche.`](https://github.com/TEMKENG/woche/releases/latest)** und lade die passende Datei für dein Gerät herunter:
+
+| Gerät / System | Datei | Hinweise zur Installation |
+|---|---|---|
+| **Windows** | `woche._…_x64-setup.exe` *(empfohlen)* oder `.msi` (`de-DE`, `en-US`, `fr-FR`) | Doppelklicken und Sprache wählen (**Deutsch**, **English** oder **Français**). Keine Admin-Rechte nötig. Bei der blauen Windows-SmartScreen-Meldung auf *„Weitere Informationen“ → „Trotzdem ausführen“* klicken. |
+| **macOS** | `woche._…_universal.dmg` | Öffnen und `woche.` in den Ordner **Programme** ziehen. Beim ersten Start Rechtsklick → *Öffnen*. |
+| **Linux** | `.deb` oder `.AppImage` | `.deb` per Software-Center/Doppelklick installieren oder `.AppImage` ausführbar machen. |
+| **Android** | `woche-v…-android-arm64.apk` | Auf dem Handy antippen und einmalig *„Aus dieser Quelle zulassen“* bestätigen. |
+
+### Gut zu wissen
+- **Automatischer Start mit Windows:** Bei der Windows-Installation (`.exe` und `.msi`) wird `woche.` direkt in den Windows-Autostart eingetragen und bei einer Deinstallation sauber wieder entfernt. Du kannst den Autostart jederzeit unter *Windows-Einstellungen → Apps → Autostart* ein- oder ausschalten.
+- **Bestehende Daten bleiben erhalten:** Wenn du `woche.` vorher auf demselben Windows-PC im Browser genutzt hast, übernimmt die installierte Desktop-App deine Aufgaben, Zeiten und Ideen sofort automatisch.
+- **Automatische Updates (Desktop):** Sobald am Ende einer Woche eine neue Version erscheint, weist dich `woche.` nach dem Start ruhig per Hinweis darauf hin – ein Klick auf **„Aktualisieren“** installiert das Update direkt.
+- **Beenden:** Einfach das Fenster schließen oder oben rechts auf **`…`** → **App beenden** klicken.
+
+---
+
+## Option B: Klassisch im Browser starten (Windows, ohne Installation)
+
+### Voraussetzungen
 
 - **Betriebssystem:** Windows (mit dem vorinstallierten Windows PowerShell)
 - **Browser:** ein aktueller Microsoft Edge, Google Chrome oder Mozilla Firefox
 - **Kein Konto, kein Internet, keine Installation nötig:** `woche.` läuft vollständig lokal auf deinem Rechner.
 
----
-
-## Anwendung starten
+### Anwendung starten
 
 1. Öffne den Ordner von `woche.`.
 2. Doppelklicke auf **`start.bat`**.

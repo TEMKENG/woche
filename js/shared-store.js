@@ -14,12 +14,20 @@ const HEADERS = { "X-Woche-Client": "1" };
  *   push → { status: "ok", etag } | { status: "conflict", doc, etag }
  *          | { status: "unavailable" } | { status: "offline" } | { status: "error", message }
  */
-export function createSharedStore({ fetchImpl = (...args) => window.fetch(...args), base = "" } = {}) {
+export function createSharedStore({ fetchImpl, base = "" } = {}) {
   let etag = null;
+  const hasCustomFetch = typeof fetchImpl === "function";
+  const resolvedFetch = hasCustomFetch ? fetchImpl : (...args) => window.fetch(...args);
+
+  function tauriInvoke() {
+    if (hasCustomFetch || typeof window === "undefined") return null;
+    const invoke = window.__TAURI__?.core?.invoke;
+    return typeof invoke === "function" ? invoke : null;
+  }
 
   async function request(path, options = {}) {
     try {
-      return await fetchImpl(`${base}${path}`, { cache: "no-store", credentials: "same-origin", ...options });
+      return await resolvedFetch(`${base}${path}`, { cache: "no-store", credentials: "same-origin", ...options });
     } catch (error) {
       return null;
     }
@@ -45,6 +53,16 @@ export function createSharedStore({ fetchImpl = (...args) => window.fetch(...arg
     },
 
     async pull() {
+      const invoke = tauriInvoke();
+      if (invoke) {
+        try {
+          const result = await invoke("state_pull", { ifNoneMatch: etag });
+          if (result && typeof result.etag === "string") etag = result.etag;
+          return result || { status: "error", message: "Leere Antwort vom lokalen Speicher." };
+        } catch (error) {
+          return { status: "error", message: String(error) };
+        }
+      }
       const headers = { ...HEADERS };
       if (etag) headers["If-None-Match"] = etag;
       const response = await request("/api/state", { headers });
@@ -62,6 +80,16 @@ export function createSharedStore({ fetchImpl = (...args) => window.fetch(...arg
     },
 
     async push(text) {
+      const invoke = tauriInvoke();
+      if (invoke) {
+        try {
+          const result = await invoke("state_push", { body: text, ifMatch: etag || "\"empty\"" });
+          if (result && typeof result.etag === "string") etag = result.etag;
+          return result || { status: "error", message: "Leere Antwort vom lokalen Speicher." };
+        } catch (error) {
+          return { status: "error", message: String(error) };
+        }
+      }
       const response = await request("/api/state", {
         method: "PUT",
         headers: { ...HEADERS, "Content-Type": "application/json", "If-Match": etag || "\"empty\"" },
@@ -81,6 +109,14 @@ export function createSharedStore({ fetchImpl = (...args) => window.fetch(...arg
     },
 
     async listBackups() {
+      const invoke = tauriInvoke();
+      if (invoke) {
+        try {
+          return await invoke("list_backups");
+        } catch (error) {
+          return null;
+        }
+      }
       const response = await request("/api/backups", { headers: HEADERS });
       if (!response || !response.ok) return null;
       const parsed = await readJson(response);
@@ -88,6 +124,14 @@ export function createSharedStore({ fetchImpl = (...args) => window.fetch(...arg
     },
 
     async readBackup(name) {
+      const invoke = tauriInvoke();
+      if (invoke) {
+        try {
+          return await invoke("read_backup", { name });
+        } catch (error) {
+          return null;
+        }
+      }
       const response = await request(`/api/backups/${encodeURIComponent(name)}`, { headers: HEADERS });
       if (!response || !response.ok) return null;
       const parsed = await readJson(response);
