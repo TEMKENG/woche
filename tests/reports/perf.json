@@ -1,10 +1,10 @@
 {
-  "tasks": 1931,
-  "sessions": 1361,
-  "renderAllMedianMs": 30.8,
-  "renderAllMaxMs": 37,
-  "toggleDoneMs": 58.7,
-  "saveStateMs": 7.8,
-  "storageKB": 592,
-  "domNodes": 1989
+  "tasks": 1923,
+  "sessions": 1362,
+  "renderAllMedianMs": 30.5,
+  "renderAllMaxMs": 35.1,
+  "toggleDoneMs": 81.5,
+  "saveStateMs": 34.6,
+  "storageKB": 869,
+  "domNodes": 1954
 }

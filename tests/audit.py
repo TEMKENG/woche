@@ -99,7 +99,7 @@ def main() -> None:
             perf = pg.evaluate("""() => {
                 const t = [];
                 for (let i = 0; i < 10; i++) { const a = performance.now(); renderAll(); t.push(performance.now() - a); }
-                const id = weekTasks()[0].id;
+                const shown = weekDays().map(isoDate); const id = (state.tasks.find(task => !task.repeat && shown.includes(task.day)) || state.tasks[0]).id;
                 const s = performance.now(); setTaskDone(taskById(id), !taskById(id).done); const toggle = performance.now() - s;
                 const s2 = performance.now(); saveState(); const save = performance.now() - s2;
                 t.sort((a, b) => a - b);
