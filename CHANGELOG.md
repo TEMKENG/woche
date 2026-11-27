@@ -10,6 +10,14 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Fixed
+- **Veralteter lokaler Server** (`fix/stale-server-restart`):
+  - **Was passiert ist:** Ein per Autostart laufender Server behält die Datei-Whitelist seines `serve.ps1`. Nach einem Update mit neuem Modul unter `js/` antwortete er dafür `404`, die App startete nicht und zeigte nur die statischen Platzhalter („KW 46“). `start.bat` öffnete in diesem Fall bloß den Browser.
+  - **Erkennung:** `/__health` meldet jetzt den `build` (Fingerabdruck von `serve.ps1`). Ein neuer Start beendet einen Server mit anderem oder fehlendem Build und übernimmt denselben Port. Ein Server desselben Builds wird wie bisher weiterverwendet.
+- **`beenden.bat` hat den Server nicht beendet.** `beenden.ps1` schickte keinen `Origin`-Header, den `/__shutdown` verlangt (403). Es meldete dann „nicht erreichbar“.
+- **Hinweis statt stiller Seite:** `js/boot-check.js` (klassisches Skript vor `app.js`) zeigt „woche. konnte nicht starten.“ samt Abhilfe, wenn ein Modul nicht lädt, `app.js` beim Start abbricht oder nach 8 s nichts passiert ist. Es fasst keine Daten an.
+- **Tests:** `tests/test_server_restart.py` (veralteter Server wird ersetzt, aktueller wiederverwendet, `beenden.ps1` beendet, Hinweis bei fehlendem Modul, kein Hinweis beim normalen Start).
+
 ### Added
 - **Installierbare Desktop- & Android-App (Tauri v2) + wöchentliches Multi-Plattform-Release** (`feat/tauri-desktop-mobile-release`):
   - **Tauri-v2-Backend (`src-tauri/`):** Verpackt das unveränderte Vanilla-Frontend (`index.html`, `styles.css`, `js/`) als schlanke native App für Windows (`.exe` NSIS mit Sprachauswahl DE/EN/FR, eigenem `woche.`-Branding, direktem Windows-Autostart via `nsis/hooks.nsh` & ohne Admin-Rechte sowie `.msi` für `de-DE`/`en-US`/`fr-FR` mit Autostart-Fragment `wix/autostart.wxs`), macOS (Universal `.dmg`), Linux (`.AppImage` & `.deb`) sowie Android (`.apk`).
