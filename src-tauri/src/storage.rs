@@ -275,23 +275,27 @@ impl StateStore {
     fn write_state_atomically(&self, bytes: &[u8]) -> std::io::Result<()> {
         fs::create_dir_all(&self.data_dir)?;
         let state_file = self.state_file();
-        let temp_file = self.data_dir.join("state.json.tmp");
-        fs::write(&temp_file, bytes)?;
-
-        // On Windows, fs::rename fails if the destination exists unless removed or replaced.
-        replace_file(&temp_file, &state_file)
+        // A temp name of its own: serve.ps1 writes the same folder and uses
+        // "state.json.tmp"; sharing the name would let one writer clobber the
+        // other's half-written file.
+        let temp_file = self
+            .data_dir
+            .join(format!("state.json.{}.tauri.tmp", std::process::id()));
+        if let Err(error) = fs::write(&temp_file, bytes) {
+            let _ = fs::remove_file(&temp_file);
+            return Err(error);
+        }
+        replace_file(&temp_file, &state_file).inspect_err(|_| {
+            let _ = fs::remove_file(&temp_file);
+        })
     }
 }
 
-#[cfg(windows)]
-fn replace_file(temp: &Path, dest: &Path) -> std::io::Result<()> {
-    if dest.exists() {
-        fs::remove_file(dest)?;
-    }
-    fs::rename(temp, dest)
-}
-
-#[cfg(not(windows))]
+/// Replaces `dest` with `temp` in one step. `std::fs::rename` replaces an
+/// existing destination on every platform (on Windows via MoveFileExW with
+/// MOVEFILE_REPLACE_EXISTING), so there is never a moment without a
+/// state.json. Deleting first would open exactly that gap: a crash or a
+/// concurrent reader would then see an empty store.
 fn replace_file(temp: &Path, dest: &Path) -> std::io::Result<()> {
     fs::rename(temp, dest)
 }
@@ -399,6 +403,22 @@ mod tests {
             other => panic!("Expected Conflict, got {other:?}"),
         }
 
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn overwrite_replaces_in_place_and_leaves_no_temp_file() {
+        let (store, dir) = temp_store();
+        store.write_state_atomically(b"first").unwrap();
+        // The second write must replace the existing file (no delete-then-rename gap).
+        store.write_state_atomically(b"second").unwrap();
+        assert_eq!(fs::read(store.state_file()).unwrap(), b"second");
+        let leftovers: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp files left behind: {leftovers:?}");
         let _ = fs::remove_dir_all(dir);
     }
 

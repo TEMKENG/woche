@@ -7,10 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Version increment"
+        description: "Version increment (normally none: the version is set per day by npm run changelog:day)"
         type: choice
-        default: patch
+        default: none
         options:
+          - none
           - patch
           - minor
           - major
@@ -40,22 +41,25 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Check for new commits since last release
+      - name: Check whether the current version is already released
         id: check
         shell: bash
         run: |
-          LAST_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || echo "")
-          if [ "${{ inputs.force }}" = "true" ] || [ -z "$LAST_TAG" ]; then
+          # The version is raised once per day of changes in develop
+          # (npm run changelog:day, see CHANGELOG.md). A release publishes that
+          # version; it does not raise it again.
+          VERSION=$(node -p "require('./package.json').version")
+          BUMP="${{ inputs.bump || 'none' }}"
+          if [ "$BUMP" != "none" ] || [ "${{ inputs.force }}" = "true" ]; then
             echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "Releasing (force=${{ inputs.force }}, last_tag=${LAST_TAG:-none})"
+            echo "Releasing (bump=${BUMP}, force=${{ inputs.force }})"
             exit 0
           fi
-          COUNT=$(git rev-list "${LAST_TAG}..HEAD" --count)
-          echo "Commits since ${LAST_TAG}: ${COUNT}"
-          if [ "$COUNT" -gt 0 ]; then
-            echo "should_release=true" >> "$GITHUB_OUTPUT"
-          else
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "v${VERSION} is already released; nothing new."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Node.js
@@ -64,23 +68,27 @@ jobs:
         with:
           node-version: 22
 
-      - name: Bump version and push tag
+      - name: Tag the version (bump only on manual request)
         id: bump
         if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: |
-          BUMP="${{ inputs.bump || 'patch' }}"
-          VERSION=$(node scripts/bump-version.mjs "--${BUMP}")
+          BUMP="${{ inputs.bump || 'none' }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$BUMP" = "none" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          else
+            # Manual exception only; the normal path is one version per day.
+            VERSION=$(node scripts/bump-version.mjs "--${BUMP}")
+            git add package.json src-tauri/Cargo.toml
+            git commit -m "chore(release): v${VERSION}"
+            git push origin HEAD:main
+          fi
           TAG="v${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json src-tauri/Cargo.toml
-          git commit -m "chore(release): ${TAG}"
           git tag "${TAG}"
-          git push origin HEAD:main
           git push origin "${TAG}"
 
       - name: Create draft GitHub Release
