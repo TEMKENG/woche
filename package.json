@@ -8,6 +8,7 @@
     "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\"",
     "prepare:frontend": "node scripts/prepare-frontend.mjs",
     "version:bump": "node scripts/bump-version.mjs",
+    "changelog:day": "node scripts/changelog-day.mjs",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
