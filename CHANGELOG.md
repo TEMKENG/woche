@@ -24,6 +24,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Wöchentlicher Release erhöht die Version nicht mehr selbst.** `.github/workflows/release.yml` veröffentlicht die Version aus `package.json`, die der Tagesabschluss gesetzt hat. Gibt es den Tag `vX.Y.Z` schon, entfällt der Release. `bump` (`none` als Vorgabe, sonst `patch`/`minor`/`major`) gibt es nur noch für manuelle Ausnahmen.
 - **Tests:** `tests/test_changelog_day.py`.
 
+### Fixed
+- **Tauri-Speicher: Datenintegrität** (#38, [`22be663`]):
+  - **macOS/Linux nutzen jetzt den Rust-Speicher.** `sharedSyncPossible()` (`js/app.js`) ließ nur `http:`/`https:` zu. Tauri läuft auf macOS und Linux unter `tauri://localhost`, dort lagen die Daten bisher nur im WebView-`localStorage`, ohne `state.json` und ohne Backups. Erkannt wird jetzt die Tauri-IPC-Brücke selbst.
+  - **Atomares Ersetzen von `state.json` unter Windows.** `replace_file` (`src-tauri/src/storage.rs`) löschte die Datei vor dem Umbenennen. Bei einem Absturz oder einem gleichzeitigen Leser in diesem Moment fehlte `state.json`, und der nächste Schreiber hätte mit ETag `"empty"` überschrieben. `std::fs::rename` ersetzt auf allen Plattformen in einem Schritt.
+  - **Eigener Temp-Dateiname.** Rust nutzt `state.json.<pid>.tauri.tmp` statt `state.json.tmp`, den auch `serve.ps1` verwendet. Laufen beide gleichzeitig, zerstören sie sich die halb geschriebene Datei nicht mehr. Fehlgeschlagene Schreibvorgänge räumen ihre Temp-Datei auf.
+  - **CI:** Neuer Job `rust-storage` führt `cargo test --lib storage` aus (bisher liefen die Rust-Tests nie automatisch). Neuer Test `overwrite_replaces_in_place_and_leaves_no_temp_file`.
+
 ---
 
 ## [0.1.0] – 2026-11-25
@@ -281,3 +288,4 @@ Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt. #1
 [`de8bbb6`]: https://github.com/TEMKENG/woche/commit/de8bbb6
 [`e385247`]: https://github.com/TEMKENG/woche/commit/e385247
 [`e4edf5b`]: https://github.com/TEMKENG/woche/commit/e4edf5b
+[`22be663`]: https://github.com/TEMKENG/woche/commit/22be663
