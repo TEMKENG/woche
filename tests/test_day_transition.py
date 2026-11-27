@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conftest import BASE, STORAGE_KEY, make_state, task
+from conftest import BASE, STORAGE_KEY, make_state, show_view, task
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -42,7 +42,14 @@ def day_header(page) -> dict:
         sub: dom.daySubheading.textContent,
         anchor: isoDate(ui.anchor),
         strip: [...document.querySelectorAll('.day-strip-item.is-today')].map(b => b.dataset.dayStrip),
-        board: [...document.querySelectorAll('.day-col.is-today')].map(c => c.dataset.day),
+        // Hidden views are drawn when shown: open the week as the user would, then go back.
+        board: (() => {
+            const view = ui.view;
+            ui.view = 'week'; applyView('week');
+            const days = [...document.querySelectorAll('.day-col.is-today')].map(c => c.dataset.day);
+            ui.view = view; applyView(view);
+            return days;
+        })(),
         todayDisabled: dom.dayTodayBtn.disabled,
     })""")
 
@@ -100,6 +107,8 @@ def test_review_and_metrics_follow_new_week(page):
     assert page.inner_text("#reviewKwLabel") == "KW 47"
     page.clock.run_for(10_000)
     assert page.inner_text("#reviewKwLabel") == "KW 48"
+    # The week metrics live in the week view, which is drawn when it is shown.
+    show_view(page, "week")
     assert page.inner_text("#totalMetric").strip() == "/ 1"
     assert page.inner_text("#doneMetric").strip() == "0"
 

@@ -33,13 +33,23 @@ export function parseISODate(value) {
   return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
 }
 
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A real calendar day as YYYY-MM-DD. Checked arithmetically (this runs for
+ * every stored day in every render); years below 100 stay invalid, as with
+ * the Date constructor, which maps them to 19xx.
+ */
 export function isISODate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return false;
-  const parts = String(value).split("-").map(Number);
-  const date = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
-  return date.getFullYear() === parts[0]
-    && date.getMonth() === parts[1] - 1
-    && date.getDate() === parts[2];
+  const text = String(value);
+  if (!ISO_DATE_PATTERN.test(text)) return false;
+  const year = Number(text.slice(0, 4));
+  const month = Number(text.slice(5, 7));
+  const day = Number(text.slice(8, 10));
+  if (year < 100 || month < 1 || month > 12 || day < 1) return false;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return day <= (month === 2 && leap ? 29 : DAYS_IN_MONTH[month - 1]);
 }
 
 export function getWeekDays(anchor) {

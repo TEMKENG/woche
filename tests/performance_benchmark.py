@@ -3,6 +3,12 @@
 Run before and after with the same machine/browser:
     python tests/performance_benchmark.py before
     python tests/performance_benchmark.py after
+    python tests/performance_benchmark.py after --clock real
+
+`--clock fixed` (default) freezes Date at NOW: reproducible, but Playwright's
+fake Date makes every `new Date()` noticeably more expensive. `--clock real`
+keeps the browser clock and opens the week of NOW via ?week=; use it to judge
+Date-heavy code fairly.
 
 The fixed current week exercises Monte Carlo, deadlines and live planning.
 Results are observations, not CI timing thresholds. Heap values are retained
@@ -76,7 +82,11 @@ MEASURE = """async () => {
         await new Promise(requestAnimationFrame);
         metrics[view] = sample(() => renderAll());
     }
-    document.querySelector("[data-view='day']").click();
+    // Switching views: hidden views may be drawn only when shown, so the
+    // switch itself has to be measured, not only renderAll().
+    const tab = (view) => document.querySelector(`[data-view='${view}']`).click();
+    tab('day');
+    metrics.switchDayWeekDay = sample(() => { tab('week'); tab('day'); });
     metrics.renderAll = sample(() => renderAll());
     const candidate = state.tasks.find(task => !task.done && task.day === '2026-11-25' && !task.time);
     state.focusTaskId = candidate.id;
@@ -96,6 +106,14 @@ MEASURE = """async () => {
     metrics.reschedule = sample(() => evaluateWeekTargets(context, candidate, weekDays().map(isoDate)));
     metrics.merge = sample(() => mergeStates(state, state, state), 15);
     metrics.localSave = sample(() => saveState({push: false}), 15);
+    // The 4-second poll asks "does this tab hold unsent data?" when the server
+    // answers 304. Canonical check (sorted keys, both sides) vs. plain text.
+    const sync = await import('/js/sync-merge.js');
+    const base = JSON.parse(JSON.stringify(sync.sharedDocument(state)));
+    const baseRaw = JSON.stringify(sync.sharedDocument(state));
+    metrics.pollCanonicalCompare = sample(() => sync.sharedFingerprint(state) !== sync.sharedFingerprint(base), 15);
+    metrics.pollTextCompare = sample(() => JSON.stringify(sync.sharedDocument(state)) !== baseRaw, 15);
+    metrics.stampUnchanged = sample(() => sync.stampChanges(state, base, Date.now()), 15);
     return {metrics, tasks: state.tasks.length, sessions: state.sessions.length,
             forecastStatus: currentForecast().forecast.status,
             domNodes: document.getElementsByTagName('*').length,
@@ -107,6 +125,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", choices=["before", "after"])
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--clock", choices=["fixed", "real"], default="fixed")
     args = parser.parse_args()
     data = year_of_data()
     raw = json.dumps(data, ensure_ascii=False, sort_keys=True)
@@ -127,14 +146,15 @@ def main() -> None:
                     "localStorage.setItem('woche.view.v1', 'day');")
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                page.clock.set_fixed_time(NOW)
+                if args.clock == "fixed":
+                    page.clock.set_fixed_time(NOW)
                 page.goto(f"{c.BASE}/?week=2026-11-25&view=day")
                 page.wait_for_function("typeof window.renderAll === 'function'")
                 startup.append(page.evaluate("performance.now()"))
                 page.wait_for_timeout(100)
                 first_paint.append(page.evaluate("performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null"))
                 if run == 6:
-                    result = page.evaluate(MASURE if False else MEASURE)
+                    result = page.evaluate(MEASURE)
                     session = context.new_cdp_session(page)
                     session.send("HeapProfiler.collectGarbage")
                     result["heap"] = session.send("Runtime.getHeapUsage")
@@ -146,10 +166,11 @@ def main() -> None:
             return {"medianMs": round(statistics.median(values), 3),
                     "minMs": round(min(values), 3), "maxMs": round(max(values), 3),
                     "samples": len(values)} if values else None
-        result.update(label=args.label, fixedTime=NOW.isoformat(), fixtureSha256=hashlib.sha256(raw.encode()).hexdigest(),
+        result.update(label=args.label, clock=args.clock, fixedTime=NOW.isoformat() if args.clock == "fixed" else None, fixtureSha256=hashlib.sha256(raw.encode()).hexdigest(),
                       platform=platform.platform(), initialLoad=summary(startup), firstContentfulPaint=summary(first_paint),
                       errors=errors, methodology="7 fresh browser contexts; 5 warmups + 31 measured renders; no CPU throttle; fixed Date, real Performance clock")
-        output = args.output or OUT / f"performance-{args.label}.json"
+        suffix = "" if args.clock == "fixed" else f"-{args.clock}"
+        output = args.output or OUT / f"performance-{args.label}{suffix}.json"
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps(result, indent=2, ensure_ascii=False))

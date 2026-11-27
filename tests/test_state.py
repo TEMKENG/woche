@@ -218,7 +218,7 @@ def test_fuzz_normalize_state_never_breaks_rendering(page):
         JSON.parse(raw).forEach((c, i) => {
             try {
                 state = normalizeState(c);
-                renderAll();
+                renderAll({ allViews: true });
                 if (state.tasks.some(t => !isISODate(t.day) || !t.title)) out.push([i, 'ungueltige Aufgabe behalten']);
             } catch (e) {
                 if (e.message !== 'Ungültiges Datenformat') out.push([i, String(e)]);

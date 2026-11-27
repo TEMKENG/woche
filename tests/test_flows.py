@@ -112,6 +112,7 @@ def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
     assert series["repeat"]["frequency"] == "daily"
     assert series["repeat"]["windowStart"] == "06:00"
     assert series["repeat"]["windowEnd"] == "12:00"
+    show_view(page, "week")
     assert page.locator(f"#board [data-task-id^='{series['id']}~']").count() == 7
     assert page.evaluate("state.tasks.filter(task => task.title === 'Mutter anrufen').length") == 1
 

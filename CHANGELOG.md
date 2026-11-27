@@ -19,6 +19,19 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - **Wöchentlicher Release-Workflow (`.github/workflows/release.yml`):** Prüft jeden Sonntag um 19:00 UTC (20:00 MEZ) auf neue Commits in `main`, erhöht die Version automatisch (`scripts/bump-version.mjs`), baut alle Desktop-Installer + Android-`.apk` und veröffentlicht ein GitHub Release.
   - **Dokumentation:** Aktualisierte Benutzeranleitung in `docs/user/getting-started.md` und `README.md` sowie neue Entwickler- & Release-Anleitung unter `docs/developer/desktop-mobile-release.md`.
 
+### Improved
+- **Spürbar schneller bei großen Datenbeständen** (`perf/app-performance-optimization`), gemessen mit einem Jahr Historie (2317 Aufgaben, 2186 Buchungen). Details und Rohdaten: [docs/developer/performance-report.md](docs/developer/performance-report.md).
+  - **Nur die sichtbare Ansicht wird gezeichnet.** `renderAll()` in der Tagesansicht dauert 5,9 statt 30,6 ms (−81 %), Kalender, Rückblick und Ideen sind etwa 80 % schneller, die Woche 27 %. Eine Ansicht wird beim Einblenden nur nachgezeichnet, wenn sich seit ihrem letzten Zeichnen etwas geändert hat (Render-Generation).
+  - **Planungskontext** 7,6 → 3,0 ms: `completedEntries` einmal statt zweimal, arithmetisches `isISODate`.
+  - **Speichern** 42,8 → 30,7 ms: Gleichheits-Schnellpfad in `stampChanges`, Baseline aus dem geschriebenen Text.
+  - **Abgleich mit dem gemeinsamen Speicher** bei unveränderter Datei 52 → 3 ms pro Poll (alle 4 s). Es gibt keinen wiederkehrenden Long Task mehr.
+  - **Start ohne doppelten Render** (Ladezeit −8 %, First Contentful Paint −7 %).
+  - `tests/performance_benchmark.py` misst zusätzlich den Ansichtswechsel, den Poll-Vergleich und `stampChanges` und kann mit echter Uhr laufen (`--clock real`).
+  - Keine Formel und keine Geschäftsregel wurde geändert.
+
+### Fixed
+- **Fokus-Suche der Tagesansicht** wurde nur beim Zeichnen der Wochenansicht aktualisiert. Sie wird jetzt mit dem Tag gezeichnet (aufgedeckt durch das Rendern nur der aktiven Ansicht).
+
 ### Changed
 - **JavaScript-Dateien in `js/`** (#33, `refactor/organize-javascript-files`): Die 18 Browser-Module liegen jetzt in `js/` statt im Projektstamm. Eine `src/`-Konvention gab es nicht, und `src/` legt einen Build-Schritt nahe, den `woche.` bewusst nicht hat. Deshalb `js/`. Im Stamm bleiben `index.html`, `styles.css`, Icons, `serve.ps1` und die Start-Skripte. Tests (`tests/`) und Werkzeug-Konfiguration (`package.json`, `tests/eslint.config.mjs`) bleiben, wo sie sind.
   - Angepasst: `index.html` (`js/app.js`), die Whitelist in `serve.ps1` (Module nur noch unter `js/`), `npm run lint` (`eslint … js`), `tests/eslint.config.mjs` (`js/**/*.js`), die Pfadfilter in `.github/workflows/quality.yml` (`js/**`), die Modul-Importe in den Tests und README (Projektstruktur, Architekturdiagramm).

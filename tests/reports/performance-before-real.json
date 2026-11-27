@@ -1,0 +1,135 @@
+{
+  "metrics": {
+    "day": {
+      "medianMs": 39.8,
+      "p95Ms": 48,
+      "samples": 31
+    },
+    "week": {
+      "medianMs": 52.3,
+      "p95Ms": 70.2,
+      "samples": 31
+    },
+    "calendar": {
+      "medianMs": 35.8,
+      "p95Ms": 52.7,
+      "samples": 31
+    },
+    "review": {
+      "medianMs": 36.3,
+      "p95Ms": 54,
+      "samples": 31
+    },
+    "ideas": {
+      "medianMs": 23.7,
+      "p95Ms": 31.5,
+      "samples": 31
+    },
+    "switchDayWeekDay": {
+      "medianMs": 41.8,
+      "p95Ms": 63,
+      "samples": 31
+    },
+    "renderAll": {
+      "medianMs": 32,
+      "p95Ms": 45.6,
+      "samples": 31
+    },
+    "focus": {
+      "medianMs": 40.8,
+      "p95Ms": 50.8,
+      "samples": 31
+    },
+    "planningContext": {
+      "medianMs": 7.9,
+      "p95Ms": 11.9,
+      "samples": 31
+    },
+    "calibration": {
+      "medianMs": 4.1,
+      "p95Ms": 4.9,
+      "samples": 31
+    },
+    "capacity": {
+      "medianMs": 2.4,
+      "p95Ms": 3,
+      "samples": 31
+    },
+    "forecast": {
+      "medianMs": 9.2,
+      "p95Ms": 14.9,
+      "samples": 31
+    },
+    "gapPilot": {
+      "medianMs": 0.1,
+      "p95Ms": 0.1,
+      "samples": 31
+    },
+    "deadlines": {
+      "medianMs": 8.1,
+      "p95Ms": 12.4,
+      "samples": 31
+    },
+    "reschedule": {
+      "medianMs": 1,
+      "p95Ms": 2,
+      "samples": 31
+    },
+    "merge": {
+      "medianMs": 53.8,
+      "p95Ms": 66,
+      "samples": 15
+    },
+    "localSave": {
+      "medianMs": 43.1,
+      "p95Ms": 55.4,
+      "samples": 15
+    },
+    "pollCanonicalCompare": {
+      "medianMs": 52.7,
+      "p95Ms": 73.2,
+      "samples": 15
+    },
+    "pollTextCompare": {
+      "medianMs": 2.6,
+      "p95Ms": 3.5,
+      "samples": 15
+    },
+    "stampUnchanged": {
+      "medianMs": 30.4,
+      "p95Ms": 38.9,
+      "samples": 15
+    }
+  },
+  "tasks": 2317,
+  "sessions": 2186,
+  "forecastStatus": "ready",
+  "domNodes": 2889,
+  "storageBytes": 1228099,
+  "heap": {
+    "usedSize": 6576572,
+    "totalSize": 9424896,
+    "embedderHeapUsedSize": 6419760,
+    "backingStorageSize": 459477
+  },
+  "browser": "158.0.4370.45",
+  "label": "before",
+  "clock": "real",
+  "fixedTime": null,
+  "fixtureSha256": "92d6cc6ad04fcd85b2da3d61ba718c6ba48a18fde2c49124af70f3d16a838ab6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "initialLoad": {
+    "medianMs": 968.8,
+    "minMs": 913,
+    "maxMs": 1115.3,
+    "samples": 7
+  },
+  "firstContentfulPaint": {
+    "medianMs": 512.0,
+    "minMs": 432,
+    "maxMs": 988,
+    "samples": 6
+  },
+  "errors": [],
+  "methodology": "7 fresh browser contexts; 5 warmups + 31 measured renders; no CPU throttle; fixed Date, real Performance clock"
+}
