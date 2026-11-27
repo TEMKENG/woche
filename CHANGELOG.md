@@ -19,6 +19,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - **Wöchentlicher Release-Workflow (`.github/workflows/release.yml`):** Prüft jeden Sonntag um 19:00 UTC (20:00 MEZ) auf neue Commits in `main`, erhöht die Version automatisch (`scripts/bump-version.mjs`), baut alle Desktop-Installer + Android-`.apk` und veröffentlicht ein GitHub Release.
   - **Dokumentation:** Aktualisierte Benutzeranleitung in `docs/user/getting-started.md` und `README.md` sowie neue Entwickler- & Release-Anleitung unter `docs/developer/desktop-mobile-release.md`.
 
+### Fixed
+- **Tauri-Speicher: Datenintegrität** (`fix/tauri-storage-integrity`):
+  - **macOS/Linux nutzen jetzt den Rust-Speicher.** `sharedSyncPossible()` (`js/app.js`) ließ nur `http:`/`https:` zu. Tauri läuft auf macOS und Linux unter `tauri://localhost`, dort lagen die Daten bisher nur im WebView-`localStorage`, ohne `state.json` und ohne Backups. Erkannt wird jetzt die Tauri-IPC-Brücke selbst.
+  - **Atomares Ersetzen von `state.json` unter Windows.** `replace_file` (`src-tauri/src/storage.rs`) löschte die Datei vor dem Umbenennen. Bei einem Absturz oder einem gleichzeitigen Leser in diesem Moment fehlte `state.json`, und der nächste Schreiber hätte mit ETag `"empty"` überschrieben. `std::fs::rename` ersetzt auf allen Plattformen in einem Schritt.
+  - **Eigener Temp-Dateiname.** Rust nutzt `state.json.<pid>.tauri.tmp` statt `state.json.tmp`, den auch `serve.ps1` verwendet. Laufen beide gleichzeitig, zerstören sie sich die halb geschriebene Datei nicht mehr. Fehlgeschlagene Schreibvorgänge räumen ihre Temp-Datei auf.
+  - **CI:** Neuer Job `rust-storage` führt `cargo test --lib storage` aus (bisher liefen die Rust-Tests nie automatisch). Neuer Test `overwrite_replaces_in_place_and_leaves_no_temp_file`.
+
 ### Changed
 - **JavaScript-Dateien in `js/`** (#33, `refactor/organize-javascript-files`): Die 18 Browser-Module liegen jetzt in `js/` statt im Projektstamm. Eine `src/`-Konvention gab es nicht, und `src/` legt einen Build-Schritt nahe, den `woche.` bewusst nicht hat. Deshalb `js/`. Im Stamm bleiben `index.html`, `styles.css`, Icons, `serve.ps1` und die Start-Skripte. Tests (`tests/`) und Werkzeug-Konfiguration (`package.json`, `tests/eslint.config.mjs`) bleiben, wo sie sind.
   - Angepasst: `index.html` (`js/app.js`), die Whitelist in `serve.ps1` (Module nur noch unter `js/`), `npm run lint` (`eslint … js`), `tests/eslint.config.mjs` (`js/**/*.js`), die Pfadfilter in `.github/workflows/quality.yml` (`js/**`), die Modul-Importe in den Tests und README (Projektstruktur, Architekturdiagramm).
