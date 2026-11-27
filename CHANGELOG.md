@@ -11,6 +11,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
+- **Wiederkehr-Gedächtnis** (`feat/wiederkehr-gedaechtnis`, ausgewählt in Multi-Agent-Runde 3, siehe [docs/feature-ideas.md](docs/feature-ideas.md)): `woche.` erkennt aus erledigten Einzelaufgaben, was sich unbemerkt wiederholt, und schlägt es rechtzeitig wieder vor.
+  - **Rhythmen** (ab 3 Erledigungen, stabiler Abstand von 7 bis 400 Tagen), **jährliche Rhythmen** und das **Echo vom letzten Jahr** für Lebensbereiche wie Finanzen, Behörden und Familie.
+  - **Wochenansicht:** Band „Steht wieder an.“ unter dem Wochen-Wetter mit höchstens 3 Vorschlägen, Erklärzeile („meist alle 6 Wochen · 4× erledigt · ~50 Min“), Zykluslinie und den Aktionen *Einplanen*, *Als Serie anlegen*, *Später*, *Nicht mehr vorschlagen*, jeweils mit Rückgängig.
+  - **Tagesansicht:** nur eine ruhige Zeile, wenn heute etwas fällig ist.
+  - Dauer aus der wirklich gebuchten Zeit. Unterdrückt, was schon geplant oder als Serie angelegt ist.
+  - **Reines Modul `js/rhythm-memory.js`** (Union-Find über einen invertierten Token-Index, Median/MAD, deterministisch, keine KI und keine Netzwerkaufrufe).
+  - **Keine Änderung am gemeinsamen Datenmodell.** Ablehnungen liegen gerätelokal unter `woche.rhythm.v1`. 18 neue Tests (`tests/test_rhythm_memory.py`).
 - **Installierbare Desktop- & Android-App (Tauri v2) + wöchentliches Multi-Plattform-Release** (`feat/tauri-desktop-mobile-release`):
   - **Tauri-v2-Backend (`src-tauri/`):** Verpackt das unveränderte Vanilla-Frontend (`index.html`, `styles.css`, `js/`) als schlanke native App für Windows (`.exe` NSIS mit Sprachauswahl DE/EN/FR, eigenem `woche.`-Branding, direktem Windows-Autostart via `nsis/hooks.nsh` & ohne Admin-Rechte sowie `.msi` für `de-DE`/`en-US`/`fr-FR` mit Autostart-Fragment `wix/autostart.wxs`), macOS (Universal `.dmg`), Linux (`.AppImage` & `.deb`) sowie Android (`.apk`).
   - **Zentrale Versionsverwaltung (Single Source of Truth):** `package.json` ist die alleinige Versionsquelle; `src-tauri/tauri.conf.json` liest direkt `"../package.json"` und `scripts/prepare-frontend.mjs` synchronisiert `src-tauri/Cargo.toml` vor jedem Build automatisch.

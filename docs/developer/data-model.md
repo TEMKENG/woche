@@ -75,7 +75,22 @@ Laufender Timer und gewählter Fokus liegen getrennt vom gemeinsamen Dokument, d
 }
 ```
 
-Weitere rein browserlokale UI-Einstellungen liegen unter eigenen Schlüsseln: `woche.view.v1`, `woche.calendar.mode.v1`, `woche.dayframe.v1`, `woche.theme.v1`, `woche.triage.collapsed.v1`, `woche.backup.exportedAt.v1`, `woche.backup.reminderAt.v1`.
+Weitere rein browserlokale UI-Einstellungen liegen unter eigenen Schlüsseln: `woche.view.v1`, `woche.calendar.mode.v1`, `woche.dayframe.v1`, `woche.theme.v1`, `woche.triage.collapsed.v1`, `woche.backup.exportedAt.v1`, `woche.backup.reminderAt.v1`, `woche.rhythm.v1`.
+
+### Wiederkehr-Gedächtnis (`woche.rhythm.v1`, gerätelokal)
+
+Das Wiederkehr-Gedächtnis (`js/rhythm-memory.js`) **speichert nichts im gemeinsamen Dokument**. Seine Vorschläge werden bei jedem Render aus `tasks` und `sessions` abgeleitet. Ein angenommener Vorschlag wird eine ganz normale Aufgabe bzw. eine Serie mit vorhandener Regel (`daily`/`weekly`/`monthly`). Es gibt keinen neuen Enum-Wert und kein `version`-Bump.
+
+Nur „Später“ und „Nicht mehr vorschlagen“ liegen bewusst **browserlokal** unter `woche.rhythm.v1`:
+
+```json
+{ "privat|haare schnei": { "until": "2026-11-25" }, "finanzen|kfz steuer": { "until": "never" } }
+```
+
+- **Schlüssel:** die Signatur eines Clusters, `kategorie|wortstämme`, gebildet aus normalisierten 6-Zeichen-Stämmen und ohne vollen Titel.
+- **`until`:** ein ISO-Tag (ausgeblendet bis ausschließlich dieses Tages) oder `"never"`.
+- **Bereinigung:** `normalizeDismissals` verwirft abgelaufene, kaputte und überzählige Einträge (höchstens 500) beim Lesen.
+- **Warum gerätelokal:** Eine neue Top-Level-Collection wäre für ältere Clients nicht mergebar (siehe Runde 3 in [feature-ideas.md](../feature-ideas.md)). Der Preis ist, dass man pro Gerät einzeln ablehnt. Das sagt auch die Oberfläche.
 
 ---
 

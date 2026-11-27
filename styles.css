@@ -7691,3 +7691,279 @@ button.session-item:hover {
     transform: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Wiederkehr-Gedächtnis: recurring things that never became a series.
+   An editorial band like the Wochen-Wetter: rule above, quiet rows, one
+   line per item that shows how far the current cycle has run.
+   -------------------------------------------------------------------------- */
+
+.rhythm {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 2fr);
+  gap: clamp(18px, 2.4vw, 32px);
+  align-items: start;
+  margin-bottom: clamp(26px, 3vw, 40px);
+  padding: var(--space-4) 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.rhythm-head {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.rhythm-glyph {
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--lime) 28%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.rhythm-glyph .icon {
+  width: 26px;
+  height: 26px;
+  stroke: var(--ink);
+}
+
+.rhythm-copy h2 {
+  margin-top: 5px;
+  font-family: var(--display);
+  font-size: clamp(24px, 2.4vw, 31px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.rhythm-lead {
+  max-width: 40ch;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.rhythm-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rhythm-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  animation: rhythm-in var(--dur-base) var(--ease-out) both;
+}
+
+.rhythm-item:last-child {
+  border-bottom: 0;
+}
+
+.rhythm-item:nth-child(2) { animation-delay: 40ms; }
+.rhythm-item:nth-child(3) { animation-delay: 80ms; }
+
+@keyframes rhythm-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rhythm-cat {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--cat-ink, var(--muted));
+  background: color-mix(in srgb, var(--cat, var(--grey)) 16%, transparent);
+}
+
+.rhythm-cat .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.rhythm-body {
+  min-width: 0;
+}
+
+.rhythm-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.rhythm-name {
+  overflow-wrap: anywhere;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.rhythm-status {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.rhythm-item[data-status="due"] .rhythm-status {
+  color: var(--on-accent);
+  background: var(--lime);
+}
+
+.rhythm-item[data-status="late"] .rhythm-status {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.rhythm-meta {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How far the current cycle has run: last time ... next time. */
+.rhythm-cycle {
+  position: relative;
+  width: min(100%, 260px);
+  height: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.rhythm-cycle span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--progress, 0) * 100%);
+  border-radius: inherit;
+  background: var(--cat, var(--ink));
+  transform-origin: left;
+  animation: rhythm-cycle var(--dur-slow) var(--ease-out) both;
+}
+
+.rhythm-item[data-status="late"] .rhythm-cycle span {
+  background: var(--danger);
+}
+
+@keyframes rhythm-cycle {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.rhythm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+}
+
+.rhythm-plan {
+  white-space: nowrap;
+}
+
+.rhythm-dismiss {
+  color: var(--muted);
+}
+
+.rhythm-note {
+  grid-column: 2;
+  margin: 0;
+  color: var(--muted-light);
+  font-size: var(--fs-micro);
+}
+
+/* The day view only gets one quiet line that leads to the week. */
+.rhythm-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  background: color-mix(in srgb, var(--lime) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.rhythm-hint > .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.rhythm-hint span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+@media (max-width: 1010px) {
+  .rhythm {
+    grid-template-columns: 1fr;
+  }
+
+  .rhythm-note {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .rhythm-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .rhythm-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .rhythm-plan {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .rhythm-dismiss {
+    margin-left: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .rhythm-actions .text-btn {
+    min-height: 44px;
+  }
+
+  .rhythm-dismiss {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rhythm-item,
+  .rhythm-cycle span {
+    animation: none;
+  }
+}
