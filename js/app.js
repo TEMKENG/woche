@@ -672,6 +672,10 @@ function saveState(options = {}) {
    -------------------------------------------------------------------------- */
 
 function sharedSyncPossible() {
+  // Tauri serves the app as tauri://localhost on macOS and Linux and talks to
+  // its Rust store over IPC, not HTTP; without this check those builds would
+  // never use the shared file or its backups.
+  if (typeof window.__TAURI__?.core?.invoke === "function") return true;
   return /^https?:$/.test(window.location.protocol);
 }
 
