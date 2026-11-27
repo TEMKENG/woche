@@ -61,11 +61,37 @@ Basis für alle Entwicklungsarbeiten ist `develop` (Releases wandern von `develo
    - Benutzerrelevante Änderungen → `docs/user/`
    - Technische Änderungen → `docs/developer/`
    - UI-Änderungen → Screenshots über `tests/readme_screenshots.py` neu erzeugen (`docs/user/assets/screenshots/`)
-   - Wesentliche Änderungen → unter `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md) nach Keep-a-Changelog-Abschnitten (*Added*, *Changed*, *Fixed*, *Improved*, *Security*, *Documentation*)
+   - Wesentliche Änderungen → unter `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md) nach Keep-a-Changelog-Abschnitten (*Added*, *Changed*, *Fixed*, *Improved*, *Security*, *Documentation*). Verweise mit PR-Nummer und Commit (`` [`abc1234`] ``), **nie mit Branch-Namen**: Branches werden nach dem Merge gelöscht. Siehe [Versionen und Tage](#versionen-und-tage-changelog).
 3. **Pull Request gegen `develop` erstellen:**
    - Klarer Titel mit Conventional-Commit-Präfix (`feat:`, `fix:`, `docs:`, `refactor:`)
    - Beschreibung: Problem, Lösung, geänderte Komponenten, Testergebnisse, ggf. Screenshots und Risiken/Migrationen
    - Auf grünen CI-Workflow (`Quality checks`) warten und erst nach Review mergen.
+
+---
+
+## Versionen und Tage (CHANGELOG)
+
+`woche.` bekommt **eine Version pro Tag**, an dem Änderungen in `develop` übernommen werden. Steht die App auf `X.Y.Z`, bringt der nächste Übernahmetag sie auf `X.Y.(Z+1)`. `Y` oder `X` werden nur bewusst erhöht.
+
+**Ablauf am Ende eines Tages mit Merges in `develop`:**
+
+```bash
+git switch develop && git pull
+npm run changelog:day -- --dry-run   # Vorschau: Version, Datum, übernommene Commits
+npm run changelog:day                # schreibt CHANGELOG.md, package.json, src-tauri/Cargo.toml
+git commit -am "chore(release): vX.Y.Z" && git push
+```
+
+- `changelog:day` macht aus `## [Unreleased]` den Abschnitt `## [X.Y.Z] – JJJJ-MM-TT`.
+- Darunter trägt es die Merge-Commits des Tages aus `git log --first-parent develop` ein (Europe/Berlin).
+- Für jeden Verweis `` [`sha`] `` ergänzt es den Link auf den Commit.
+- Ist Unreleased leer, passiert nichts.
+- Optionen:
+  - `--date JJJJ-MM-TT` für einen vergessenen Tag,
+  - `--minor` / `--major` für einen bewussten größeren Schritt,
+  - `--links-only`, um nur fehlende Links zu ergänzen.
+- Bitte mit **Merge-Commits** mergen (wie bisher), nicht mit Squash. Dann bleiben die verlinkten Commits der Branches in der Historie erhalten.
+- Der wöchentliche Release (`.github/workflows/release.yml`) veröffentlicht die Version aus `package.json` und erhöht sie nicht noch einmal. Ist sie schon als Tag `vX.Y.Z` veröffentlicht, entfällt der Release.
 
 ---
 
