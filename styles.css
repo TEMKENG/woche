@@ -7970,6 +7970,45 @@ button.session-item:hover {
   .rhythm-cycle span {
     animation: none;
   }
+
+   Start failure (js/boot-check.js): only visible when the app could not start.
+   -------------------------------------------------------------------------- */
+
+.boot-error {
+  position: fixed;
+  z-index: 1000;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  width: min(560px, calc(100vw - 32px));
+  padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+}
+
+.boot-error[hidden] {
+  display: none;
+}
+
+.boot-error strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--fs-md);
+}
+
+.boot-error p {
+  margin: 4px 0 0;
+}
+
+.boot-error-detail {
+  color: var(--muted);
+  font-size: var(--fs-xs);
 }
 
 /* ==========================================================================
