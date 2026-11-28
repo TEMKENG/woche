@@ -46,6 +46,7 @@ flowchart LR
    - `Karate freitag 16:30 Uhr 1h #familie`
    Drücke `Enter` zum sofortigen Planen – oder `Strg+Enter`, wenn du zusätzlich Notizen oder eine Wiederholung eintragen möchtest.
 3. Prüfe oben im **Wochen-Wetter**, ob dein Plan realistisch ist und ob einzelne Tage überbucht sind.
+   Darunter erinnert das **Wiederkehr-Gedächtnis** an Dinge, die nach deinem eigenen Rhythmus wieder anstehen, etwa Friseur, Pflanzen oder Jahrespflichten. Ein Klick auf **Einplanen** genügt.
 4. Wenn ein Tag zu voll ist, klicke auf den Tag im Wochen-Wetter, um direkt zu seiner Spalte zu springen, und nutze **Sehendes Umplanen** (Taste `M`, Verschieben-Symbol oder Ziehen mit der Maus), um Aufgaben auf einen luftigeren Tag zu legen.
 
 ### 2. Morgens: Den Tag beginnen

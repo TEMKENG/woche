@@ -182,6 +182,36 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 
 ---
 
+## Wiederkehr-Gedächtnis: Was nach deinem eigenen Rhythmus wieder ansteht
+
+![Wiederkehr-Gedächtnis in der Wochenansicht](assets/screenshots/rhythm-memory.png)
+
+**Welches Problem es löst:** Vieles im Leben wiederholt sich, ohne dass man es je als Serie anlegt. Haare schneiden etwa alle sechs Wochen, Pflanzen düngen jeden Monat, die Kfz-Steuer einmal im Jahr. Man tippt es jedes Mal neu ein oder vergisst es.
+
+**So funktioniert es:**
+- `woche.` schaut sich deine **erledigten Aufgaben** an. Aufgaben mit ähnlichem Titel (z. B. „Haare schneiden“ und „Haare schneiden lassen“) gelten als dasselbe Vorhaben.
+- Hast du etwas **mindestens dreimal in ziemlich gleichen Abständen** erledigt, erkennt `woche.` einen Rhythmus. Kurz bevor es wieder so weit ist, erscheint es in der Wochenansicht unter dem Wochen-Wetter im Band **„Steht wieder an.“**
+- **Echo vom letzten Jahr:** Hast du vor etwa einem Jahr etwas aus Familie, Finanzen, Behörden, Gesundheit, Haushalt, Soziales, Reisen oder Privat erledigt, erinnert `woche.` dich rechtzeitig daran, zum Beispiel an die Kfz-Steuer oder an ein Geburtstagsgeschenk.
+- Jede Zeile erklärt sich selbst, z. B. *„zuletzt am Mi, 7. Okt · meist alle 6 Wochen (sehr regelmäßig) · 4× erledigt · ~50 Min“*. Die dünne Linie darunter zeigt, wie weit der aktuelle Abstand schon gelaufen ist.
+- Die vorgeschlagene Dauer ist die Zeit, die du **wirklich gebraucht** hast. Ohne Zeiterfassung ist es deine Schätzung.
+
+**Bedienung:**
+- **Einplanen** legt eine normale Aufgabe auf den fälligen Tag (oder auf heute, wenn er schon vorbei ist).
+- **Als Serie anlegen** macht daraus eine wiederkehrende Aufgabe mit passender Regel (z. B. „Alle 6 Wochen am Mittwoch“, „Alle 12 Monate am 24.“).
+- **Später** blendet den Vorschlag für eine Woche aus. **×** (*Nicht mehr vorschlagen*) blendet ihn dauerhaft aus.
+- Jede Aktion lässt sich im Hinweis unten über **Rückgängig** zurücknehmen.
+- Ist heute etwas fällig, zeigt die **Tagesansicht** eine einzige ruhige Zeile mit **Ansehen →**.
+
+**Datenschutz:** Die Erkennung läuft vollständig auf deinem Gerät, ohne KI-Dienst und ohne Internet. „Später“ und „Nicht mehr vorschlagen“ gelten nur **in diesem Browser** bzw. in dieser App-Installation.
+
+**Einschränkungen:**
+- Ein Rhythmus braucht mindestens **3 Erledigungen**, das Echo **ein Jahr Daten**.
+- Liegt das Vorhaben schon als offene Aufgabe oder Serie im Plan, bleibt `woche.` still.
+- Ist der fällige Termin schon länger vorbei (etwa ein Drittel des Abstands, höchstens drei Wochen), schweigt `woche.`. Vermutlich hast du es bewusst gelassen.
+- Das Band erscheint nur in der **aktuellen Woche**.
+
+---
+
 ## Rückblick
 
 ![Rückblick mit Fokuszeit pro Tag und Kategorien](assets/screenshots/review.png)

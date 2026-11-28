@@ -38,6 +38,7 @@ flowchart LR
       FP["js/focus-policy.js<br/>Fokus nur heute"]
       ID["js/ideas.js<br/>Ideen-Inbox"]
       CS["js/category-search.js<br/>#Kategorie finden"]
+      RM["js/rhythm-memory.js<br/>Wiederkehr-Gedächtnis"]
       SY["js/sync-merge.js<br/>Revisionen, Grabsteine, Merge"]
       DU["js/date-utils.js / utils.js"]
     end
@@ -49,7 +50,8 @@ flowchart LR
 
   SRV -- statische Dateien aus js/ --> UI
   UI --> APP
-  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & PI & FP & ID & CS & SY
+  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & PI & FP & ID & CS & SY & RM
+  RM --> QE & RC
   LT --> IN
   DL --> FT & IN
   PI --> FT & IN & DL & RC & LT
@@ -98,6 +100,7 @@ js/                                Anwendungscode (19 native ES-Module, ohne Bui
   ideas.js                         Ideen-Inbox: Parser, Suche, Partitionierung, Umwandlung in Aufgabe
   quick-entry.js                   Schnellzeile: Satz-Parser und lernender Wortstamm-Kategorievorschlag
   category-search.js               #Kategorie-Suche über Bezeichnung und Schlüssel (Umlaut-normalisiert)
+  rhythm-memory.js                 Wiederkehr-Gedächtnis: unbemerkte Rhythmen & Jahres-Echo aus erledigten Aufgaben
   time-entries.js                  Zeitbuchungen: Mitternachts-Split, Validierung, Summenbildung
   day-clock.js                     Automatischer Tageswechsel über Mitternacht
   date-utils.js                    Kalender-, ISO-Wochen- und Formatierungsfunktionen

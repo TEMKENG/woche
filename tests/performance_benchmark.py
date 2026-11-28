@@ -104,6 +104,10 @@ MEASURE = """async () => {
     metrics.gapPilot = sample(() => gapPilotModel('2026-11-25', tasksInRange('2026-11-25', '2026-11-25').get('2026-11-25')));
     metrics.deadlines = sample(() => deadlineModel());
     metrics.reschedule = sample(() => evaluateWeekTargets(context, candidate, weekDays().map(isoDate)));
+    if (typeof rhythmSuggestions === 'function') {
+        // Wiederkehr-Gedächtnis: clustering of all completed tasks (uncached).
+        metrics.rhythmMemory = sample(() => rhythmSuggestions({tasks: state.tasks, sessions: state.sessions, todayKey: '2026-11-25'}));
+    }
     metrics.merge = sample(() => mergeStates(state, state, state), 15);
     metrics.localSave = sample(() => saveState({push: false}), 15);
     // The 4-second poll asks "does this tab hold unsent data?" when the server

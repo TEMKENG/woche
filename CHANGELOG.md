@@ -18,6 +18,15 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+- **Wiederkehr-Gedächtnis** (#40, [`41f7fd1`], ausgewählt in Multi-Agent-Runde 3, siehe [docs/feature-ideas.md](docs/feature-ideas.md)): `woche.` erkennt aus erledigten Einzelaufgaben, was sich unbemerkt wiederholt, und schlägt es rechtzeitig wieder vor.
+  - **Rhythmen** (ab 3 Erledigungen, stabiler Abstand von 7 bis 400 Tagen), **jährliche Rhythmen** und das **Echo vom letzten Jahr** für Lebensbereiche wie Finanzen, Behörden und Familie.
+  - **Wochenansicht:** Band „Steht wieder an.“ unter dem Wochen-Wetter mit höchstens 3 Vorschlägen, Erklärzeile („meist alle 6 Wochen · 4× erledigt · ~50 Min“), Zykluslinie und den Aktionen *Einplanen*, *Als Serie anlegen*, *Später*, *Nicht mehr vorschlagen*, jeweils mit Rückgängig.
+  - **Tagesansicht:** nur eine ruhige Zeile, wenn heute etwas fällig ist.
+  - Dauer aus der wirklich gebuchten Zeit. Unterdrückt, was schon geplant oder als Serie angelegt ist.
+  - **Reines Modul `js/rhythm-memory.js`** (Union-Find über einen invertierten Token-Index, Median/MAD, deterministisch, keine KI und keine Netzwerkaufrufe).
+  - **Keine Änderung am gemeinsamen Datenmodell.** Ablehnungen liegen gerätelokal unter `woche.rhythm.v1`. 18 neue Tests (`tests/test_rhythm_memory.py`).
+
 ### Changed
 - **Changelog nach Version und Übernahmetag:** Jeder Tag, an dem Änderungen in `develop` übernommen werden, bekommt eine eigene Version (`X.Y.Z` → `X.Y.(Z+1)`). Die Überschrift nennt Version und Datum, darunter stehen die Merge-Commits des Tages. Einträge verweisen auf Commits statt auf Branches, weil Branches nach dem Merge gelöscht werden. Die Historie bekam rückwirkend `0.0.1` bis `0.0.5`. Einträge, die unter dem Commit-Datum statt unter dem Übernahmetag standen, sind umgezogen (Weichenstellung, Tageswechsel und die README-Überarbeitung kamen erst am 2026-11-23 nach `develop`).
 - **`npm run changelog:day`** (`scripts/changelog-day.mjs`) schließt einen Tag ab: Es erhöht die Version in `package.json` und `Cargo.toml`, macht aus Unreleased den Abschnitt des Tages, trägt die Merge-Commits aus `git log --first-parent develop` ein und ergänzt fehlende Commit-Links. `scripts/bump-version.mjs` stellt seine Funktionen dafür bereit, die Kommandozeile bleibt gleich.
@@ -308,3 +317,4 @@ Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt. #1
 [`22be663`]: https://github.com/TEMKENG/woche/commit/22be663
 [`ede1276`]: https://github.com/TEMKENG/woche/commit/ede1276
 [`83d4907`]: https://github.com/TEMKENG/woche/commit/83d4907
+[`41f7fd1`]: https://github.com/TEMKENG/woche/commit/41f7fd1

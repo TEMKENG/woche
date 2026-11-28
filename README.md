@@ -15,6 +15,7 @@ Klassische To-do-Listen kennen nur „offen“ und „erledigt“. `woche.` tren
 ## Funktionsübersicht
 
 - **Fünf Ansichten:** Tag (`1`), Woche (`2`), Kalender (`3`), Rückblick (`4`) und Ideen-Inbox (`5`) – im hellen *Wochenblatt* oder dunklen *Nachtausgabe*-Design.
+- **Wiederkehr-Gedächtnis:** erkennt aus deinen erledigten Aufgaben, was sich unbemerkt wiederholt (Friseur alle 6 Wochen, Kfz-Steuer jedes Jahr), und schlägt es rechtzeitig mit deiner echten Dauer vor. Mit einem Klick wird daraus eine Aufgabe oder eine Serie. Die Erkennung läuft vollständig lokal.
 - **Planungsassistenten:** **Sehendes Umplanen** (`M`, Live-Auswirkung auf Termine, Lücken, Kapazität & Fristen), **Fristen mit Kipppunkt**, **Lückenlotse**, **Weichenstellung** für Liegengebliebenes und **Wochen-Wetter**.
 - **Fokus & Zeiterfassung:** Fokusmodus streng für heute, Fokus- und Kategoriensuche (`/` mit `#`), Fokus-Timer über Neuladen & Mitternacht hinweg sowie manuelles Nachtragen.
 - **Termine & Routinen:** Feste Uhrzeiten im Kalender, flexible Aufgaben, wiederkehrende Serien und die **Schnellzeile** (`S`) für Aufgaben in einem Satz.

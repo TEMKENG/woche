@@ -64,6 +64,7 @@
     <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.4 2.6 6.5 7 6.5Z"/><path d="M12 14c0-3.4 2.3-5.5 7-5.5 0 3.6-2.6 5.5-7 5.5Z"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-rhythm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="1.6"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -287,6 +288,11 @@
             <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
             <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
           </div>
+          <p class="rhythm-hint" id="dayRhythmHint" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-rhythm"/></svg>
+            <span id="dayRhythmHintText"></span>
+            <button type="button" class="text-btn" data-rhythm-open>Ansehen<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </p>
           <section class="gap-pilot" id="gapPilot" aria-labelledby="gapPilotTitle" hidden>
             <div class="gap-pilot-head">
               <div>
@@ -515,6 +521,19 @@
             <button type="button" class="btn btn-secondary" id="forecastCarryBtn">Auf heute holen</button>
           </div>
         </div>
+      </section>
+
+      <section class="rhythm" id="rhythmPanel" aria-labelledby="rhythmTitle" hidden>
+        <div class="rhythm-head">
+          <span class="rhythm-glyph" aria-hidden="true"><svg class="icon"><use href="#i-rhythm"/></svg></span>
+          <div class="rhythm-copy">
+            <p class="section-kicker">Wiederkehr-Gedächtnis</p>
+            <h2 id="rhythmTitle">Steht wieder an.</h2>
+            <p class="rhythm-lead" id="rhythmLead"></p>
+          </div>
+        </div>
+        <ol class="rhythm-list" id="rhythmList" aria-label="Wiederkehrende Vorschläge"></ol>
+        <p class="rhythm-note">Erkannt aus deinen erledigten Aufgaben und nur auf diesem Gerät berechnet. „Später“ und „Nicht mehr vorschlagen“ gelten in diesem Browser.</p>
       </section>
 
       <section class="week-section" aria-labelledby="boardTitle">

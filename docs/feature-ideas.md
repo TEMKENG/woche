@@ -1,6 +1,6 @@
 # Feature-Ideen: Backlog aus der Multi-Agent-Analyse
 
-> **Stand:** 2026-11-24. **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
+> **Stand:** 2026-11-27 (Runde 3). **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
 >
 > **Herkunft.** Fünf spezialisierte Subagents haben das Repository unabhängig voneinander gelesen und Ideen entwickelt. Es gab keine Code-Änderungen durch die Agents. Agent 5 hat danach die Ideen der anderen vier geprüft, Behauptungen im Code gegengeprüft und eine Bewertungsmatrix erstellt. Die Auswahl und die Umsetzung habe ich als koordinierende Instanz verantwortet, auf Basis dieses Reviews.
 >
@@ -20,10 +20,10 @@
 
 | Status | Ideen |
 |---|---|
-| ✅ **Implementiert** | [Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass](#runde-2-sehendes-umplanen--echtzeit-auswirkungs-kompass) (`feat/visual-reschedule-impact`), [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0–2](#16-sync-stufe-0-härten) (`fix/task-dialog-concurrency`, `feat/revision-based-merge`, `feat/local-shared-state-api`), außerdem: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
-| ⭐ **Empfohlen (nächste Schritte)** | [Tagesband mit Passform-Echo](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Warteschleife & Latenz-Kipppunkt](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Wochenfahrplan](#2-wochenfahrplan), [Tagesdrehbuch](#3-tagesdrehbuch-feierabend-realistisch), [Wiedereinstiegs-Zettel](#6-wiedereinstiegs-zettel) |
-| ⏸ **Zurückgestellt** | ICS-Termin-Brücke (R2), Globale Spurensuche & Altlasten-Fang (R2), Ideen-Randblatt & Aktiver Rückblick (R2), Atem-Routinen (R2), Wochenrhythmus & Tagesbudget-Profil (R2), Fokus-Bändchen (R2), Entlasten/Wochenvertrag, Zusage-Check (ersetzt durch Sehendes Umplanen), Gelingenszeiten, Lückenstückeln, Überraschungs-Puffer, Huckepack-Anker, Wanderer-Autopsie, Plan-Zwilling |
-| ✖ **Verworfen** | Jetzt-Knopf, Schwebe mit Wertkurve, Versprechens-Konto, Ordner-Sync/Backend/CRDT als nächster Schritt, Zwei-Konten-Kraft „Last vs. Lebenspflege“ (R2), Themen-Bündler & Staffel-Fokus (R2), Ein-Klick-Zeitecho „wie geschätzt“ (R2, Kalibrierungs-Risiko) |
+| ✅ **Implementiert** | [Wiederkehr-Gedächtnis](#runde-3-wiederkehr-gedächtnis-ausgewählt-und-implementiert) (R3, `feat/wiederkehr-gedaechtnis`), Performance-Paket A4 (R3, `perf/app-performance-optimization`), Tauri-Speicher B1–B3 (R3, `fix/tauri-storage-integrity`), [Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass](#runde-2-sehendes-umplanen--echtzeit-auswirkungs-kompass) (`feat/visual-reschedule-impact`), [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0–2](#16-sync-stufe-0-härten) (`fix/task-dialog-concurrency`, `feat/revision-based-merge`, `feat/local-shared-state-api`), außerdem: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
+| ⭐ **Empfohlen (nächste Schritte)** | Schema-Registry & Vorwärtskompatibilität (R3, A5-3) → danach Verfügbarkeits-Schicht (R3, A1-B), [Tagesband mit Passform-Echo](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Warteschleife & Latenz-Kipppunkt](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Wochenfahrplan](#2-wochenfahrplan), [Tagesdrehbuch](#3-tagesdrehbuch-feierabend-realistisch), [Wiedereinstiegs-Zettel](#6-wiedereinstiegs-zettel) |
+| ⏸ **Zurückgestellt** | Ehrlichkeits-Kalibrierung, Etappen-Ketten, Loslass-Kompass, Feierabend-Schleuse, Wochen-Absicht, zentraler Revisionszähler, `app.js`-Entflechtung (alle R3), ICS-Termin-Brücke (R2), Globale Spurensuche & Altlasten-Fang (R2), Ideen-Randblatt & Aktiver Rückblick (R2), Atem-Routinen (R2), Wochenrhythmus & Tagesbudget-Profil (R2), Fokus-Bändchen (R2), Entlasten/Wochenvertrag, Zusage-Check (ersetzt durch Sehendes Umplanen), Gelingenszeiten, Lückenstückeln, Überraschungs-Puffer, Huckepack-Anker, Wanderer-Autopsie, Plan-Zwilling |
+| ✖ **Verworfen** | Zeit-Kondition/ACWR (R3, ändert Kapazitätsformel), Jetzt-Knopf, Schwebe mit Wertkurve, Versprechens-Konto, Ordner-Sync/Backend/CRDT als nächster Schritt, Zwei-Konten-Kraft „Last vs. Lebenspflege“ (R2), Themen-Bündler & Staffel-Fokus (R2), Ein-Klick-Zeitecho „wie geschätzt“ (R2, Kalibrierungs-Risiko) |
 
 ---
 
@@ -401,6 +401,138 @@ Alle 19 in Runde 1 entwickelten Ideen bleiben vollständig dokumentiert:
 | **A3-3** | **Wortstamm-Schätzkompass & Fokus-Block-Diagnose** (A3) | Lernende Dauer in Schnellzeile/Dialog aus eigenen Titel-Wortstämmen + Fokus-Block-Realitätscheck aus Timer-Sessions. | ⏸ **Platz 11 (5,30)** – starkes Kaltstart-Problem bei kurzen Alltagstiteln. |
 | **A4-3** | **Themen-Bündler & Staffel-Fokus** (A4) | Verstreute Klein-Aufgaben gleicher Kategorie bündeln und als Durchlauf-Block abarbeiten. | ✖ **Verworfen** – passt im gemischten Familien-/Alltagsprofil selten; zu viel Optimierungs-Regie. |
 | **A4-4** | **Zwei-Konten-Kraft „Last vs. Lebenspflege“** (A4) | Feste Einteilung aller 15 Kategorien in Leistung vs. Auftanken für getrennte Kapazitätskonten. | ✖ **Verworfen** – Definitions-Streit und Pflegeaufwand (selbstkritisch in Runde 2 zurückgezogen). |
+
+---
+
+## Multi-Agent-Analyse Runde 3 (2026-11-27): Innovation, Performance & UI/UX
+
+Fünf Subagents haben das Repository wieder **unabhängig voneinander** gelesen, jeder mit einer eigenen Rolle. Sie haben dabei nichts im Repository geändert: Agent 3 hat die App auf einem Testserver fotografiert, Agent 4 hat mit einem Jahr synthetischer Daten profiliert. Danach hat ein sechster Lauf als **Konsolidierungs-Reviewer** alle Ideen gegeneinander bewertet und dabei die Regeln von Agent 5 (Architektur) als harte Randbedingung angewendet. Die Auswahl und die Umsetzung habe ich als koordinierende Instanz verantwortet.
+
+| Agent | Rolle | Wichtigste Erkenntnis |
+|---|---|---|
+| A1 | Product Strategist & Productivity Expert | Das Lernmodell kennt nur **erledigte** Aufgaben. Ob etwas überhaupt passiert, lernt es nie. Loslassen hinterlässt keine Spur. Jeder Tag gilt als gleich verfügbar: Urlaub und Krankheit sind nicht ausdrückbar, der Tagesrahmen ist ein einziger browserlokaler Wert. |
+| A2 | Future Innovation & Intelligent Systems | Die Zukunft entsteht in der App nur aus ausdrücklich angelegten Serien. Vieles wiederholt sich aber **unbemerkt** (Friseur, Reifen, Steuer, Geschenke) und wird jedes Mal neu eingetippt oder vergessen. |
+| A3 | Premium UI/UX & Interaction Designer | Gemessen: Der Kontrast von „Stoppen“ im Dark Mode liegt bei **1,07:1**. Bei 820 px gibt es **horizontalen Überlauf** (882 px). Viele Touch-Ziele sind kleiner als 44 px. Die Liste „Offen“ beginnt am Handy erst bei y = 2858 px. Kalender und Ideen haben eine andere Kopfgrammatik als Tag und Woche. |
+| A4 | Performance & Software Engineering | Gemessen: `renderAll()` zeichnet immer alle Ansichten (in der Tagesansicht 22 von 42 ms unsichtbar). `stampChanges` kostet 44 ms auch ohne Änderung. Der 4-s-Poll erzeugt einen Long Task von 55 bis 87 ms. Beim Start wird doppelt gerendert. Lineare Suchen und Listener sind **kein** Engpass, es gibt kein Speicherleck. |
+| A5 | Software Architect, Security & Critical Reviewer | Bugs: Tauri macOS/Linux nutzt den Rust-Speicher nie (`tauri://`, B1). Windows-`replace_file` ist nicht atomar (B2). Gemeinsamer Temp-Name mit `serve.ps1` (B3). Harte Regel: **keine neue Top-Level-Collection ohne vorbereitenden Release**, weil ältere Clients sie nicht pro Record mergen und ihre Grabsteine verwerfen. XSS-Prüfung: Nutzertexte laufen konsequent durch `escapeHtml`. |
+
+### Alle Ideen der Runde 3
+
+| ID | Idee | Kern | Status |
+|---|---|---|---|
+| A2-A | **Wiederkehr-Gedächtnis** | Erkennt aus erledigten Einzelaufgaben unbemerkte Rhythmen und das „Echo vom letzten Jahr“ und schlägt sie rechtzeitig vor. | ✅ **Ausgewählt und implementiert** |
+| A1-B | **Verfügbarkeits-Schicht** | Datierte Abwesenheiten und Tagesrahmen je Tag (`weg sa–so`, `krank ab 13`). Kipppunkt, Lückenlotse und Umplanen rechnen damit, der Impact-Rechner verteilt betroffene Aufgaben neu. | ⭐ **Nächster großer Kandidat.** Braucht `state.availability`, also einen vorbereitenden Release, der unbekannte Collections generisch mergt (A5-3). |
+| A1-A | **Ehrlichkeits-Kalibrierung** | Bayes-geglättete Umsetzungsquote je Kategorie und Größe aus einem Outcome-Log. Das Wochen-Wetter zeigt „realistisch ≈ 1,5 h statt 3 h“. | ⏸ Neue Collection, dünne Datenlage, heikler Ton. Erst nach A5-3. |
+| A2-D | **Feierabend-Schleuse & Morgen-Startkarte** | Abendritual: offene Aufgaben jetzt entscheiden und genau eine Startaufgabe für morgen festlegen. | ⏸ Geht im Tagesdrehbuch bzw. Wiedereinstiegs-Zettel auf (Überschneidung). |
+| A1-C | **Etappen-Ketten** | `task.after` als Vorgänger, Ketten-Kipppunkt, blockierte Schritte ausgegraut. | ⏸ Machbar über `passThrough`, aber Zyklen, hängende Referenzen und Serien sind offen. Eher Nische. |
+| A2-C | **Loslass-Kompass** | Überlebensanalyse über `deferrals`: „Aufgaben, die du 4× verschoben hast, hast du in 2 von 11 Fällen noch erledigt.“ | ⏸ `deferrals` ist nur ein Zähler. Gelöschte Aufgaben sind weg, eine saubere Zensierung ist nicht möglich (wie bei der Wanderer-Autopsie). |
+| A1-D | **Wochen-Absicht** | Bis zu drei Dinge, die diese Woche zählen. Der Rückblick misst daran statt an `done/tasks`. | ⏸ Wenig innovativ. Passt als Feld in den Wochenfahrplan. |
+| A2-B | **Zeit-Kondition (ACWR)** | Belastungsverlauf nach dem Modell aus der Sportwissenschaft dämpft die Kapazität. | ✖ Ändert die Kapazitätsformel (harte Regel) und wirkt bevormundend. |
+| A3-P1 | **Kontrast- und Überlauf-Hotfix** | „Stoppen“-Kontrast, Topbar-Stufe 621–1010 px, Tokens für feste Flächen. | ✅ `ui/premium-user-experience` |
+| A3-P2 | **Tagesansicht „erst handeln, dann lesen“** | Hero verdichten, drei Assistenten als Segment „Heute entscheiden“, Overflow-Menü in der Weichenstellung. | ⏸ Teilweise umgesetzt (siehe UI-Branch). Der Segment-Umbau berührt viele Tests und bekommt einen eigenen PR. |
+| A3-P3 | **Mobile „Heute zuerst“** | Vergangene Tage einklappen, Tag-Sprungleiste, Timer-Pille, Bottom-Bar, Sticky-Footer im Dialog. | Teilweise umgesetzt (siehe UI-Branch). |
+| A3-P4 | **Einheitliche Kopfgrammatik & Detailschliff** | `.page-head`, Kalender-Termine getönt statt schwarz, Rückblick-Liste mit Ausblendmaske. | Teilweise umgesetzt (siehe UI-Branch). |
+| A4-A…F | **Performance-Maßnahmen** | Poll-Fingerabdruck, `stampChanges`-Schnellpfad, nur aktive Ansicht, kein Doppel-Render beim Start, `completedEntries` einmal, `scrollLeft`. | ✅ `perf/app-performance-optimization`. Messwerte in [developer/performance-report.md](developer/performance-report.md). |
+| A4-E2/E3 | **Memo für Kalibrierung, Kapazität und Prognose über Revisionszähler** | — | ⏸ Braucht den zentralen Revisionszähler (A5-2). |
+| A4-G | **`app.js` entflechten** | `persistence.js`, `shared-sync-controller.js`, `derived-cache.js`, Markup-Builder, Event-Blöcke pro Ansicht, `debug-api.js`. | ⏸ Schrittweise, je Abschnitt ein PR. Neue Fachlogik kommt schon heute in reine Module (z. B. `rhythm-memory.js`). |
+| A5-1 | **Storage reparieren** | B1 bis B3 und `cargo test` im CI. | ✅ B1, B2, B3 und CI in `fix/tauri-storage-integrity`. Die Dateisperre über Prozesse (`LockFileEx`) bleibt offen. |
+| A5-2 | **Zentraler `commit(mutator)` mit `state.rev`** | Ein Zähler im Speicher als Grundlage für sichere Caches und selektives Rendern. | ⏸ 44 Stellen mit `saveState()`, schrittweise. Der UI-Render-Generationszähler im Perf-Branch ist ein erster, eng begrenzter Schritt. |
+| A5-3 | **Schema-Registry & Vorwärtskompatibilität** | Unbekannte Top-Level-Arrays generisch pro Record mergen, Grabsteine durchreichen, `passThrough` in `repeat`, Export = `sharedDocument`. | ⭐ **Voraussetzung** für A1-B und A1-A, muss einen Release vorher kommen. |
+| A5-4 | **Deterministische Migration** | Legacy-Buchungs-IDs aus einem Hash statt `uid`, Seed nach sortierter ID. | ⏸ Klein (S), niedriges Risiko. |
+
+**Weitere Befunde von A5 (B4 bis B11):** Lücken in der Vorwärtskompatibilität (unbekannte Enum-Werte werden umgewandelt, `exportData` ohne Grabsteine), die Legacy-Migration kann Zeit doppelt buchen, `serve.ps1` liest den Body vor der Host-Prüfung (lokaler DoS), synchrone Rust-Befehle auf dem Main-Thread, das Menü „Beenden“ ist unter Tauri-Windows versteckt, die mtime der Backups wird kopiert. Alle sind in seinem Bericht mit Datei und Zeile belegt und als künftige Arbeitspakete erhalten.
+
+### Bewertungsmatrix Runde 3 (Feature-Kandidaten)
+
+Skala 1–5, gewichtet: Nutzermehrwert 25 %, Innovationsgrad 20 %, Alltagstauglichkeit 20 %, technische Machbarkeit 15 % (inklusive der harten Regel von A5), UX-Verbesserung 10 %, langfristiges Potenzial 10 %. Bewertet hat der Konsolidierungs-Reviewer.
+
+| Rang | Idee | Nutzen | Innov. | Alltag | Technik | UX | Potenzial | **Σ** | Aufwand | Datenschutz | Risiko |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| 1 | **Wiederkehr-Gedächtnis** (A2-A) | 5 | 4 | 4 | 4 | 4 | 5 | **4,35** | S–M | 100 % lokal, keine Titel außer Haus | gering (keine Schemaänderung) |
+| 2 | Verfügbarkeits-Schicht (A1-B) | 5 | 3 | 4 | 2 | 4 | 5 | 3,85 | M (+ Vor-Release) | lokal | mittel (neue Collection) |
+| 3 | Feierabend-Schleuse (A2-D) | 4 | 3 | 4 | 4 | 4 | 3 | 3,70 | M | lokal | gering |
+| 4 | Ehrlichkeits-Kalibrierung (A1-A) | 4 | 4 | 3 | 2 | 3 | 4 | 3,40 | M (+ Vor-Release) | lokal, titelfrei | mittel |
+| 5 | Etappen-Ketten (A1-C) | 4 | 3 | 3 | 3 | 3 | 4 | 3,35 | M–L | lokal | mittel |
+| 5 | Loslass-Kompass (A2-C) | 3 | 4 | 3 | 4 | 3 | 3 | 3,35 | S–M | lokal | gering, aber Datenlage |
+| 7 | Wochen-Absicht (A1-D) | 3 | 2 | 4 | 5 | 3 | 2 | 3,20 | S–M | lokal | gering |
+| 8 | Zeit-Kondition (A2-B) | 3 | 4 | 2 | 1 | 2 | 3 | 2,60 | M | lokal | hoch (Formel) |
+
+**Warum nicht die einfachste Idee:** Am billigsten wären Wochen-Absicht und Feierabend-Schleuse. Das Wiederkehr-Gedächtnis ist die einzige Idee, die aus der vorhandenen Historie **neue Zukunft** erzeugt, statt bestehende Pläne nur anders zu bewerten. Es löst ein Problem, das kein Modul abdeckt (Vergessen statt Überplanen), und hält gleichzeitig alle harten Regeln ein: keine Schemaänderung, keine neue Collection, keine Formeländerung. Die Verfügbarkeits-Schicht hat ebenso hohen Nutzen, ist aber ein Projekt über zwei Releases.
+
+### Runde 3: Wiederkehr-Gedächtnis (ausgewählt und implementiert)
+
+**Problem.** Ein großer Teil des Alltags wiederholt sich, ohne je eine Serie zu werden: Haare schneiden etwa alle sechs Wochen, Pflanzen düngen jeden Monat, Kfz-Steuer und Winterreifen einmal im Jahr, das Geschenk für den Geburtstag. Für eine feste Serie ist der Rhythmus zu unregelmäßig oder zu selten, also tippt man es jedes Mal neu ein oder vergisst es. Klassische Planer kennen nur die Zukunft, die man ausdrücklich anlegt.
+
+**Idee.** `woche.` liest die eigene Vergangenheit: Erledigte Einzelaufgaben mit ähnlichem Titel werden zu einem Muster zusammengefasst. Ist der Abstand stabil, erkennt die App einen Rhythmus und meldet sich **rechtzeitig vor dem nächsten Mal**:
+- *„Haare schneiden · jetzt fällig · zuletzt am Mi, 7. Okt · meist alle 6 Wochen (sehr regelmäßig) · 4× erledigt · ~50 Min“* mit den Aktionen **Heute einplanen**, **Als Serie anlegen**, **Später**, **×**.
+- *„Kfz-Steuer prüfen · Echo vom letzten Jahr · letztes Jahr erledigt am Mo, 24. Nov“*.
+
+**Nutzungsszenarien.**
+1. *Sonntagsplanung:* In der Wochenansicht steht unter dem Wochen-Wetter das Band „Steht wieder an.“ Ein Klick plant den Friseur mit der wirklich gebrauchten Dauer (50 statt der geschätzten 45 Minuten).
+2. *Morgens:* Die Tagesansicht zeigt nur dann **eine** ruhige Zeile, wenn etwas heute fällig ist: „„Haare schneiden“ steht nach deinem Rhythmus wieder an. Ansehen →“.
+3. *Jahresrhythmus:* Ende November erinnert das Echo an die Kfz-Steuer vom letzten Jahr. Das funktioniert nur für Lebensbereiche, in denen Jahrespflichten typisch sind (Familie, Finanzen, Behörden, Gesundheit, Haushalt, Soziales, Reisen, Privat), nicht für Arbeit oder Lernen.
+4. *Vom Muster zur Serie:* Ist der Rhythmus belegt, legt „Als Serie anlegen“ die passende Regel an, z. B. „Alle 6 Wochen am Mittwoch“ oder „Alle 12 Monate am 24.“. Eine jährliche Frequenz gibt es nicht, es werden keine neuen Enum-Werte eingeführt.
+
+**Nutzermehrwert.** Die App erinnert sich an das eigene Leben, ohne dass man etwas pflegt. Vergessene Pflichten werden seltener, Dauern stimmen (Median der wirklich gebuchten Zeit), und Serien entstehen dort, wo die Regelmäßigkeit belegt ist, statt aus Vorsatz.
+
+**Innovationsgrad.** Planer arbeiten nach vorn aus Regeln. Das Wiederkehr-Gedächtnis arbeitet rückwärts aus dem Verhalten, und zwar deterministisch, erklärbar („meist alle 6 Wochen, ± 3 Tage“) und vollständig lokal. Es ist die lesende Vorstufe der zurückgestellten Atem-Routinen: Es zeigt, welche Pflegezyklen ein Mensch wirklich hat.
+
+**UX/UI-Konzept.**
+- Ein **Band in der Wochenansicht** im Stil des Wochen-Wetters: Linie oben, Display-Überschrift „Steht wieder an.“, höchstens drei Zeilen.
+- Jede Zeile hat Kategorie-Icon, Titel in der Display-Schrift, Status-Pille (*bald fällig*, *jetzt fällig* in Limette, *überfällig* in Signalrot, *Echo vom letzten Jahr*) und eine Erklärzeile.
+- Eine **Zykluslinie** zeigt, wie weit der aktuelle Abstand gelaufen ist.
+- In der überladenen Tagesansicht gibt es **kein neues Panel** (Regel aus Runde 2), nur eine einzeilige Notiz, wenn heute etwas fällig ist.
+- Das Band erscheint nur in der aktuellen Woche und nur, wenn es etwas zu sagen gibt. Es gibt keinen Leerzustand und keine Einrichtung.
+- Alle Aktionen haben „Rückgängig“. Touch-Ziele sind 44 px, die Animationen fallen bei `prefers-reduced-motion` weg. Hell und dunkel nutzen ausschließlich Tokens.
+
+**Technische Architektur.**
+- **Reines Modul `js/rhythm-memory.js`** ohne DOM, Storage und Uhr:
+  - `titleTokens`: Fold, Stoppwörter, Monats- und Wochentagsnamen sowie Zahlen weg, Wortstamm mit 6 Zeichen, begrenzter Memo-Cache.
+  - `clusterCompletedTasks`: exakte Gruppen je Kategorie, dann Union-Find über einen invertierten Token-Index (Jaccard ≥ 0,6 bei gleicher Kategorie, ≥ 0,8 kategorieübergreifend). Ein-Wort-Titel nur bei exakter Gleichheit und gleicher Kategorie. Tokens, die mehr als 150 verschiedene Titel teilen, werden übersprungen. Der Aufwand ist damit nie O(n²) über alle Aufgaben.
+  - `describeRhythm`: ab 3 Tagen Median-Abstand und MAD, Rhythmus bei 7 ≤ m ≤ 400 und MAD/m ≤ 0,3. Bei 2 Tagen im Abstand von 330 bis 400 Tagen „jährlich“. Ein einzelner Lebensbereich-Termin vor 330 bis 380 Tagen ist ein „Echo“.
+  - `suggestionWindow`: Vorlauf = max(Toleranz + 3, eigener Median-Vorlauf aus `createdAt`), höchstens ein halber Zyklus. Danach eine Schonfrist, dann wird es still, weil es vermutlich bewusst gelassen wurde.
+  - `rhythmSuggestions`: unterdrückt, was schon als offene Aufgabe oder Serie existiert, und berücksichtigt gerätelokale Ablehnungen. Höchstens 3 Vorschläge, sortiert nach Dringlichkeit.
+  - `seriesRuleFor`: nächstliegende vorhandene Regel (weekly, monthly, daily).
+- **Ereignistag** = letzter Buchungstag (`sessions.date`), sonst `task.day`. `completedAt` wird bewusst nicht genutzt, weil alte Daten beim Laden einen Fallback-Zeitstempel bekommen.
+- **Controller** (`js/app.js`):
+  - `renderRhythm()` und `renderDayRhythmHint()` hängen an `renderViewContent()`, laufen also nur für die sichtbare Ansicht.
+  - `currentRhythmSuggestions()` cacht pro gespeichertem Stand, Tag und Ablehnungen.
+  - Annehmen nutzt `newTaskFromDraft` und den normalen Speicherpfad (`saveState` → Stempel → Merge).
+- **Performance:** mit einem Jahr Daten (2317 Aufgaben) rund 15 ms ungecacht, also einmal nach jedem Speichern in Tag oder Woche. Im Render-Pfad ohne Datenänderung greift der Cache, Tag und Woche bleiben im Rauschen der Perf-Messung. Die Metrik `rhythmMemory` steht in `tests/performance_benchmark.py`.
+
+**Betroffene Datenmodelle.**
+- **Keine Änderung am gemeinsamen Dokument.**
+- Annehmen erzeugt eine gewöhnliche Aufgabe bzw. eine Serie mit vorhandener Regel.
+- Neu ist nur der **gerätelokale** Schlüssel `woche.rhythm.v1` mit `{ [signatur]: { until: "YYYY-MM-DD" | "never" } }`. Die Signatur ist `kategorie|token token` und enthält nur Wortstämme, keine vollen Titel. Abgelaufene Einträge verfallen beim Lesen.
+- Das ist rückwärtskompatibel: Ältere Clients sehen nichts Neues, und es gibt kein `version`-Bump.
+
+**Geänderte Dateien:**
+- `js/rhythm-memory.js` (neu)
+- `js/app.js` (Verdrahtung)
+- `index.html` (Band, Tageszeile, Icon `i-rhythm`)
+- `styles.css` (Abschnitt „Wiederkehr-Gedächtnis“)
+- `serve.ps1` (Whitelist)
+- `tests/test_rhythm_memory.py` (18 Tests)
+- `tests/performance_benchmark.py` (Metrik)
+- Dokumentation
+
+**Risiken und Gegenmaßnahmen.**
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Falsche Cluster bei kurzen Titeln („Einkaufen“) | Ein-Wort-Titel nur exakt und in gleicher Kategorie. Häufige Tokens mit mehr als 150 Titeln werden ignoriert. Unregelmäßiges (MAD/m > 0,3) wird verworfen. |
+| Nerviges Erinnern | Höchstens 3 Vorschläge, nur im Fenster um den Termin. Danach Stille. Dazu „Später“ (7 Tage) und „Nicht mehr vorschlagen“, beide mit Rückgängig. |
+| Falsche Zeitstempel in Altdaten | Kein `completedAt`. Ereignistag aus Buchungen oder Planungstag. |
+| Kaltstart | Ein Rhythmus braucht 3 Erledigungen. Das Echo braucht ein Jahr Daten. Ohne Signal ist das Band unsichtbar. |
+| Performance | Invertierter Index, Bucket-Grenze, Cache pro gespeichertem Stand, nur die sichtbare Ansicht. |
+| Sync und Datenintegrität | Kein neues Feld, keine neue Collection. Annehmen läuft über den normalen Stempel- und Merge-Pfad. Ablehnungen sind gerätelokal (in der UI so benannt). |
+| Datenschutz | Rechnung im Browser, keine Netzwerkaufrufe, keine KI, keine Telemetrie. |
+| XSS | Alle Titel über `escapeHtml`, Signaturen aus Whitelist-Kategorie und `[a-z0-9]`. Test mit einem `<img onerror>`-Titel. |
+
+**Erweiterbarkeit:**
+- „Als Serie anlegen“ ist die Brücke zu den Atem-Routinen (ein späteres `cooldown` kann die Cluster übernehmen).
+- Die Median-Dauer je Cluster löst teilweise das Kaltstart-Problem des Wortstamm-Schätzkompasses.
+- Mit der Verfügbarkeits-Schicht kann „Einplanen“ später auf einen verfügbaren Tag fallen.
 
 ---
 

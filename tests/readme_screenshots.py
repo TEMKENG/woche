@@ -119,6 +119,17 @@ def demo_state() -> dict:
         c.task("pray", "2026-11-02", title="Mittagsgebet", category="glaube", estimate=20, time="13:00",
                repeat={"frequency": "daily", "interval": 1, "occurrences": {}}, createdAt=ms(start, 7)),
     ])
+    # Wiederkehr-Gedächtnis: things done at a steady rhythm without ever being a series.
+    for index, day in enumerate(["2026-06-03", "2026-07-15", "2026-08-26", "2026-10-07"]):
+        tasks.append(c.task(f"hair{index}", day, title="Haare schneiden", category="privat",
+                            estimate=45, done=True, completedAt=ms(dt.date.fromisoformat(day), 17),
+                            createdAt=ms(dt.date.fromisoformat(day), 8)))
+    for index, day in enumerate(["2026-08-01", "2026-08-29", "2026-09-26", "2026-10-24"]):
+        tasks.append(c.task(f"plant{index}", day, title="Pflanzen düngen", category="haushalt",
+                            estimate=20, done=True, completedAt=ms(dt.date.fromisoformat(day), 10),
+                            createdAt=ms(dt.date.fromisoformat(day), 8)))
+    tasks.append(c.task("echo", "2025-11-24", title="Kfz-Steuer prüfen", category="finanzen", estimate=30,
+                        done=True, completedAt=ms(dt.date(2025, 11, 24), 18), createdAt=ms(dt.date(2025, 11, 20), 8)))
     ideas = [
         {"id": "i1", "title": "Hochbeet auf dem Balkon bauen", "category": "haushalt",
          "notes": "Lärchenholz? Erst im Frühjahr.", "createdAt": ms(dt.date(2026, 11, 16), 20)},
@@ -220,6 +231,7 @@ def main() -> None:
             page = open_page(browser, 1440, 1180, query="?view=week")
             page.screenshot(path=OUT / "week-view.png")
             page.locator("#forecastPanel").screenshot(path=OUT / "forecast.png")
+            page.locator("#rhythmPanel").screenshot(path=OUT / "rhythm-memory.png")
             page.context.close()
 
             page = open_page(browser, 1440, 1180, query="?view=calendar&cal=week")
