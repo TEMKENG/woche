@@ -24,7 +24,18 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Wöchentlicher Release erhöht die Version nicht mehr selbst.** `.github/workflows/release.yml` veröffentlicht die Version aus `package.json`, die der Tagesabschluss gesetzt hat. Gibt es den Tag `vX.Y.Z` schon, entfällt der Release. `bump` (`none` als Vorgabe, sonst `patch`/`minor`/`major`) gibt es nur noch für manuelle Ausnahmen.
 - **Tests:** `tests/test_changelog_day.py`.
 
+### Improved
+- **Spürbar schneller bei großen Datenbeständen** (#39, [`83d4907`]), gemessen mit einem Jahr Historie (2317 Aufgaben, 2186 Buchungen). Details und Rohdaten: [docs/developer/performance-report.md](docs/developer/performance-report.md).
+  - **Nur die sichtbare Ansicht wird gezeichnet.** `renderAll()` in der Tagesansicht dauert 5,9 statt 30,6 ms (−81 %), Kalender, Rückblick und Ideen sind etwa 80 % schneller, die Woche 27 %. Eine Ansicht wird beim Einblenden nur nachgezeichnet, wenn sich seit ihrem letzten Zeichnen etwas geändert hat (Render-Generation).
+  - **Planungskontext** 7,6 → 3,0 ms: `completedEntries` einmal statt zweimal, arithmetisches `isISODate`.
+  - **Speichern** 42,8 → 30,7 ms: Gleichheits-Schnellpfad in `stampChanges`, Baseline aus dem geschriebenen Text.
+  - **Abgleich mit dem gemeinsamen Speicher** bei unveränderter Datei 52 → 3 ms pro Poll (alle 4 s). Es gibt keinen wiederkehrenden Long Task mehr.
+  - **Start ohne doppelten Render** (Ladezeit −8 %, First Contentful Paint −7 %).
+  - `tests/performance_benchmark.py` misst zusätzlich den Ansichtswechsel, den Poll-Vergleich und `stampChanges` und kann mit echter Uhr laufen (`--clock real`).
+  - Keine Formel und keine Geschäftsregel wurde geändert.
+
 ### Fixed
+- **Fokus-Suche der Tagesansicht** (#39, [`83d4907`]) wurde nur beim Zeichnen der Wochenansicht aktualisiert. Sie wird jetzt mit dem Tag gezeichnet (aufgedeckt durch das Rendern nur der aktiven Ansicht).
 - **Veralteter lokaler Server** (#42, [`ede1276`]):
   - **Was passiert ist:** Ein per Autostart laufender Server behält die Datei-Whitelist seines `serve.ps1`. Nach einem Update mit neuem Modul unter `js/` antwortete er dafür `404`, die App startete nicht und zeigte nur die statischen Platzhalter („KW 46“). `start.bat` öffnete in diesem Fall bloß den Browser.
   - **Erkennung:** `/__health` meldet jetzt den `build` (Fingerabdruck von `serve.ps1`). Ein neuer Start beendet einen Server mit anderem oder fehlendem Build und übernimmt denselben Port. Ein Server desselben Builds wird wie bisher weiterverwendet.
@@ -296,3 +307,4 @@ Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt. #1
 [`e4edf5b`]: https://github.com/TEMKENG/woche/commit/e4edf5b
 [`22be663`]: https://github.com/TEMKENG/woche/commit/22be663
 [`ede1276`]: https://github.com/TEMKENG/woche/commit/ede1276
+[`83d4907`]: https://github.com/TEMKENG/woche/commit/83d4907

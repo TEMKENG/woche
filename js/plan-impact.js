@@ -1,7 +1,7 @@
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
 import { blockOf, isFixed, layoutBlocks, timeRangeLabel } from "./calendar.js";
 import { computeGaps, DEFAULT_FRAME, neededMinutes } from "./free-time.js";
-import { buildCalibration, dailyCapacity } from "./insights.js";
+import { buildCalibration, completedEntries, dailyCapacity } from "./insights.js";
 import { DEADLINE_HORIZON_DAYS, DEADLINE_STATUS, hasDeadline, planDeadlines, usableMinutes } from "./deadline.js";
 import { isWeekend } from "./leftover-triage.js";
 import { expandSeries, isClockTime, OVERRIDE_FIELDS } from "./recurrence.js";
@@ -159,8 +159,10 @@ export function buildPlanningContext({
   tasksByDay = null,
   spentOf = null,
 } = {}) {
-  const cal = calibration || buildCalibration(tasks);
-  const cap = capacity === undefined ? dailyCapacity(tasks, todayKey, sessions) : capacity;
+  // Calibration and capacity read the same completed entries: collect them once.
+  const entries = !calibration || capacity === undefined ? completedEntries(tasks) : null;
+  const cal = calibration || buildCalibration(tasks, entries);
+  const cap = capacity === undefined ? dailyCapacity(tasks, todayKey, sessions, entries) : capacity;
   const capacityMinutes = cap && Number.isFinite(cap.seconds) && cap.seconds > 0 ? cap.seconds / 60 : null;
   const days = [];
   if (isISODate(todayKey)) {

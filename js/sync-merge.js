@@ -42,6 +42,8 @@ export function stableStringify(value) {
 }
 
 function same(a, b) {
+  // Identical references and equal primitives are equal without serialising.
+  if (a === b) return true;
   return stableStringify(a) === stableStringify(b);
 }
 
@@ -211,6 +213,13 @@ export function stampChanges(state, baseline, now) {
         } else {
           record.meta = normalizeMeta(record.meta);
         }
+        return;
+      }
+      // Fast path: the baseline is a JSON copy with the same key order, so an
+      // equal serialisation proves that no field and no occurrence changed.
+      // Any difference (even key order) takes the field-by-field path below.
+      if (JSON.stringify(record) === JSON.stringify(base)) {
+        record.meta = normalizeMeta(record.meta || base.meta);
         return;
       }
       record.meta = normalizeMeta(record.meta || base.meta);

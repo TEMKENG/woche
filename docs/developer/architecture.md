@@ -67,12 +67,13 @@ flowchart LR
 ## Architekturprinzipien
 
 1. **Ein Zustand, alles abgeleitet:** `state` (`tasks`, `sessions`, `ideas`, `tombstones`) ist die einzige persistierte Fachwahrheit. Nach Mutationen wird `saveState()` und `renderAll()` aufgerufen. Kennzahlen, Zeitfaktor, Tageskapazität, Wochen-Wetter, Lücken, Kipppunkte, Weichenstellung und Auswirkungs-Diffs werden nie gespeichert, sondern deterministisch abgeleitet. **Das Rendern selbst speichert nie.**
-2. **Gemeinsamer Planungskontext pro Render:** `renderAll()` baut über `buildPlanningContext()` (`js/plan-impact.js`) einmalig Kalibrierung, Tageskapazität, 21-Tage-Lücken, nutzbare Fristminuten und Basis-Kipppunkte auf und teilt diesen Kontext mit Prognose, Lückenlotse, Weichenstellung, Kipppunkten und Sehendem Umplanen.
-3. **Buchungen sind die Wahrheit:** `state.sessions` tragen das tatsächliche Arbeitsdatum (`date`). `task.spent` wird ausschließlich über `syncTrackedTime()` daraus abgeleitet.
-4. **Reine Fachmodule ohne DOM:** Sämtliche Fachlogik lebt in testbaren, DOM-freien Modulen unter `js/`. `js/app.js` fungiert als Controller und exportiert die reinen Funktionen am Ende über `Object.assign(window, …)` für direkte Browser-Unit-Tests via `page.evaluate`.
-5. **Lokale Kalenderzeit (DST-fest):** Tage sind ISO-Strings (`YYYY-MM-DD`). Datumsarithmetik rechnet über die lokale Mittagszeit (`atNoon`) bzw. ganze Kalendertage (`recurrence.js`), Uhrzeiten fester Termine sind lokale Wanduhrzeiten (`HH:MM`).
-6. **Tageswechsel ohne Dauer-Polling:** `js/day-clock.js` stellt einen Timeout auf die nächste lokale Mitternacht (gedeckelt auf 1 Stunde gegen Ruhezustand/eingefrorene Tabs) plus Sofortprüfung bei `visibilitychange`, `focus` und `pageshow`. Der 1-Sekunden-Takt läuft nur bei aktivem Fokus-Timer.
-7. **Nichts wird blind überschrieben:** Jede Änderung wird automatisch feldgenau gestempelt (`stampChanges`) und vor dem Schreiben zusammengeführt (`mergeStates`).
+2. **Nur die sichtbare Ansicht wird gezeichnet:** `renderAll()` baut Indizes und Planungskontext einmal und zeichnet über `renderViewContent()` nur `ui.view`. `applyView()` zeichnet eine Ansicht beim Einblenden nach, wenn ihre Render-Generation (`ui.drawnGeneration[view]`) älter ist als `ui.renderGeneration`. Tests und Debugging erzwingen alle Ansichten mit `renderAll({ allViews: true })`.
+3. **Gemeinsamer Planungskontext pro Render:** `renderAll()` baut über `buildPlanningContext()` (`js/plan-impact.js`) einmalig Kalibrierung, Tageskapazität, 21-Tage-Lücken, nutzbare Fristminuten und Basis-Kipppunkte auf und teilt diesen Kontext mit Prognose, Lückenlotse, Weichenstellung, Kipppunkten und Sehendem Umplanen.
+4. **Buchungen sind die Wahrheit:** `state.sessions` tragen das tatsächliche Arbeitsdatum (`date`). `task.spent` wird ausschließlich über `syncTrackedTime()` daraus abgeleitet.
+5. **Reine Fachmodule ohne DOM:** Sämtliche Fachlogik lebt in testbaren, DOM-freien Modulen unter `js/`. `js/app.js` fungiert als Controller und exportiert die reinen Funktionen am Ende über `Object.assign(window, …)` für direkte Browser-Unit-Tests via `page.evaluate`.
+6. **Lokale Kalenderzeit (DST-fest):** Tage sind ISO-Strings (`YYYY-MM-DD`). Datumsarithmetik rechnet über die lokale Mittagszeit (`atNoon`) bzw. ganze Kalendertage (`recurrence.js`), Uhrzeiten fester Termine sind lokale Wanduhrzeiten (`HH:MM`).
+7. **Tageswechsel ohne Dauer-Polling:** `js/day-clock.js` stellt einen Timeout auf die nächste lokale Mitternacht (gedeckelt auf 1 Stunde gegen Ruhezustand/eingefrorene Tabs) plus Sofortprüfung bei `visibilitychange`, `focus` und `pageshow`. Der 1-Sekunden-Takt läuft nur bei aktivem Fokus-Timer.
+8. **Nichts wird blind überschrieben:** Jede Änderung wird automatisch feldgenau gestempelt (`stampChanges`) und vor dem Schreiben zusammengeführt (`mergeStates`).
 
 ---
 

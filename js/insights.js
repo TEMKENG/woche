@@ -59,10 +59,10 @@ export function completedEntries(tasks) {
 }
 
 /** Ratios actual/estimate of completed tasks that were really timed. Untimed tasks say nothing about duration. */
-export function collectSamples(tasks) {
+export function collectSamples(tasks, entries = completedEntries(tasks)) {
   const global = [];
   const byCategory = {};
-  completedEntries(tasks).forEach((entry) => {
+  entries.forEach((entry) => {
     if (entry.spent < MIN_TRACKED_SECONDS) return;
     const ratio = clamp(entry.spent / (entry.estimate * 60), RATIO_MIN, RATIO_MAX);
     global.push(ratio);
@@ -72,8 +72,9 @@ export function collectSamples(tasks) {
   return { global, byCategory };
 }
 
-export function buildCalibration(tasks) {
-  const samples = collectSamples(tasks);
+/** `entries` (optional) are completedEntries(tasks), when the caller already has them. */
+export function buildCalibration(tasks, entries) {
+  const samples = collectSamples(tasks, entries);
   const ready = samples.global.length >= MIN_SAMPLES;
   const categories = {};
   Object.entries(samples.byCategory).forEach(([category, ratios]) => {
@@ -108,8 +109,9 @@ function ratioPool(calibration, category) {
  * Realistic daily capacity: what a good day (75th percentile) of completed
  * work looked like during the last eight weeks before today.
  */
-export function dailyCapacity(tasks, todayKey, sessions) {
+export function dailyCapacity(tasks, todayKey, sessions, entries) {
   if (!isISODate(todayKey)) return null;
+  const completed = () => entries || completedEntries(tasks);
   const earliest = isoDate(addDays(parseISODate(todayKey), -CAPACITY_LOOKBACK_DAYS));
   const perDay = new Map();
   const add = (day, seconds) => {
@@ -119,11 +121,11 @@ export function dailyCapacity(tasks, todayKey, sessions) {
   if (Array.isArray(sessions)) {
     // Bookings carry the day the work really happened (timer or manual).
     sessions.forEach((entry) => add(entry.date, Number(entry.seconds) || 0));
-    completedEntries(tasks).forEach((entry) => {
+    completed().forEach((entry) => {
       if (entry.spent === 0) add(entry.day, entry.estimate * 60);
     });
   } else {
-    completedEntries(tasks).forEach((entry) => {
+    completed().forEach((entry) => {
       add(entry.day, entry.spent > 0 ? entry.spent : entry.estimate * 60);
     });
   }

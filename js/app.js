@@ -435,6 +435,9 @@ const rememberedView = (() => {
 
 const ui = {
   view: ["week", "calendar", "ideas"].includes(rememberedView) ? rememberedView : "day",
+  // Render generations: see renderAll() and applyView().
+  renderGeneration: 0,
+  drawnGeneration: {},
   anchor: new Date(),
   editingId: null,
   // One query for the focus search of the day and the week panel.
@@ -528,6 +531,8 @@ const sharedSync = {
   status: "pending",
   // The shared document as last seen on the server: the common ancestor for the merge.
   base: null,
+  // Plain JSON text of `base` (or of an equal state), for the cheap unchanged check.
+  baseRaw: null,
   pushTimer: null,
   pushing: null,
   again: false,
@@ -647,7 +652,9 @@ function saveState(options = {}) {
     const raw = JSON.stringify(sharedDocument(state));
     window.localStorage.setItem(STORAGE_KEY, raw);
     persistedRaw = raw;
-    baseline = clone(state);
+    // The baseline only needs the shared collections; parsing the text just
+    // written spares a second serialisation of the whole state.
+    baseline = JSON.parse(raw);
     writeDeviceState();
     if (options.push !== false) scheduleSharedPush();
     return true;
@@ -715,6 +722,7 @@ function adoptSharedDoc(doc) {
   }
   settleDeviceFields();
   sharedSync.base = clone(sharedDocument(remote));
+  sharedSync.baseRaw = null;
   const holdsMore = sharedFingerprint(state) !== sharedFingerprint(remote);
   saveState({ push: false });
   renderAll();
@@ -741,6 +749,7 @@ async function pullShared() {
   setSyncStatus("connected");
   if (result.status === "corrupt") {
     sharedSync.base = null;
+    sharedSync.baseRaw = null;
     showToast("Die gemeinsame Datei war beschädigt. Der Server hat sie gesichert; sie wird durch die Daten dieses Browsers ersetzt.");
     scheduleSharedPush(0);
   } else if (result.status === "empty") {
@@ -749,10 +758,26 @@ async function pullShared() {
     if (!isUntouchedDemo()) scheduleSharedPush(0);
   } else if (result.status === "changed") {
     if (adoptSharedDoc(result.doc)) scheduleSharedPush(0);
-  } else if (wasOffline || !sharedSync.base || sharedFingerprint(state) !== sharedFingerprint(sharedSync.base)) {
+  } else if (wasOffline || holdsUnsentChanges()) {
     // Unchanged on the server, but this tab holds something it never sent (offline, closed early).
     scheduleSharedPush(0);
   }
+}
+
+/**
+ * Whether this tab holds data the shared file lacks. The canonical comparison
+ * (sorted keys) costs two serialisations of the whole state, so the plain
+ * text of the last synchronised document is compared first: equal text proves
+ * equal data. Only when the text differs (a change, or merely another key
+ * order) is the canonical check run, and its verdict "equal" is remembered.
+ */
+function holdsUnsentChanges() {
+  if (!sharedSync.base) return true;
+  const raw = JSON.stringify(sharedDocument(state));
+  if (raw === sharedSync.baseRaw) return false;
+  const differs = sharedFingerprint(state) !== sharedFingerprint(sharedSync.base);
+  if (!differs) sharedSync.baseRaw = raw;
+  return differs;
 }
 
 function scheduleSharedPush(delay = 400) {
@@ -773,9 +798,11 @@ async function pushShared() {
   sharedSync.pushing = (async () => {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const doc = sharedDocument(state);
-      const result = await sharedSync.store.push(JSON.stringify(doc));
+      const raw = JSON.stringify(doc);
+      const result = await sharedSync.store.push(raw);
       if (result.status === "ok") {
-        sharedSync.base = clone(doc);
+        sharedSync.base = JSON.parse(raw);
+        sharedSync.baseRaw = raw;
         setSyncStatus("connected");
         return;
       }
@@ -1149,22 +1176,46 @@ function getPlanningContext() {
   return ui.planContext || refreshPlanningContext();
 }
 
-function renderAll() {
+/**
+ * Renders the content of one view from the current indices and planning
+ * context. Hidden views are not rendered: applyView() renders a view when it
+ * is shown, so it is always drawn from the latest state.
+ */
+function renderViewContent(view) {
+  if (view === "day") renderDayView();
+  if (view === "week") {
+    renderHero();
+    renderFocus();
+    renderBoard();
+    renderForecast();
+  }
+  if (view === "review") renderReview();
+  if (view === "calendar") renderCalendar();
+  if (view === "ideas") renderIdeas();
+}
+
+/**
+ * One render pass. Shared indices and the planning context are built once;
+ * only the visible view is drawn. `allViews` draws every view (tests, debug).
+ */
+function renderAll(options = {}) {
   prepareTaskIndex();
   ui.inRenderPass = true;
   try {
     refreshPlanningContext();
     ui.deadlines = ui.planContext.deadlines;
+    // The task dialog reads the calibration; it must not depend on the week view being drawn.
+    ui.calibration = ui.planContext.calibration;
     renderWeekChrome();
-    renderDayView();
-    renderHero();
-    renderFocus();
-    renderBoard();
-    renderForecast();
-    renderReview();
-    if (ui.view === "calendar") renderCalendar();
+    // Every pass is a new generation; a view remembers the generation it was
+    // drawn from, so showing it again redraws only when something changed.
+    ui.renderGeneration = (ui.renderGeneration || 0) + 1;
+    const views = options.allViews ? VIEW_ORDER : [ui.view];
+    views.forEach((view) => {
+      renderViewContent(view);
+      ui.drawnGeneration[view] = ui.renderGeneration;
+    });
     renderIdeasTabCount();
-    if (ui.view === "ideas") renderIdeas();
     updateDocumentTitle();
     syncLiveTicker();
   } finally {
@@ -1260,6 +1311,8 @@ function renderDayView() {
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
+  // The day has its own focus search box; it must not wait for the week view to be drawn.
+  renderFocusSearch();
 }
 
 function renderDayStrip(selectedDay) {
@@ -2106,7 +2159,9 @@ function taskCardMarkup(task, index) {
 }
 
 function renderBoard() {
-  const previousScroll = dom.board.scrollLeft;
+  // Reading scrollLeft forces a layout; a hidden board has no scroll position to keep.
+  const visible = !dom.weekView.hidden;
+  const previousScroll = visible ? dom.board.scrollLeft : 0;
   const days = weekDays();
   const today = isoDate(new Date());
   const ctx = getPlanningContext();
@@ -2160,7 +2215,7 @@ function renderBoard() {
     `;
   }).join("");
 
-  dom.board.scrollLeft = previousScroll;
+  if (visible) dom.board.scrollLeft = previousScroll;
 }
 
 /* --------------------------------------------------------------------------
@@ -3529,7 +3584,8 @@ function renderKeyboardHints() {
     .join("");
 }
 
-function applyView(view) {
+/** Shows a view without drawing its content (init draws everything once in renderAll). */
+function showView(view) {
   dom.dayView.hidden = view !== "day";
   dom.weekView.hidden = view !== "week";
   dom.reviewView.hidden = view !== "review";
@@ -3538,10 +3594,26 @@ function applyView(view) {
   syncViewTabs();
   renderKeyboardHints();
   updateDocumentTitle();
-  if (view === "day") renderDayView();
-  if (view === "review") renderReview();
-  if (view === "calendar") renderCalendar();
-  if (view === "ideas") renderIdeas();
+}
+
+function applyView(view) {
+  showView(view);
+  // Hidden views are not kept up to date: the newly shown one is drawn now,
+  // unless it was already drawn from the latest render pass.
+  const todayKey = isoDate(new Date());
+  const current = ui.drawnGeneration[view] === ui.renderGeneration
+    && ui.planContext && ui.planContext.todayKey === todayKey;
+  if (!current) {
+    ui.inRenderPass = true;
+    try {
+      if (!ui.planContext || ui.planContext.todayKey !== todayKey) refreshPlanningContext();
+      renderViewContent(view);
+      ui.drawnGeneration[view] = ui.renderGeneration;
+    } finally {
+      ui.inRenderPass = false;
+    }
+  }
+  if (state.activeTimer) updateLiveUI();
 }
 
 function switchView(view) {
@@ -7054,7 +7126,8 @@ function handleDayChange(todayKey, previousKey) {
    -------------------------------------------------------------------------- */
 
 populateCategorySelect();
-applyView(ui.view);
+// Only show the view here; renderAll() below draws it once (no double render on start).
+showView(ui.view);
 darkScheme.addEventListener("change", () => applyTheme(storedTheme()));
 
 const isLocalServer = window.location.protocol === "http:"
@@ -7154,6 +7227,7 @@ Object.assign(window, {
   isFocusable,
   focusCandidates,
   weekDays,
+  applyView,
   isoDate,
 });
 
