@@ -9,7 +9,7 @@
 | Methode & Pfad | Zweck & Verhalten |
 |---|---|
 | `GET /`, `GET /<asset>`, `HEAD …` | Liefert ausschließlich freigegebene Dateien aus der statischen Whitelist (`index.html`, `styles.css`, `favicon.svg`, `woche.ico`, `js/<modul>.js`). Alles andere liefert `404`. |
-| `GET /__health` | Lebenszeichen (`200`, `{"app":"woche",…}`), damit ein zweiter Start über `start.bat` den laufenden Server erkennt. |
+| `GET /__health` | Lebenszeichen (`200`, `{"app":"woche","ok":true,"build":"<16 hex>"}`), damit ein zweiter Start über `start.bat` den laufenden Server erkennt. `build` ist der Fingerabdruck (SHA-256, 16 Zeichen) des `serve.ps1`, mit dem der Server gestartet wurde. Weicht er vom `serve.ps1` auf der Platte ab oder fehlt er (ältere Version), beendet der neue Start den alten Server über `/__shutdown` und übernimmt denselben Port. |
 | `POST /__shutdown` | Beendet den lokalen Server sauber. Erfordert `Origin: http://127.0.0.1:<Port>`, `X-Woche-Shutdown: 1` und `Sec-Fetch-Site: same-origin` (sonst `403`). |
 | `GET /api/state` | Liefert die gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` samt starkem SHA-256-`ETag`. Unterstützt `If-None-Match` → `304 Not Modified`. Existiert keine Datei, antwortet der Server mit `200`, Body `null` und `ETag: "empty"`. |
 | `PUT /api/state` | Schreibt `state.json` atomisch (`state.json.tmp` → `File.Replace`) und legt zuvor max. alle 10 Minuten ein Backup an. Liefert `200` mit neuem `ETag` oder `412 Precondition Failed` samt aktuellem Stand und aktuellem `ETag`. |
