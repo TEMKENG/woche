@@ -7,6 +7,7 @@
     "lint": "eslint -c tests/eslint.config.mjs js",
     "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\"",
     "prepare:frontend": "node scripts/prepare-frontend.mjs",
+    "docs:api": "node scripts/generate-api-docs.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "changelog:day": "node scripts/changelog-day.mjs",
     "tauri": "tauri",

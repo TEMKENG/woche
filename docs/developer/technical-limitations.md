@@ -1,6 +1,6 @@
 # Technische Einschränkungen & offene Befunde
 
-Diese Seite dokumentiert bekannte technische Grenzen der aktuellen Architektur sowie offene, per `xfail` abgesicherte Befunde aus [tests/BERICHT.md](../../tests/BERICHT.md).
+Diese Seite dokumentiert bekannte technische Grenzen der aktuellen Architektur sowie offene, per `xfail` abgesicherte Befunde aus [tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md).
 
 ---
 
@@ -47,4 +47,4 @@ Diese Befunde sind als `@pytest.mark.xfail(strict=True)` in der Testsuite verank
 - [docs/synchronization-analysis.md](../synchronization-analysis.md) — detaillierte Analyse T1–T7, Optionen A–G und Umsetzungsstand
 - [docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md) — Scope-Entscheidungen zum Lückenlotsen
 - [docs/feature-ideas.md](../feature-ideas.md) — Produktideen-Backlog für künftige Erweiterungen
-- [tests/BERICHT.md](../../tests/BERICHT.md) — vollständiger historischer Audit-Bericht
+- [tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md) — vollständiger historischer Audit-Bericht

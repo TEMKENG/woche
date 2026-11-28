@@ -61,7 +61,7 @@ Basis für alle Entwicklungsarbeiten ist `develop` (Releases wandern von `develo
    - Benutzerrelevante Änderungen → `docs/user/`
    - Technische Änderungen → `docs/developer/`
    - UI-Änderungen → Screenshots über `tests/readme_screenshots.py` neu erzeugen (`docs/user/assets/screenshots/`)
-   - Wesentliche Änderungen → unter `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md) nach Keep-a-Changelog-Abschnitten (*Added*, *Changed*, *Fixed*, *Improved*, *Security*, *Documentation*). Verweise mit PR-Nummer und Commit (`` [`abc1234`] ``), **nie mit Branch-Namen**: Branches werden nach dem Merge gelöscht. Siehe [Versionen und Tage](#versionen-und-tage-changelog).
+   - Wesentliche Änderungen → unter `## [Unreleased]` in [CHANGELOG.md](https://github.com/TEMKENG/woche/blob/develop/CHANGELOG.md) nach Keep-a-Changelog-Abschnitten (*Added*, *Changed*, *Fixed*, *Improved*, *Security*, *Documentation*). Verweise mit PR-Nummer und Commit (`` [`abc1234`] ``), **nie mit Branch-Namen**: Branches werden nach dem Merge gelöscht. Siehe [Versionen und Tage](#versionen-und-tage-changelog).
 3. **Pull Request gegen `develop` erstellen:**
    - Klarer Titel mit Conventional-Commit-Präfix (`feat:`, `fix:`, `docs:`, `refactor:`)
    - Beschreibung: Problem, Lösung, geänderte Komponenten, Testergebnisse, ggf. Screenshots und Risiken/Migrationen

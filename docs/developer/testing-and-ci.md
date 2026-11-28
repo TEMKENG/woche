@@ -45,7 +45,7 @@ Alle 28 Testdateien steuern die echte App im Browser; reine JS-Module werden üb
 
 - **Mehr-Tab- & Mehrbrowser-Tests:** Nutzen zwei `Page`-Objekte im selben `BrowserContext` (für `storage`-Events) bzw. zwei getrennte Browser (Edge & Chrome gegen einen temporären `WOCHE_DATA_DIR`-Server in `test_shared_state.py`).
 - **Fake-Clock:** Zeitabhängige Tests (Mitternacht, Sommer-/Winterzeit, Timer-Split) nutzen `page.clock.install(...)` und `page.clock.fast_forward(...)`. Unter Fake-Clock darf nicht auf `requestAnimationFrame` gewartet werden – dafür existiert `wait_for_condition()` in `tests/conftest.py`.
-- **`xfail(strict=True)`-Konvention:** Dokumentiert bekannte, noch offene Befunde aus [tests/BERICHT.md](../../tests/BERICHT.md). Wird ein Befund behoben, meldet pytest `XPASS` als Fehler – dann die `xfail`-Markierung entfernen, damit der Test als normaler Regressionstest weiterläuft.
+- **`xfail(strict=True)`-Konvention:** Dokumentiert bekannte, noch offene Befunde aus [tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md). Wird ein Befund behoben, meldet pytest `XPASS` als Fehler – dann die `xfail`-Markierung entfernen, damit der Test als normaler Regressionstest weiterläuft.
 
 ---
 
@@ -67,7 +67,7 @@ cd tests
 
 ## CI/CD (GitHub Actions)
 
-Der Workflow [`.github/workflows/quality.yml`](../../.github/workflows/quality.yml) läuft auf `windows-latest` (`timeout-minutes: 30`, `WOCHE_BROWSER: msedge`) bei Pull Requests auf Code-, Test- oder Konfigurationsänderungen sowie per `workflow_dispatch`:
+Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/workflows/quality.yml) läuft auf `windows-latest` (`timeout-minutes: 30`, `WOCHE_BROWSER: msedge`) bei Pull Requests auf Code-, Test- oder Konfigurationsänderungen sowie per `workflow_dispatch`:
 
 1. `npm ci`
 2. `npm run lint` (ESLint)
@@ -76,7 +76,7 @@ Der Workflow [`.github/workflows/quality.yml`](../../.github/workflows/quality.y
 5. `Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit`
 6. `python -m pytest tests -q`
 
-Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml)) hält GitHub Actions, npm- und pip-Abhängigkeiten automatisch aktuell.
+Dependabot ([`.github/dependabot.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/dependabot.yml)) hält GitHub Actions, npm- und pip-Abhängigkeiten automatisch aktuell.
 
 ---
 

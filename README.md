@@ -37,6 +37,7 @@ Hier findest du verständliche Schritt-für-Schritt-Anleitungen zur Einrichtung,
 - [Erste Schritte (App-Installation, Starten, Beenden, Autostart)](docs/user/getting-started.md)
 - [Alltag mit `woche.`](docs/user/user-guide.md)
 - [Planung, Kalender & Assistenten](docs/user/planning-and-calendar.md)
+- [Ziele (Idee → Ziel → Aufgaben)](docs/user/goals.md)
 - [Daten, Backup & mehrere Browser](docs/user/data-backup-and-restore.md)
 - [Tastaturkürzel](docs/user/keyboard-shortcuts.md)
 
@@ -50,5 +51,15 @@ Hier findest du die technische Architektur, das Datenmodell, die Synchronisierun
 - [Datenmodell & Migrationen](docs/developer/data-model.md)
 - [Persistenz & Synchronisierung](docs/developer/persistence-and-synchronization.md)
 - [Testing & CI/CD](docs/developer/testing-and-ci.md)
+- [Code- & API-Referenz (generiert via `npm run docs:api`)](docs/developer/code-reference/index.md)
 - [Desktop-, Android- & Weekly-Release (Tauri v2)](docs/developer/desktop-mobile-release.md)
 - [Änderungsprotokoll (`CHANGELOG.md`)](CHANGELOG.md)
+
+### Dokumentationswebsite lokal bauen (MkDocs Material)
+
+```bash
+pip install -r requirements-docs.txt
+npm run docs:api
+mkdocs serve
+mkdocs build --strict
+```

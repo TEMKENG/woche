@@ -19,6 +19,16 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
+- **Ziele-System (`Idee → Ziel → Aufgaben`, `js/goals.js`)**:
+  - Bestehende Ideen aus der Ideen-Inbox lassen sich idempotent in längerfristige Ziele umwandeln (`In Ziel umwandeln`), ohne neue Top-Level-Collection (`kind: "goal"`, `goalStatus`, `targetDate`, `convertedAt` in `state.ideas`; `task.goalId` auf Aufgaben).
+  - Neue Ansicht **Ziele** (`6`) mit Statusfiltern (`Aktiv`, `Pausiert`, `Erreicht`, `Archiviert`), Suche, deterministischer Fortschrittsanzeige aus verknüpften Aufgaben, direkter Aufgabenerstellung aus Zielen, Ziel-Auswahl im Aufgabendialog (inkl. Konfliktschutz in `DIALOG_FIELDS`) und dezenten Ziel-Chips auf Aufgabenkarten.
+  - Sicheres Löschen eines Ziels entfernt niemals zugeordnete Aufgaben (löst nur `goalId`, inkl. Rückgängig und Sync-Merge-Schutz in `sync-merge.js`).
+- **Mehrwochen-Bugwellen-Simulator & Wellenbrecher (Runde 4, `js/bow-wave.js`)**:
+  - Ausgewählte Innovation der 5-Subagent-Runde 4 (Platz 1, 4,65/5): deterministischer 21-Tage-Vorwärts-Überlauf-Fluss über den bestehenden `PlanningContext` (Zero-Schema, ab Tag 1 nutzbar).
+  - Zeigt bei echter Stau-Welle im `#forecastPanel` der aktuellen Woche bis zu zwei konfliktfreie Wellenbrecher-Aufgaben zum 1-Klick-Vorziehen mit Rückgängig.
+- **MkDocs-Material-Dokumentationswebsite & generierte Code-Referenz**:
+  - Neue `mkdocs.yml`, `requirements-docs.txt`, `docs/index.md`, `docs/user/goals.md`, `docs/decisions/index.md` und automatischer API-/Dateireferenz-Generator (`scripts/generate-api-docs.mjs`, `npm run docs:api`) für JavaScript, Rust, PowerShell und Python (`docs/developer/code-reference/`).
+  - Ergänzte Rustdoc-`///`-Kommentare in `src-tauri/src/lib.rs`, PowerShell Comment-Based Help in `serve.ps1` und JSDoc in neuen Modulen.
 - **Wiederkehr-Gedächtnis** (#40, [`41f7fd1`], ausgewählt in Multi-Agent-Runde 3, siehe [docs/feature-ideas.md](docs/feature-ideas.md)): `woche.` erkennt aus erledigten Einzelaufgaben, was sich unbemerkt wiederholt, und schlägt es rechtzeitig wieder vor.
   - **Rhythmen** (ab 3 Erledigungen, stabiler Abstand von 7 bis 400 Tagen), **jährliche Rhythmen** und das **Echo vom letzten Jahr** für Lebensbereiche wie Finanzen, Behörden und Familie.
   - **Wochenansicht:** Band „Steht wieder an.“ unter dem Wochen-Wetter mit höchstens 3 Vorschlägen, Erklärzeile („meist alle 6 Wochen · 4× erledigt · ~50 Min“), Zykluslinie und den Aktionen *Einplanen*, *Als Serie anlegen*, *Später*, *Nicht mehr vorschlagen*, jeweils mit Rückgängig.

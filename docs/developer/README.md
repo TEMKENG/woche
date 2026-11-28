@@ -14,6 +14,7 @@ Zentrale technische Dokumentation für Entwickler und Maintainer von `woche.` �
 | [Persistenz & Synchronisierung](persistence-and-synchronization.md) | `localStorage`, gemeinsame lokale Datei (`state.json`), ETag/`If-Match`, `412`, feldbasierter Merge, Grabsteine, Dialog-Konflikte und Backups |
 | [Lokale Server-API](api-reference.md) | `serve.ps1`-Endpunkte, Datei-Whitelist, Sicherheitsmodell (Host, Origin, `X-Woche-Client`, CSP, Limits) |
 | [Testing & CI/CD](testing-and-ci.md) | pytest, Playwright (Edge/Chrome), ESLint, Secretlint, PSScriptAnalyzer, GitHub Actions, Mehr-Tab-/Mehrbrowser-Tests und Screenshot-Skript |
+| [Code- & API-Referenz](code-reference/index.md) | Automatisch generierte Modul-, Funktions- und Dateireferenz (`npm run docs:api`) für JavaScript, Rust, PowerShell und Python |
 | [Desktop-, Android- & Weekly-Release (Tauri v2)](desktop-mobile-release.md) | Tauri-v2-Architektur, lokaler Build für Windows/macOS/Linux/Android, Auto-Updater-Signing und wöchentlicher GitHub-Release-Workflow |
 | [Erweitern & Entwicklungsworkflow](extending-and-workflow.md) | Praxisbeispiele (neues Modul, Aufgabenfeld, Tests, Docs) sowie Branch-Konventionen, Pull Requests, Review und CHANGELOG-Pflege |
 | [Designsystem](design-system.md) | Tokens, Regeln für feste Flächen, Kopfgrammatik, Touch-Trefferflächen, Bewegung, Prüfung |
@@ -24,11 +25,11 @@ Zentrale technische Dokumentation für Entwickler und Maintainer von `woche.` �
 
 ## Weitere technische Referenzen
 
-- **[CHANGELOG.md](../../CHANGELOG.md)** — chronologische Änderungshistorie mit PR-Referenzen und technischen Details
+- **[CHANGELOG.md](https://github.com/TEMKENG/woche/blob/develop/CHANGELOG.md)** — chronologische Änderungshistorie mit PR-Referenzen und technischen Details
 - **[docs/feature-ideas.md](../feature-ideas.md)** — langfristiges Produktideen-Backlog mit Multi-Agent-Analysen und Bewertungsmatrizen
 - **[docs/synchronization-analysis.md](../synchronization-analysis.md)** — historische Analyse und Stufenplan der Synchronisierung (Stufen 0–3)
 - **[docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md)** — Architekturentscheidung zum Lückenlotsen
-- **[tests/BERICHT.md](../../tests/BERICHT.md)** — historisches Qualitäts-Audit (Befunde B01–B22, FMEA)
+- **[tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md)** — historisches Qualitäts-Audit (Befunde B01–B22, FMEA)
 
 ---
 
