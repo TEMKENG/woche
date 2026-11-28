@@ -53,7 +53,7 @@ Der Workflow `.github/workflows/release.yml` läuft automatisch **jeden Sonntag 
 
 Ablauf:
 1. Prüft, ob es auf `main` neue Commits seit dem letzten `v*`-Tag gibt (überspringt sonst ohne leeres Release).
-2. Erhöht die Version automatisch in `package.json` (Single Source of Truth) und synchronisiert `src-tauri/Cargo.toml` (`scripts/bump-version.mjs`), erstellt Commit + Tag `vX.Y.Z`.
+2. Nimmt die Version aus `package.json` (Single Source of Truth). Sie wird schon beim Tagesabschluss gesetzt (`npm run changelog:day`, eine Version pro Übernahmetag, siehe [Versionen und Tage](extending-and-workflow.md#versionen-und-tage-changelog)). Der Workflow erstellt den Tag `vX.Y.Z`. Gibt es ihn schon, entfällt der Release. Nur bei manuellem Start mit `bump: patch|minor|major` erhöht er selbst (`scripts/bump-version.mjs`, inkl. `src-tauri/Cargo.toml`) und committet.
 3. Baut parallel:
    - **Windows:** `.exe` (NSIS-Installer mit Sprachauswahl DE/EN/FR, ohne Admin-Rechte, mit `woche.`-Branding) & `.msi` (`de-DE`, `en-US`, `fr-FR`)
    - **macOS:** Universal `.dmg` (Apple Silicon & Intel)
