@@ -38,6 +38,7 @@ export function categoryIcon(key) {
 }
 
 export const PRIORITY_LABELS = { high: "Hoch", normal: "Normal", low: "Niedrig" };
+export const GOAL_STATUSES = { active: "Aktiv", paused: "Pausiert", achieved: "Erreicht", archived: "Archiviert" };
 
 /** Cleans the per-task fields an occurrence may override (also used for completion snapshots). */
 function sanitizeOverrides(raw) {
@@ -107,10 +108,13 @@ function cleanTime(value, fallback) {
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-/** Validates one stored idea; returns null for anything unusable. */
-const IDEA_FIELDS = new Set(["id", "title", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta"]);
+/** Validates one stored idea (or goal, when `kind === "goal"`); returns null for anything unusable. */
+const IDEA_FIELDS = new Set([
+  "id", "title", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
+  "kind", "goalStatus", "targetDate", "convertedAt",
+]);
 const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "meta",
+  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
 const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
@@ -133,16 +137,27 @@ export function normalizeIdea(raw, now = Date.now()) {
     && typeof raw.convertedTo.taskId === "string" && ID_PATTERN.test(raw.convertedTo.taskId.split("~")[0])
     ? { taskId: raw.convertedTo.taskId.slice(0, 100), day: /^\d{4}-\d{2}-\d{2}$/.test(raw.convertedTo.day) ? raw.convertedTo.day : null }
     : null;
+  const isGoalRecord = raw.kind === "goal";
   const idea = {
     id: raw.id,
     title,
     notes: String(raw.notes || "").slice(0, IDEA_NOTES_MAX),
     category: cleanCategory(raw.category),
     archived: Boolean(raw.archived) || Boolean(converted),
-    convertedTo: converted,
+    convertedTo: isGoalRecord ? null : converted,
     createdAt,
     updatedAt: cleanTime(raw.updatedAt, createdAt),
   };
+  if (isGoalRecord) {
+    const rawStatus = Object.prototype.hasOwnProperty.call(GOAL_STATUSES, raw.goalStatus)
+      ? raw.goalStatus
+      : (raw.archived ? "archived" : "active");
+    idea.kind = "goal";
+    idea.goalStatus = rawStatus;
+    idea.targetDate = isISODate(raw.targetDate) ? raw.targetDate : null;
+    idea.convertedAt = cleanTime(raw.convertedAt, createdAt);
+    idea.archived = rawStatus === "archived";
+  }
   return passThrough(withMeta(idea, raw), raw, IDEA_FIELDS);
 }
 
@@ -250,6 +265,11 @@ export function normalizeState(raw) {
     throw new Error("Ungültiges Datenformat");
   }
 
+  // Ideas (including goals with kind === "goal") are normalized first so task.goalId
+  // can be checked against valid goal IDs without leaving orphaned references.
+  const ideas = normalizeIdeas(source.ideas);
+  const validGoalIds = new Set(ideas.filter((item) => item.kind === "goal").map((item) => item.id));
+
   const usedIds = new Set();
   const tasks = source.tasks.map((task, index) => {
     if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
@@ -290,6 +310,10 @@ export function normalizeState(raw) {
       // Optional "spätestens fertig am"; only single tasks have one. A deadline
       // before the planned day is kept: the task then shows it is too late.
       deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
+      // Optional link to a goal stored in state.ideas (kind === "goal").
+      goalId: typeof task.goalId === "string" && ID_PATTERN.test(task.goalId) && validGoalIds.has(task.goalId)
+        ? task.goalId
+        : null,
     };
     return passThrough(withMeta(clean, task), task, TASK_FIELDS);
   }).filter(Boolean);
@@ -393,8 +417,8 @@ export function normalizeState(raw) {
     version: 1,
     tasks,
     sessions,
-    // Ideas are kept apart from tasks; older data without them gets an empty inbox.
-    ideas: normalizeIdeas(source.ideas),
+    // Ideas (including goals) are kept apart from tasks; older data without them gets an empty inbox.
+    ideas,
     focusTaskId,
     activeTimer,
     isDemo: Boolean(source.isDemo),

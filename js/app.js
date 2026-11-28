@@ -104,6 +104,19 @@ import {
 } from "./deadline.js";
 import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 import {
+  computeGoalProgress,
+  convertIdeaToGoal,
+  createGoal,
+  filterGoals,
+  GOAL_STATUSES,
+  goalsFromIdeas,
+  goalTasks,
+  isGoal,
+  isPlainIdea,
+  sortGoals,
+  taskDraftFromGoal,
+} from "./goals.js";
+import {
   applyInPlace,
   clone,
   markRestored,
@@ -136,6 +149,7 @@ import {
   IMPACT_SEVERITY,
   suggestBestAlternative,
 } from "./plan-impact.js";
+import { findWaveBreakers, simulateBowWave } from "./bow-wave.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -223,6 +237,29 @@ const dom = {
   saveIdeaBtn: document.getElementById("saveIdeaBtn"),
   deleteIdeaBtn: document.getElementById("deleteIdeaBtn"),
   convertIdeaBtn: document.getElementById("convertIdeaBtn"),
+  convertIdeaToGoalBtn: document.getElementById("convertIdeaToGoalBtn"),
+  goalsView: document.getElementById("goalsView"),
+  goalsTabCount: document.getElementById("goalsTabCount"),
+  newGoalBtn: document.getElementById("newGoalBtn"),
+  goalsStatusFilter: document.getElementById("goalsStatusFilter"),
+  goalSearch: document.getElementById("goalSearch"),
+  goalSearchClear: document.getElementById("goalSearchClear"),
+  goalsCount: document.getElementById("goalsCount"),
+  goalsList: document.getElementById("goalsList"),
+  goalsEmpty: document.getElementById("goalsEmpty"),
+  goalDialog: document.getElementById("goalDialog"),
+  goalForm: document.getElementById("goalForm"),
+  goalDialogKicker: document.getElementById("goalDialogKicker"),
+  goalDialogHeading: document.getElementById("goalDialogHeading"),
+  goalTitle: document.getElementById("goalTitle"),
+  goalNotes: document.getElementById("goalNotes"),
+  goalCategory: document.getElementById("goalCategory"),
+  goalStatus: document.getElementById("goalStatus"),
+  goalTargetDate: document.getElementById("goalTargetDate"),
+  saveGoalBtn: document.getElementById("saveGoalBtn"),
+  deleteGoalBtn: document.getElementById("deleteGoalBtn"),
+  taskGoal: document.getElementById("taskGoal"),
+  taskGoalField: document.getElementById("taskGoalField"),
   importIdeaCount: document.getElementById("importIdeaCount"),
   deadlineField: document.getElementById("deadlineField"),
   taskDeadline: document.getElementById("taskDeadline"),
@@ -306,6 +343,9 @@ const dom = {
   forecastLeftover: document.getElementById("forecastLeftover"),
   forecastLeftoverText: document.getElementById("forecastLeftoverText"),
   forecastCarryBtn: document.getElementById("forecastCarryBtn"),
+  bowWaveNotice: document.getElementById("bowWaveNotice"),
+  bowWaveSummary: document.getElementById("bowWaveSummary"),
+  bowWaveActions: document.getElementById("bowWaveActions"),
   rhythmPanel: document.getElementById("rhythmPanel"),
   rhythmLead: document.getElementById("rhythmLead"),
   rhythmList: document.getElementById("rhythmList"),
@@ -451,7 +491,7 @@ const rememberedView = (() => {
 })();
 
 const ui = {
-  view: ["week", "calendar", "ideas"].includes(rememberedView) ? rememberedView : "day",
+  view: ["week", "calendar", "ideas", "goals"].includes(rememberedView) ? rememberedView : "day",
   // Render generations: see renderAll() and applyView().
   renderGeneration: 0,
   drawnGeneration: {},
@@ -459,10 +499,13 @@ const ui = {
   editingId: null,
   // One query for the focus search of the day and the week panel.
   focusQuery: "",
-  // Ideen-Inbox: the idea open in its dialog, the idea being turned into a task, the search.
+  // Ideen-Inbox & Ziele: dialog state, search and filters.
   editingIdeaId: null,
   fromIdeaId: null,
   ideaQuery: "",
+  editingGoalId: null,
+  goalFilter: "all",
+  goalQuery: "",
   // Kipppunkte and shared planning context, computed once per renderAll.
   deadlines: new Map(),
   planContext: null,
@@ -523,7 +566,7 @@ applyTheme(storedTheme());
 
 const initialParams = new URLSearchParams(window.location.search);
 const requestedView = initialParams.get("view");
-if (["day", "week", "calendar", "review", "ideas"].includes(requestedView)) ui.view = requestedView;
+if (["day", "week", "calendar", "review", "ideas", "goals"].includes(requestedView)) ui.view = requestedView;
 if (CALENDAR_MODES.includes(initialParams.get("cal"))) ui.calendarMode = initialParams.get("cal");
 if (initialParams.get("week") && isISODate(initialParams.get("week"))) {
   ui.anchor = parseISODate(initialParams.get("week"));
@@ -1213,6 +1256,7 @@ function renderViewContent(view) {
   if (view === "review") renderReview();
   if (view === "calendar") renderCalendar();
   if (view === "ideas") renderIdeas();
+  if (view === "goals") renderGoals();
 }
 
 /**
@@ -1237,6 +1281,7 @@ function renderAll(options = {}) {
       ui.drawnGeneration[view] = ui.renderGeneration;
     });
     renderIdeasTabCount();
+    renderGoalsTabCount();
     updateDocumentTitle();
     syncLiveTicker();
   } finally {
@@ -1491,6 +1536,7 @@ function dayTaskMarkup(task) {
           <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${category.label}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
+          ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
         <h3>${escapeHtml(task.title)}</h3>
@@ -2174,6 +2220,7 @@ function taskCardMarkup(task, index) {
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
         ${actual}
+        ${goalBadgeMarkup(task, true)}
       </div>
     </article>
   `;
@@ -2418,6 +2465,58 @@ function renderForecast() {
     const more = leftovers.length > 2 ? ` und ${leftovers.length - 2} weitere` : "";
     dom.forecastLeftoverText.textContent = `${leftovers.length} ${plural(leftovers.length, "Aufgabe", "Aufgaben")} von vergangenen Tagen noch offen: ${titles}${more}.`;
   }
+  renderBowWave();
+}
+
+/**
+ * Renders the Multi-Week Bow-Wave notice inside `#forecastPanel` when the
+ * 21-day forward-overflow simulation detects a congestion wave in the current
+ * planning horizon, offering up to 2 concrete Wave-Breaker pull-forward actions.
+ */
+function renderBowWave() {
+  if (!dom.bowWaveNotice) return;
+  if (!isCurrentWeek()) {
+    dom.bowWaveNotice.hidden = true;
+    return;
+  }
+  const context = getPlanningContext();
+  const wave = simulateBowWave(context);
+  if (!wave.hasWave) {
+    dom.bowWaveNotice.hidden = true;
+    return;
+  }
+  const breakers = findWaveBreakers(context, wave, { maxSuggestions: 2 });
+  const peakDayLabel = wave.peakDay ? formatDayShort(parseISODate(wave.peakDay)) : "";
+  const peakText = formatDuration(wave.peakOverflowMinutes * 60, "short");
+  dom.bowWaveSummary.textContent = `Bugwelle voraus: Ab ${formatDayShort(parseISODate(wave.waveStartDay))} staut sich Arbeit über den Rahmen (Spitze ${peakText} am ${peakDayLabel}).`;
+  dom.bowWaveActions.innerHTML = breakers.map((item) => `
+    <li class="bow-wave-item">
+      <span><strong>${escapeHtml(item.task.title)}</strong> (${escapeHtml(formatDuration(item.minutes * 60, "short"))}, bisher ${escapeHtml(formatDayShort(parseISODate(item.fromDay)))})</span>
+      <button type="button" class="triage-btn is-primary" data-wave-task="${escapeHtml(item.task.id)}" data-wave-target="${escapeHtml(item.toDay)}">Auf ${escapeHtml(formatDayShort(parseISODate(item.toDay)))} vorziehen</button>
+    </li>
+  `).join("");
+  dom.bowWaveActions.hidden = breakers.length === 0;
+  dom.bowWaveNotice.hidden = false;
+}
+
+if (dom.bowWaveActions) {
+  dom.bowWaveActions.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-wave-task]");
+    if (!btn) return;
+    const taskId = btn.dataset.waveTask;
+    const targetDay = btn.dataset.waveTarget;
+    if (!taskId || !isISODate(targetDay)) return;
+    const task = taskById(taskId);
+    if (!task) return;
+    const previousDay = task.day;
+    moveTask(taskId, targetDay);
+    showToast(`Vorgezogen: „${task.title}“ auf ${formatDayShort(parseISODate(targetDay))}.`, {
+      label: "Rückgängig",
+      action: () => {
+        moveTask(taskId, previousDay);
+      },
+    });
+  });
 }
 
 function carryOverLeftovers() {
@@ -3432,6 +3531,7 @@ const FIELD_LABELS = {
   estimate: "Dauer",
   time: "Uhrzeit",
   deadline: "Frist",
+  goalId: "Ziel",
   repeat: "Wiederholung",
   done: "Erledigt-Status",
   archived: "Archiv-Status",
@@ -3570,13 +3670,14 @@ function syncViewTabs() {
   });
 }
 
-const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas"];
+const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas", "goals"];
 const KEYBOARD_HINTS = {
-  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  goals: [["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
 };
 
 /**
@@ -3588,7 +3689,7 @@ const KEYBOARD_HINTS = {
 function withTransition(direction, update) {
   update();
   if (reducedMotion.matches) return;
-  const view = [dom.dayView, dom.weekView, dom.reviewView, dom.ideasView].find((element) => element && !element.hidden);
+  const view = [dom.dayView, dom.weekView, dom.reviewView, dom.ideasView, dom.goalsView].find((element) => element && !element.hidden);
   if (!view) return;
   view.classList.remove("is-entering-next", "is-entering-prev");
   void view.offsetWidth;
@@ -3612,6 +3713,7 @@ function showView(view) {
   dom.reviewView.hidden = view !== "review";
   dom.calendarView.hidden = view !== "calendar";
   dom.ideasView.hidden = view !== "ideas";
+  if (dom.goalsView) dom.goalsView.hidden = view !== "goals";
   syncViewTabs();
   renderKeyboardHints();
   updateDocumentTitle();
@@ -4476,7 +4578,7 @@ function ideaById(ideaId) {
 
 function renderIdeasTabCount() {
   if (!dom.ideasTabCount) return;
-  const open = (state.ideas || []).filter((idea) => !idea.archived).length;
+  const open = (state.ideas || []).filter((idea) => isPlainIdea(idea) && !idea.archived).length;
   dom.ideasTabCount.hidden = open === 0;
   dom.ideasTabCount.textContent = String(open);
   dom.ideasTabCount.setAttribute("aria-label", `${open} offene ${plural(open, "Idee", "Ideen")}`);
@@ -4507,6 +4609,7 @@ function ideaRowMarkup(idea) {
     ? `${idea.convertedTo ? "" : `<button type="button" class="triage-btn" data-idea-action="restore" data-idea-id="${id}" aria-label="„${title}“ zurück in die Inbox">Zurückholen</button>`}
        <button type="button" class="triage-btn is-quiet" data-idea-action="delete" data-idea-id="${id}" aria-label="„${title}“ endgültig löschen">Löschen</button>`
     : `<button type="button" class="triage-btn is-primary" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
+       <button type="button" class="triage-btn" data-idea-action="to-goal" data-idea-id="${id}" aria-label="„${title}“ in ein Ziel umwandeln">In Ziel umwandeln</button>
        <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
   return `
     <li class="idea-row ${idea.archived ? "is-archived" : ""}" data-idea-row="${id}">
@@ -4524,8 +4627,8 @@ function renderIdeas() {
   const ideas = state.ideas || [];
   const query = ui.ideaQuery.trim();
   const { open, archived } = partitionIdeas(filterIdeas(ideas, query));
-  const totalOpen = ideas.filter((idea) => !idea.archived).length;
-  const totalArchived = ideas.length - totalOpen;
+  const totalOpen = ideas.filter((idea) => isPlainIdea(idea) && !idea.archived).length;
+  const totalArchived = ideas.filter((idea) => isPlainIdea(idea) && idea.archived).length;
 
   if (dom.ideaSearch.value !== ui.ideaQuery) dom.ideaSearch.value = ui.ideaQuery;
   dom.ideaSearchClear.hidden = !query;
@@ -4596,7 +4699,10 @@ function openIdeaDialog(ideaId = null) {
   dom.ideaCategory.value = idea && idea.category ? idea.category : "";
   dom.saveIdeaBtn.textContent = idea ? "Speichern" : "Parken";
   dom.deleteIdeaBtn.hidden = !idea;
-  dom.convertIdeaBtn.hidden = !idea || Boolean(idea.convertedTo);
+  dom.convertIdeaBtn.hidden = !idea || Boolean(idea.convertedTo) || isGoal(idea);
+  if (dom.convertIdeaToGoalBtn) {
+    dom.convertIdeaToGoalBtn.hidden = !idea || Boolean(idea.convertedTo) || Boolean(idea.archived) || isGoal(idea);
+  }
   ui.ideaFormStart = ideaFormSnapshot();
   hideCloseGuard(dom.ideaDialog);
   if (!dom.ideaDialog.open) dom.ideaDialog.showModal();
@@ -4782,6 +4888,7 @@ function handleIdeaListClick(event) {
   const action = button.dataset.ideaAction;
   if (action === "edit") openIdeaDialog(ideaId);
   else if (action === "convert") convertIdea(ideaId);
+  else if (action === "to-goal") convertIdeaToGoalAndOpen(ideaId);
   else if (action === "archive") setIdeaArchived(ideaId, true);
   else if (action === "restore") setIdeaArchived(ideaId, false);
   else if (action === "delete") deleteIdea(ideaId);
@@ -4824,6 +4931,357 @@ dom.deleteIdeaBtn.addEventListener("click", () => {
 });
 dom.convertIdeaBtn.addEventListener("click", () => {
   if (ui.editingIdeaId) convertIdea(ui.editingIdeaId);
+});
+if (dom.convertIdeaToGoalBtn) {
+  dom.convertIdeaToGoalBtn.addEventListener("click", () => {
+    const ideaId = ui.editingIdeaId;
+    closeIdeaDialog();
+    if (ideaId) convertIdeaToGoalAndOpen(ideaId);
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Ziele-System (Idee -> Ziel -> Aufgaben)
+   -------------------------------------------------------------------------- */
+
+function goalById(id) {
+  if (!id) return null;
+  const item = (state.ideas || []).find((entry) => entry.id === id);
+  return isGoal(item) ? item : null;
+}
+
+/** Subtle clickable badge on task cards linking back to the parent goal. */
+function goalBadgeMarkup(task, compact = false) {
+  if (!task || !task.goalId) return "";
+  const goal = goalById(task.goalId);
+  if (!goal) return "";
+  const title = escapeHtml(goal.title);
+  const shortTitle = compact && goal.title.length > 22 ? `${escapeHtml(goal.title.slice(0, 20))}…` : title;
+  return `<button type="button" class="task-goal-chip" data-open-goal="${escapeHtml(goal.id)}" title="Ziel: ${title}" aria-label="Zum Ziel „${title}“"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>${shortTitle}</span></button>`;
+}
+
+function renderGoalsTabCount() {
+  if (!dom.goalsTabCount) return;
+  const active = goalsFromIdeas(state.ideas || []).filter((g) => (g.goalStatus || "active") === "active").length;
+  dom.goalsTabCount.hidden = active === 0;
+  dom.goalsTabCount.textContent = String(active);
+  dom.goalsTabCount.setAttribute("aria-label", `${active} ${plural(active, "aktives Ziel", "aktive Ziele")}`);
+}
+
+function populateGoalCategorySelect() {
+  if (!dom.goalCategory) return;
+  dom.goalCategory.innerHTML = '<option value="">Ohne Kategorie</option>'
+    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}">${category.label}</option>`).join("");
+}
+
+function populateTaskGoalSelect(selectedGoalId = null) {
+  if (!dom.taskGoal) return;
+  const goals = sortGoals(goalsFromIdeas(state.ideas || []));
+  const options = ['<option value="">Kein Ziel</option>'];
+  goals.forEach((goal) => {
+    if (goal.goalStatus === "archived" && goal.id !== selectedGoalId) return;
+    const statusSuffix = goal.goalStatus && goal.goalStatus !== "active" ? ` (${GOAL_STATUSES[goal.goalStatus]})` : "";
+    options.push(`<option value="${escapeHtml(goal.id)}">${escapeHtml(goal.title)}${escapeHtml(statusSuffix)}</option>`);
+  });
+  dom.taskGoal.innerHTML = options.join("");
+  dom.taskGoal.value = selectedGoalId && goalById(selectedGoalId) ? selectedGoalId : "";
+}
+
+/**
+ * Idempotently converts an idea into a goal, switches to the Goals view,
+ * and offers an undo toast that restores the original idea snapshot.
+ */
+function convertIdeaToGoalAndOpen(ideaId) {
+  const index = (state.ideas || []).findIndex((item) => item.id === ideaId);
+  if (index < 0) return null;
+  const original = clone(state.ideas[index]);
+  const outcome = convertIdeaToGoal(state.ideas[index]);
+  if (!outcome.ok || !outcome.goal) {
+    if (outcome.reason === "converted_to_task") {
+      showToast("Diese Idee wurde bereits in eine Aufgabe umgewandelt.");
+    } else if (outcome.reason === "archived") {
+      showToast("Hol die Idee zuerst aus dem Archiv zurück, um sie in ein Ziel umzuwandeln.");
+    }
+    return null;
+  }
+  if (outcome.alreadyGoal) {
+    ui.view = "goals";
+    applyView("goals");
+    showToast(`„${outcome.goal.title}“ ist bereits ein Ziel.`);
+    return outcome.goal;
+  }
+  state.ideas[index] = outcome.goal;
+  state.isDemo = false;
+  saveState();
+  ui.view = "goals";
+  applyView("goals");
+  renderAll();
+  showToast(`Ziel erstellt: „${outcome.goal.title}“`, {
+    label: "Rückgängig",
+    action: () => {
+      const idx = (state.ideas || []).findIndex((item) => item.id === original.id);
+      if (idx >= 0) {
+        state.ideas[idx] = original;
+        saveState();
+        renderAll();
+      }
+    },
+  });
+  return outcome.goal;
+}
+
+function goalCardMarkup(goal) {
+  const id = escapeHtml(goal.id);
+  const title = escapeHtml(goal.title);
+  const status = goal.goalStatus || "active";
+  const statusLabel = GOAL_STATUSES[status] || "Aktiv";
+  const category = goal.category ? CATEGORIES[goal.category] : null;
+  const progress = computeGoalProgress(goal.id, state.tasks || []);
+  const { open, done } = goalTasks(goal.id, state.tasks || []);
+
+  const catChip = category
+    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(goal.category)}${category.label}</span>`
+    : "";
+  const targetChip = goal.targetDate
+    ? `<span>Zieldatum: ${escapeHtml(formatDayShort(parseISODate(goal.targetDate)))}</span>`
+    : "";
+
+  const progressText = progress.total === 0
+    ? "Noch keine Aufgaben verknüpft"
+    : `${progress.done} von ${progress.total} ${plural(progress.total, "Aufgabe", "Aufgaben")} erledigt`;
+
+  const allLinked = [...open, ...done];
+  const tasksMarkup = allLinked.length
+    ? `<ul class="goal-tasks-list" aria-label="Aufgaben zu „${title}“">${allLinked.map((t) => `
+        <li class="goal-task-item">
+          <button type="button" class="goal-task-link ${t.done ? "is-done" : ""}" data-goal-open-task="${escapeHtml(t.id)}">
+            <span aria-hidden="true">${t.done ? "✓" : "○"}</span>
+            <span class="goal-task-title">${escapeHtml(t.title)}</span>
+            <span class="goal-task-day">${escapeHtml(formatDayShort(parseISODate(t.day)))}</span>
+          </button>
+        </li>`).join("")}</ul>`
+    : "";
+
+  return `
+    <article class="goal-card is-${escapeHtml(status)}" data-goal-card="${id}">
+      <div class="goal-card-head">
+        <div class="goal-card-meta">
+          <span class="goal-status-pill is-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
+          ${catChip}
+          ${targetChip}
+        </div>
+      </div>
+      <h2 class="goal-card-title">${title}</h2>
+      ${goal.notes ? `<p class="goal-card-notes">${escapeHtml(goal.notes)}</p>` : ""}
+      <div class="goal-progress" aria-label="Fortschritt: ${progress.percent} Prozent">
+        <div class="goal-progress-row">
+          <span>${progressText}</span>
+          <strong>${progress.percent} %</strong>
+        </div>
+        <div class="goal-progress-bar" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
+          <div class="goal-progress-fill" style="width:${progress.percent}%"></div>
+        </div>
+      </div>
+      ${tasksMarkup}
+      <div class="goal-card-actions">
+        <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
+        <button type="button" class="triage-btn" data-goal-action="edit" data-goal-id="${id}">Bearbeiten</button>
+      </div>
+    </article>`;
+}
+
+function renderGoals() {
+  if (!dom.goalsView) return;
+  const allGoals = goalsFromIdeas(state.ideas || []);
+  const filtered = sortGoals(filterGoals(allGoals, { status: ui.goalFilter, query: ui.goalQuery }));
+  if (dom.goalSearch && dom.goalSearch.value !== ui.goalQuery) dom.goalSearch.value = ui.goalQuery;
+  if (dom.goalSearchClear) dom.goalSearchClear.hidden = !ui.goalQuery.trim();
+
+  if (dom.goalsStatusFilter) {
+    dom.goalsStatusFilter.querySelectorAll("[data-goal-filter]").forEach((btn) => {
+      const active = btn.dataset.goalFilter === ui.goalFilter;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  if (dom.goalsCount) {
+    dom.goalsCount.textContent = `${filtered.length} ${plural(filtered.length, "Ziel", "Ziele")}`;
+  }
+  if (dom.goalsList) {
+    dom.goalsList.innerHTML = filtered.map(goalCardMarkup).join("");
+  }
+  if (dom.goalsEmpty) {
+    dom.goalsEmpty.hidden = filtered.length > 0;
+    dom.goalsEmpty.textContent = allGoals.length === 0
+      ? "Noch keine Ziele angelegt. Wandle eine Idee aus der Inbox in ein Ziel um oder lege oben ein neues Ziel an."
+      : "Keine Ziele passend zu diesem Filter gefunden.";
+  }
+}
+
+function openGoalDialog(goalId = null) {
+  if (!dom.goalDialog) return;
+  const goal = goalId ? goalById(goalId) : null;
+  if (goalId && !goal) return;
+  ui.editingGoalId = goal ? goal.id : null;
+  dom.goalForm.reset();
+  dom.goalTitle.setCustomValidity("");
+  dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : "Neues Ziel";
+  dom.goalDialogHeading.textContent = goal ? goal.title : "Woran möchtest du länger arbeiten?";
+  dom.goalTitle.value = goal ? goal.title : "";
+  dom.goalNotes.value = goal ? goal.notes : "";
+  dom.goalCategory.value = goal && goal.category ? goal.category : "";
+  dom.goalStatus.value = goal ? (goal.goalStatus || "active") : "active";
+  dom.goalTargetDate.value = goal && goal.targetDate ? goal.targetDate : "";
+  dom.deleteGoalBtn.hidden = !goal;
+  dom.saveGoalBtn.textContent = goal ? "Speichern" : "Ziel anlegen";
+  if (!dom.goalDialog.open) dom.goalDialog.showModal();
+  document.body.classList.add("modal-open");
+  dom.goalTitle.focus();
+  if (goal) dom.goalTitle.select();
+}
+
+function closeGoalDialog() {
+  if (dom.goalDialog && dom.goalDialog.open) dom.goalDialog.close();
+}
+
+function saveGoalFromDialog(event) {
+  event.preventDefault();
+  const title = dom.goalTitle.value.trim();
+  if (!title) {
+    dom.goalTitle.setCustomValidity("Bitte einen Titel für das Ziel eingeben.");
+    dom.goalTitle.reportValidity();
+    dom.goalTitle.focus();
+    return;
+  }
+  dom.goalTitle.setCustomValidity("");
+  const notes = dom.goalNotes.value.trim();
+  const category = dom.goalCategory.value || null;
+  const goalStatus = dom.goalStatus.value || "active";
+  const targetDate = isISODate(dom.goalTargetDate.value) ? dom.goalTargetDate.value : null;
+
+  const existing = ui.editingGoalId ? goalById(ui.editingGoalId) : null;
+  if (existing) {
+    existing.title = title;
+    existing.notes = notes;
+    existing.category = category;
+    existing.goalStatus = goalStatus;
+    existing.targetDate = targetDate;
+    existing.archived = goalStatus === "archived";
+    existing.updatedAt = Date.now();
+  } else {
+    const created = createGoal({ id: uid("goal"), title, notes, category, goalStatus, targetDate });
+    if (created) {
+      state.ideas = state.ideas || [];
+      state.ideas.push(created);
+    }
+  }
+  state.isDemo = false;
+  saveState();
+  closeGoalDialog();
+  renderAll();
+  showToast(existing ? "Ziel gespeichert." : `Ziel angelegt: „${title}“`);
+}
+
+function deleteGoal(goalId) {
+  const goal = goalById(goalId);
+  if (!goal) return;
+  const snapshot = clone(goal);
+  const unlinkedTaskIds = [];
+  (state.tasks || []).forEach((task) => {
+    if (task.goalId === goalId) {
+      task.goalId = null;
+      unlinkedTaskIds.push(task.id);
+    }
+  });
+  state.ideas = (state.ideas || []).filter((item) => item.id !== goalId);
+  saveState();
+  renderAll();
+  showToast(`Ziel gelöscht: „${snapshot.title}“ (Aufgaben bleiben erhalten)`, {
+    label: "Rückgängig",
+    action: () => {
+      const restored = markRestored(clone(snapshot), Date.now());
+      state.ideas.push(restored);
+      unlinkedTaskIds.forEach((tid) => {
+        const t = state.tasks.find((item) => item.id === tid);
+        if (t) t.goalId = restored.id;
+      });
+      saveState();
+      renderAll();
+    },
+  });
+}
+
+populateGoalCategorySelect();
+if (dom.newGoalBtn) {
+  dom.newGoalBtn.addEventListener("click", () => openGoalDialog(null));
+}
+if (dom.goalsStatusFilter) {
+  dom.goalsStatusFilter.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-goal-filter]");
+    if (!btn) return;
+    ui.goalFilter = btn.dataset.goalFilter || "all";
+    renderGoals();
+  });
+}
+if (dom.goalSearch) {
+  dom.goalSearch.addEventListener("input", () => {
+    ui.goalQuery = dom.goalSearch.value;
+    renderGoals();
+  });
+}
+if (dom.goalSearchClear) {
+  dom.goalSearchClear.addEventListener("click", () => {
+    ui.goalQuery = "";
+    renderGoals();
+    dom.goalSearch.focus();
+  });
+}
+if (dom.goalsList) {
+  dom.goalsList.addEventListener("click", (event) => {
+    const taskBtn = event.target.closest("[data-goal-open-task]");
+    if (taskBtn) {
+      openTaskDialog(taskBtn.dataset.goalOpenTask);
+      return;
+    }
+    const actionBtn = event.target.closest("[data-goal-action]");
+    if (!actionBtn) return;
+    const gid = actionBtn.dataset.goalId;
+    const action = actionBtn.dataset.goalAction;
+    if (action === "edit") openGoalDialog(gid);
+    else if (action === "add-task") openTaskDialog(null, defaultDayForNewTask(), { fromGoal: gid });
+  });
+}
+if (dom.goalForm) {
+  dom.goalForm.addEventListener("submit", saveGoalFromDialog);
+}
+if (dom.goalTitle) {
+  dom.goalTitle.addEventListener("input", () => dom.goalTitle.setCustomValidity(""));
+}
+if (dom.goalDialog) {
+  dom.goalDialog.querySelectorAll("[data-close-goal]").forEach((btn) => btn.addEventListener("click", closeGoalDialog));
+  dom.goalDialog.addEventListener("close", () => {
+    document.body.classList.remove("modal-open");
+    ui.editingGoalId = null;
+  });
+}
+if (dom.deleteGoalBtn) {
+  dom.deleteGoalBtn.addEventListener("click", () => {
+    const gid = ui.editingGoalId;
+    closeGoalDialog();
+    if (gid) deleteGoal(gid);
+  });
+}
+document.addEventListener("click", (event) => {
+  const chip = event.target.closest("[data-open-goal]");
+  if (!chip) return;
+  event.stopPropagation();
+  const gid = chip.dataset.openGoal;
+  ui.goalFilter = "all";
+  ui.view = "goals";
+  applyView("goals");
+  const card = dom.goalsList && dom.goalsList.querySelector(`[data-goal-card="${CSS.escape(gid)}"]`);
+  if (card) card.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
 });
 
 /* --------------------------------------------------------------------------
@@ -4905,6 +5363,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   const cloning = Boolean(options.clone && task);
   const series = taskSeries(task);
   const fromIdea = !task && options.fromIdea ? ideaById(options.fromIdea) : null;
+  const fromGoal = !task && options.fromGoal ? goalById(options.fromGoal) : null;
   ui.fromIdeaId = fromIdea ? fromIdea.id : null;
   ui.editingId = cloning ? null : (task ? task.id : null);
   ui.cloneMode = cloning;
@@ -4942,6 +5401,14 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.taskEstimateCustom.required = dom.taskEstimate.value === "custom";
   dom.completeTaskBtn.textContent = task && task.done ? "Wieder öffnen" : "Als erledigt markieren";
   fillRepeatForm(!cloning && series && series.repeat ? series : null, ui.modalDay);
+  populateTaskGoalSelect(fromGoal ? fromGoal.id : (source ? source.goalId : null));
+  if (dom.taskGoalField) dom.taskGoalField.hidden = ui.editScope === "occurrence";
+  if (fromGoal) {
+    const draft = taskDraftFromGoal(fromGoal);
+    if (draft.category) dom.taskCategory.value = draft.category;
+    if (dom.taskGoal) dom.taskGoal.value = draft.goalId;
+    dom.taskDialogKicker.textContent = `Aufgabe zu Ziel: ${fromGoal.title}`;
+  }
   if (fromIdea) {
     // Everything the idea knows carries over; day, time and priority are chosen now.
     const draft = taskDraftFromIdea(fromIdea);
@@ -5599,7 +6066,7 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "repeat"];
+const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "repeat"];
 const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
@@ -5616,6 +6083,7 @@ function dialogRecordValues(task, scope) {
     estimate: source.estimate,
     time: source.time || null,
     deadline: scope === "occurrence" || rule ? null : (source.deadline || null),
+    goalId: scope === "occurrence" ? null : (source.goalId || null),
     repeat: rule ? stableStringify(rule) : null,
   };
 }
@@ -5633,6 +6101,7 @@ function dialogFormValues() {
     estimate,
     time: selectedTiming() === "fixed" ? (dom.taskTime.value || null) : null,
     deadline: rule ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null),
+    goalId: dom.taskGoal && dom.taskGoal.value ? dom.taskGoal.value : null,
     repeat: rule ? stableStringify(repeatRule(rule)) : null,
   };
 }
@@ -5951,6 +6420,7 @@ function saveTaskFromForm(event) {
   }
   // A deadline belongs to single tasks only; a series has its own rhythm.
   payload.deadline = payload.repeat ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null);
+  payload.goalId = dom.taskGoal && dom.taskGoal.value && goalById(dom.taskGoal.value) ? dom.taskGoal.value : null;
   if (payload.deadline && payload.deadline < payload.day) {
     dom.taskDeadline.setCustomValidity("Die Frist liegt vor dem geplanten Tag – Frist oder Tag anpassen.");
     dom.taskDeadline.reportValidity();
@@ -7466,11 +7936,23 @@ Object.assign(window, {
   findTimeConflicts,
   suggestBestAlternative,
   IMPACT_SEVERITY,
+  simulateBowWave,
+  findWaveBreakers,
   openMoveDialog,
   closeMoveDialog,
   parseIdeaText,
   filterIdeas,
   addIdea,
+  convertIdeaToGoal,
+  convertIdeaToGoalAndOpen,
+  computeGoalProgress,
+  goalsFromIdeas,
+  goalTasks,
+  filterGoals,
+  sortGoals,
+  createGoal,
+  openGoalDialog,
+  deleteGoal,
   pickGapSuggestion,
   startTimer,
   getFocusTask,

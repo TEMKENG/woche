@@ -98,6 +98,11 @@
           <span>Ideen</span>
           <b class="view-tab-count" id="ideasTabCount" aria-label="offene Ideen" hidden></b>
         </button>
+        <button type="button" class="view-tab" data-view="goals" aria-pressed="false" title="Ziele (6)">
+          <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+          <span>Ziele</span>
+          <b class="view-tab-count" id="goalsTabCount" aria-label="aktive Ziele" hidden></b>
+        </button>
       </nav>
 
       <div class="topbar-actions">
@@ -521,6 +526,10 @@
             <button type="button" class="btn btn-secondary" id="forecastCarryBtn">Auf heute holen</button>
           </div>
         </div>
+        <div class="bow-wave-notice" id="bowWaveNotice" role="status" aria-live="polite" hidden>
+          <p class="bow-wave-summary" id="bowWaveSummary"></p>
+          <ul class="bow-wave-actions" id="bowWaveActions" aria-label="Wellenbrecher-Vorschläge"></ul>
+        </div>
       </section>
 
       <section class="rhythm" id="rhythmPanel" aria-labelledby="rhythmTitle" hidden>
@@ -636,6 +645,45 @@
         <p class="ideas-archive-note">Archivierte und in Aufgaben umgewandelte Ideen. Nichts geht verloren, bis du es löschst.</p>
         <ul class="ideas-list is-archive" id="ideasArchiveList" aria-label="Archivierte Ideen"></ul>
       </details>
+    </section>
+
+    <!-- Ziele-Ansicht: längerfristige Vorhaben aus Ideen oder direkt angelegt -->
+    <section class="view" id="goalsView" hidden>
+      <header class="ideas-hero goals-hero">
+        <div class="hero-copy">
+          <div class="hero-topline">
+            <p class="hello"><span class="status-dot" aria-hidden="true"></span>Ziele</p>
+            <button type="button" class="btn btn-primary btn-small" id="newGoalBtn">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              <span>Neues Ziel</span>
+            </button>
+          </div>
+          <h1>Woran du länger<br><em>arbeitest.</em></h1>
+          <p class="hero-sub">Verwandle Ideen in Ziele und leite konkrete Aufgaben daraus ab – jede Aufgabe bleibt ganz normal in deiner Wochenplanung.</p>
+        </div>
+      </header>
+
+      <div class="goals-toolbar">
+        <div class="goals-status-filter" id="goalsStatusFilter" role="group" aria-label="Ziele nach Status filtern">
+          <button type="button" class="goals-filter-btn is-active" data-goal-filter="all" aria-pressed="true">Alle</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="active" aria-pressed="false">Aktiv</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="paused" aria-pressed="false">Pausiert</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="achieved" aria-pressed="false">Erreicht</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="archived" aria-pressed="false">Archiviert</button>
+        </div>
+
+        <div class="ideas-search-wrap goals-search-wrap">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="goalSearch" class="ideas-search" placeholder="Ziele durchsuchen (auch #Kategorie) …" autocomplete="off" aria-label="Ziele durchsuchen">
+          <button type="button" class="icon-btn ideas-search-clear" id="goalSearchClear" aria-label="Suche leeren" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <p class="ideas-count" id="goalsCount" aria-live="polite"></p>
+      </div>
+
+      <div class="goals-list" id="goalsList" aria-label="Ziele"></div>
+      <p class="ideas-empty" id="goalsEmpty" hidden></p>
     </section>
 
     <section class="view" id="reviewView" hidden>
@@ -832,6 +880,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
           Löschen
         </button>
+        <button type="button" class="btn btn-secondary" id="convertIdeaToGoalBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+          In Ziel umwandeln
+        </button>
         <button type="button" class="btn btn-secondary" id="convertIdeaBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
           Zur Aufgabe
@@ -839,6 +891,69 @@
         <span class="modal-spacer"></span>
         <button type="button" class="btn btn-secondary" data-close-idea>Abbrechen</button>
         <button type="submit" class="btn btn-primary" id="saveIdeaBtn">Parken</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ziel-Dialog: Ziel anlegen oder bearbeiten -->
+  <dialog class="modal goal-dialog" id="goalDialog" aria-labelledby="goalDialogHeading">
+    <form class="modal-card" id="goalForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker" id="goalDialogKicker">Ziel</p>
+          <h2 id="goalDialogHeading">Neues Ziel anlegen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-goal aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <label class="field field-title">
+        <span>Ziel</span>
+        <input type="text" id="goalTitle" maxlength="120" placeholder="z. B. Eigene App entwickeln" autocomplete="off" required>
+      </label>
+
+      <label class="field">
+        <span>Beschreibung <small class="field-optional">optional</small></span>
+        <textarea id="goalNotes" maxlength="500" rows="3" placeholder="Worum geht es und woran erkennst du, dass es erreicht ist?"></textarea>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Kategorie <small class="field-optional">optional</small></span>
+          <span class="select-wrap">
+            <select id="goalCategory"></select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <span class="select-wrap">
+            <select id="goalStatus">
+              <option value="active">Aktiv</option>
+              <option value="paused">Pausiert</option>
+              <option value="achieved">Erreicht</option>
+              <option value="archived">Archiviert</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+        </label>
+        <label class="field">
+          <span>Zieldatum <small class="field-optional">optional</small></span>
+          <input type="date" id="goalTargetDate">
+        </label>
+      </div>
+
+      <p class="idea-dialog-note">Der Fortschritt berechnet sich automatisch aus den verknüpften Aufgaben. Das Löschen eines Ziels entfernt keine Aufgaben.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost-danger" id="deleteGoalBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+          Löschen
+        </button>
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" data-close-goal>Abbrechen</button>
+        <button type="submit" class="btn btn-primary" id="saveGoalBtn">Speichern</button>
       </div>
     </form>
   </dialog>
@@ -950,6 +1065,16 @@
       </div>
 
       <p class="estimate-hint" id="estimateHint" aria-live="polite" hidden></p>
+
+      <label class="field" id="taskGoalField">
+        <span>Ziel <small class="field-optional">optional</small></span>
+        <span class="select-wrap">
+          <select id="taskGoal" name="goalId">
+            <option value="">Kein Ziel</option>
+          </select>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </span>
+      </label>
 
       <fieldset class="field repeat-field">
         <legend>Wiederholung</legend>

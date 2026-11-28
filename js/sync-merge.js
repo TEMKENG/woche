@@ -427,6 +427,14 @@ export function mergeStates(local, remote, base = null, options = {}) {
     return owner && taskIds.has(owner);
   });
 
+  // Deleting a goal never deletes its tasks; clear orphaned goalId references cleanly.
+  const goalIds = new Set(result.ideas.filter((item) => item && item.kind === "goal").map((item) => item.id));
+  result.tasks.forEach((task) => {
+    if (task.goalId && !goalIds.has(task.goalId)) {
+      task.goalId = null;
+    }
+  });
+
   result.version = 1;
   result.isDemo = Boolean(local.isDemo) && Boolean(remote.isDemo);
   result.activeTimer = local.activeTimer || null;
