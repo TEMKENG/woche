@@ -36,6 +36,12 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ### Fixed
 - **Fokus-Suche der Tagesansicht** (#39, [`83d4907`]) wurde nur beim Zeichnen der Wochenansicht aktualisiert. Sie wird jetzt mit dem Tag gezeichnet (aufgedeckt durch das Rendern nur der aktiven Ansicht).
+- **Veralteter lokaler Server** (#42, [`ede1276`]):
+  - **Was passiert ist:** Ein per Autostart laufender Server behält die Datei-Whitelist seines `serve.ps1`. Nach einem Update mit neuem Modul unter `js/` antwortete er dafür `404`, die App startete nicht und zeigte nur die statischen Platzhalter („KW 46“). `start.bat` öffnete in diesem Fall bloß den Browser.
+  - **Erkennung:** `/__health` meldet jetzt den `build` (Fingerabdruck von `serve.ps1`). Ein neuer Start beendet einen Server mit anderem oder fehlendem Build und übernimmt denselben Port. Ein Server desselben Builds wird wie bisher weiterverwendet.
+- **`beenden.bat` hat den Server nicht beendet.** (#42, [`ede1276`]) `beenden.ps1` schickte keinen `Origin`-Header, den `/__shutdown` verlangt (403). Es meldete dann „nicht erreichbar“.
+- **Hinweis statt stiller Seite:** (#42, [`ede1276`]) `js/boot-check.js` (klassisches Skript vor `app.js`) zeigt „woche. konnte nicht starten.“ samt Abhilfe, wenn ein Modul nicht lädt, `app.js` beim Start abbricht oder nach 8 s nichts passiert ist. Es fasst keine Daten an.
+- **Tests:** (#42, [`ede1276`]) `tests/test_server_restart.py` (veralteter Server wird ersetzt, aktueller wiederverwendet, `beenden.ps1` beendet, Hinweis bei fehlendem Modul, kein Hinweis beim normalen Start).
 - **Tauri-Speicher: Datenintegrität** (#38, [`22be663`]):
   - **macOS/Linux nutzen jetzt den Rust-Speicher.** `sharedSyncPossible()` (`js/app.js`) ließ nur `http:`/`https:` zu. Tauri läuft auf macOS und Linux unter `tauri://localhost`, dort lagen die Daten bisher nur im WebView-`localStorage`, ohne `state.json` und ohne Backups. Erkannt wird jetzt die Tauri-IPC-Brücke selbst.
   - **Atomares Ersetzen von `state.json` unter Windows.** `replace_file` (`src-tauri/src/storage.rs`) löschte die Datei vor dem Umbenennen. Bei einem Absturz oder einem gleichzeitigen Leser in diesem Moment fehlte `state.json`, und der nächste Schreiber hätte mit ETag `"empty"` überschrieben. `std::fs::rename` ersetzt auf allen Plattformen in einem Schritt.
@@ -300,4 +306,5 @@ Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt. #1
 [`e385247`]: https://github.com/TEMKENG/woche/commit/e385247
 [`e4edf5b`]: https://github.com/TEMKENG/woche/commit/e4edf5b
 [`22be663`]: https://github.com/TEMKENG/woche/commit/22be663
+[`ede1276`]: https://github.com/TEMKENG/woche/commit/ede1276
 [`83d4907`]: https://github.com/TEMKENG/woche/commit/83d4907

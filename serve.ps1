@@ -7,11 +7,20 @@ $ErrorActionPreference = "Stop"
 $root = [System.IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path))
 $url = "http://127.0.0.1:$Port/"
 
-function Test-ExistingWocheServer {
+# The build of this server: a fingerprint of serve.ps1 itself. The script holds
+# the file whitelist, so a server started from an older serve.ps1 may refuse
+# modules the current app needs (a new js/*.js answers 404 and the whole app
+# fails to start). /__health reports the build, so a new start can tell.
+$serverBuild = (Get-FileHash -LiteralPath $MyInvocation.MyCommand.Path -Algorithm SHA256).Hash.Substring(0, 16).ToLowerInvariant()
+
+# Returns $null (no woche. on this port) or @{ Build = <build or $null for versions without one> }.
+function Get-ExistingWocheServer {
   try {
     $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/__health" -UseBasicParsing -TimeoutSec 1
     if ($response.StatusCode -eq 200 -and $response.Content -match '"app"\s*:\s*"woche"') {
-      return $true
+      $build = $null
+      if ($response.Content -match '"build"\s*:\s*"([0-9a-f]+)"') { $build = $Matches[1] }
+      return @{ Build = $build }
     }
   } catch {
     # Older woche. versions do not have /__health yet.
@@ -19,26 +28,84 @@ function Test-ExistingWocheServer {
 
   try {
     $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 1
-    return $response.StatusCode -eq 200 -and $response.Content -match '<title>\s*woche\.'
+    if ($response.StatusCode -eq 200 -and $response.Content -match '<title>\s*woche\.') {
+      return @{ Build = $null }
+    }
+  } catch { }
+  return $null
+}
+
+function Test-PortInUse {
+  $client = [System.Net.Sockets.TcpClient]::new()
+  try {
+    $connect = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+    return $connect.AsyncWaitHandle.WaitOne(300) -and $client.Connected
   } catch {
     return $false
+  } finally {
+    $client.Close()
   }
+}
+
+# Asks a running woche. server to stop (same request as beenden.ps1) and waits
+# until the port is free. Open tabs only lose the connection for a moment:
+# they keep everything in localStorage and push again once the new server runs.
+function Stop-ExistingWocheServer {
+  try {
+    Invoke-WebRequest -Uri "http://127.0.0.1:$Port/__shutdown" -Method Post -UseBasicParsing -TimeoutSec 2 `
+      -Headers @{ "X-Woche-Shutdown" = "1"; "Origin" = "http://127.0.0.1:$Port" } | Out-Null
+  } catch {
+    # The server closes the socket as it shuts down; that may surface as an error.
+  }
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    if (-not (Test-PortInUse)) { return $true }
+    Start-Sleep -Milliseconds 250
+  }
+  return $false
 }
 
 # If woche. is already running (for example from Windows autostart), only
 # bring the existing window/app to the foreground instead of creating a
-# second server on another origin.
-if (Test-ExistingWocheServer) {
-  if (-not $NoBrowser) {
-    try { Start-Process $url } catch { }
+# second server on another origin. A server from an older serve.ps1 is
+# restarted first, so it cannot serve a mix of old whitelist and new app.
+$restartedServer = $false
+$existing = Get-ExistingWocheServer
+if ($existing) {
+  $outdated = $existing.Build -ne $serverBuild
+  if ($outdated -and (Stop-ExistingWocheServer)) {
+    $restartedServer = $true
+    Write-Host "woche.: Ein aelterer Server lief noch und wurde neu gestartet." -ForegroundColor Yellow
+  } else {
+    if ($outdated) {
+      Write-Host "woche.: Ein aelterer Server laeuft und liess sich nicht beenden. Bitte beenden.bat ausfuehren." -ForegroundColor Yellow
+    }
+    if (-not $NoBrowser) {
+      try { Start-Process $url } catch { }
+    }
+    exit 0
   }
-  exit 0
 }
 
 $listener = $null
 $selectedPort = 0
 
-for ($candidate = $Port; $candidate -lt ($Port + 20); $candidate++) {
+# After a restart the old socket may need a moment to release the port. Wait
+# for it rather than moving to the next port: another port is another origin,
+# and browser-local settings are tied to the origin.
+if ($restartedServer) {
+  for ($attempt = 0; $attempt -lt 20 -and -not $listener; $attempt++) {
+    try {
+      $candidateListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+      $candidateListener.Start()
+      $listener = $candidateListener
+      $selectedPort = $Port
+    } catch {
+      Start-Sleep -Milliseconds 250
+    }
+  }
+}
+
+for ($candidate = $Port; -not $listener -and $candidate -lt ($Port + 20); $candidate++) {
   try {
     $candidateListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $candidate)
     $candidateListener.Start()
@@ -424,7 +491,7 @@ try {
       }
 
       if ($pathOnly -eq "/__health") {
-        $body = [System.Text.Encoding]::UTF8.GetBytes('{"app":"woche","ok":true}')
+        $body = [System.Text.Encoding]::UTF8.GetBytes('{"app":"woche","ok":true,"build":"' + $serverBuild + '"}')
         Send-HttpResponse -Stream $stream -Method $method -StatusCode 200 -StatusText "OK" -ContentType "application/json; charset=utf-8" -Body $body
         continue
       }
@@ -459,7 +526,7 @@ try {
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
       # Application code lives in js/; only these files are served from there.
-      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js")
+      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "boot-check.js")
       $allowedStaticFiles = @("index.html", "styles.css", "favicon.svg", "woche.ico") + @($allowedModules | ForEach-Object { "js\$_" })
       if ($relativePath -notin $allowedStaticFiles) {
         $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")
