@@ -1,6 +1,6 @@
 # Feature-Ideen: Backlog aus der Multi-Agent-Analyse
 
-> **Stand:** 2026-11-27 (Runde 3). **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
+> **Stand:** 2026-11-28 (Runde 4). **Zweck:** langfristiges Produktideen-Backlog für `woche.`. Neue Ideen hier ergänzen, umgesetzte mit PR verlinken.
 >
 > **Herkunft.** Fünf spezialisierte Subagents haben das Repository unabhängig voneinander gelesen und Ideen entwickelt. Es gab keine Code-Änderungen durch die Agents. Agent 5 hat danach die Ideen der anderen vier geprüft, Behauptungen im Code gegengeprüft und eine Bewertungsmatrix erstellt. Die Auswahl und die Umsetzung habe ich als koordinierende Instanz verantwortet, auf Basis dieses Reviews.
 >
@@ -20,7 +20,7 @@
 
 | Status | Ideen |
 |---|---|
-| ✅ **Implementiert** | [Wiederkehr-Gedächtnis](#runde-3-wiederkehr-gedächtnis-ausgewählt-und-implementiert) (R3, `feat/wiederkehr-gedaechtnis`), Performance-Paket A4 (R3, `perf/app-performance-optimization`), Tauri-Speicher B1–B3 (R3, `fix/tauri-storage-integrity`), [Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass](#runde-2-sehendes-umplanen--echtzeit-auswirkungs-kompass) (`feat/visual-reschedule-impact`), [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0–2](#16-sync-stufe-0-härten) (`fix/task-dialog-concurrency`, `feat/revision-based-merge`, `feat/local-shared-state-api`), außerdem: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
+| ✅ **Implementiert** | [Mehrwochen-Bugwellen-Simulator & Wellenbrecher](#multi-agent-analyse-runde-4-2026-11-28-futuristische-innovationen) (R4, `feat/goals-documentation-innovation`), **Ziele-System** (`Idee → Ziel → Aufgaben`, vorgegebenes Arbeitspaket, `js/goals.js`), [Wiederkehr-Gedächtnis](#runde-3-wiederkehr-gedächtnis-ausgewählt-und-implementiert) (R3, `feat/wiederkehr-gedaechtnis`), Performance-Paket A4 (R3, `perf/app-performance-optimization`), Tauri-Speicher B1–B3 (R3, `fix/tauri-storage-integrity`), [Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass](#runde-2-sehendes-umplanen--echtzeit-auswirkungs-kompass) (`feat/visual-reschedule-impact`), [Fristen mit Kipppunkt](#1-fristen-mit-kipppunkt), [Sync Stufe 0–2](#16-sync-stufe-0-härten) (`fix/task-dialog-concurrency`, `feat/revision-based-merge`, `feat/local-shared-state-api`), außerdem: [Ideen-Inbox](#v1-ideen-inbox), [Fokus nur heute](#v2-fokus-nur-heute), [Suche in Tag und Woche](#v3-suche-in-tag-und-woche), [Weichenstellung klickbar](#v4-weichenstellung-ganze-zeile-klickbar) |
 | ⭐ **Empfohlen (nächste Schritte)** | Schema-Registry & Vorwärtskompatibilität (R3, A5-3) → danach Verfügbarkeits-Schicht (R3, A1-B), [Tagesband mit Passform-Echo](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Warteschleife & Latenz-Kipppunkt](#runde-2-backlog-nicht-ausgewählte-ideen-als-langfristiger-produkt-backlog-erhalten) (R2), [Wochenfahrplan](#2-wochenfahrplan), [Tagesdrehbuch](#3-tagesdrehbuch-feierabend-realistisch), [Wiedereinstiegs-Zettel](#6-wiedereinstiegs-zettel) |
 | ⏸ **Zurückgestellt** | Ehrlichkeits-Kalibrierung, Etappen-Ketten, Loslass-Kompass, Feierabend-Schleuse, Wochen-Absicht, zentraler Revisionszähler, `app.js`-Entflechtung (alle R3), ICS-Termin-Brücke (R2), Globale Spurensuche & Altlasten-Fang (R2), Ideen-Randblatt & Aktiver Rückblick (R2), Atem-Routinen (R2), Wochenrhythmus & Tagesbudget-Profil (R2), Fokus-Bändchen (R2), Entlasten/Wochenvertrag, Zusage-Check (ersetzt durch Sehendes Umplanen), Gelingenszeiten, Lückenstückeln, Überraschungs-Puffer, Huckepack-Anker, Wanderer-Autopsie, Plan-Zwilling |
 | ✖ **Verworfen** | Zeit-Kondition/ACWR (R3, ändert Kapazitätsformel), Jetzt-Knopf, Schwebe mit Wertkurve, Versprechens-Konto, Ordner-Sync/Backend/CRDT als nächster Schritt, Zwei-Konten-Kraft „Last vs. Lebenspflege“ (R2), Themen-Bündler & Staffel-Fokus (R2), Ein-Klick-Zeitecho „wie geschätzt“ (R2, Kalibrierungs-Risiko) |
@@ -533,6 +533,41 @@ Skala 1–5, gewichtet: Nutzermehrwert 25 %, Innovationsgrad 20 %, Alltagstaugli
 - „Als Serie anlegen“ ist die Brücke zu den Atem-Routinen (ein späteres `cooldown` kann die Cluster übernehmen).
 - Die Median-Dauer je Cluster löst teilweise das Kaltstart-Problem des Wortstamm-Schätzkompasses.
 - Mit der Verfügbarkeits-Schicht kann „Einplanen“ später auf einen verfügbaren Tag fallen.
+
+---
+
+## Multi-Agent-Analyse Runde 4 (2026-11-28): Futuristische Innovationen
+
+Fünf spezialisierte Subagents untersuchten unabhängig voneinander das gesamte Repository (`C:\GitHub\woche`) ohne Code-Änderungen. Die vier Ideen-Subagents lieferten 14 konsolidierte, 100 % lokale und deterministische Produkt-, KI-freie Intelligenz-, UX- und Architektur-Kandidaten. Subagent 5 (Critical Reviewer & Quality Engineer) prüfte jeden Kandidaten streng gegen Code, bestehendes Backlog (Runden 1–3) und das parallel umgesetzte Ziele-System (`js/goals.js`).
+
+### Bewertungsmatrix Runde 4
+
+Gewichtung: **Alltagsnutzen 25 % · Innovation 20 % · Techn. Machbarkeit 20 % · Integration 15 % · Wartbarkeit 10 % · Datenschutz/Offline 10 %** (Skala 1–5).
+
+| Rang | Kandidat (Herkunft) | Nutzen (25 %) | Innov. (20 %) | Machb. (20 %) | Integr. (15 %) | Wartb. (10 %) | Daten. (10 %) | **Σ** | Status |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **1** | **Mehrwochen-Bugwellen-Simulator & Wellenbrecher** (A2-3) | 5 | 5 | 4 | 4 | 5 | 5 | **4,65** | ✅ **Ausgewählt & implementiert** |
+| **2** | Sonderdruck — Subtraktiver Fokus-Vorhang (A3-1) | 4 | 4 | 5 | 5 | 5 | 5 | **4,55** | ⭐ Empfohlener Folge-PR |
+| **3** | Swap-Resolver — Deterministischer Entlastungs-Tausch (A4-1) | 4 | 4 | 5 | 5 | 4 | 5 | **4,45** | ⭐ Empfohlener Folge-PR |
+| **4** | Chirurgischer Backup-Diff & Selektiver Restore (A4-2) | 3 | 4 | 4 | 5 | 5 | 5 | **4,10** | ⏸ Zurückgestellt |
+| **5** | Zeit-Fixkosten-Spiegel / Serien-Budget (A1-1) | 3 | 3 | 5 | 4 | 5 | 5 | **3,95** | ⏸ Zurückgestellt |
+| **6** | Lebendige Satz-Chips in der Schnellzeile (A3-2) | 4 | 2 | 4 | 5 | 4 | 5 | **3,85** | ⏸ Zurückgestellt |
+| **6** | Tinte-Linse — Räumliches Durchleuchten (A3-3) | 3 | 4 | 4 | 4 | 4 | 5 | **3,85** | ⏸ Zurückgestellt |
+| **8** | Stiller Lebens-Drift-Kompass / Lebens-Pulsschlag (A1-2/A2-4) | 3 | 4 | 4 | 3 | 4 | 5 | **3,70** | ⏸ Zurückgestellt (Kaltstart) |
+| **9** | Baustellen- & Restzeit-Wächter / WIP-Guard (A4-3) | 3 | 3 | 4 | 4 | 4 | 5 | **3,65** | ⏸ Zurückgestellt |
+| **10** | Zwei-Richtungen-Wischblatt & Redaktions-Cursor (A3-4) | 3 | 2 | 4 | 3 | 4 | 5 | **3,30** | ⏸ Zurückgestellt |
+| **11** | Anlass-Blaupausen (A1-3) | 3 | 4 | 2 | 3 | 3 | 5 | **3,20** | ⏸ Zurückgestellt |
+| **12** | Termin-Schatten & Übergangs-Physik (A2-1) | 3 | 4 | 2 | 2 | 3 | 5 | **3,05** | ✖ Verworfen |
+| **13** | Alltags-Interferenz-Detektor (A2-2) | 2 | 4 | 2 | 3 | 3 | 5 | **2,95** | ✖ Verworfen |
+| **14** | Vorhaben-Faden (A1-4) | 1 | 2 | 3 | 1 | 2 | 5 | **2,10** | ✖ Verworfen (Kollision mit Ziele-System) |
+
+### Runde 4: Mehrwochen-Bugwellen-Simulator & Wellenbrecher (ausgewählt & implementiert)
+
+- **Problem:** Das Wochen-Wetter betrachtet nur die laufende Woche (Mo–So). Wenn sich in der Folgewoche Serien, Fristen und größere Aufgaben stauen, während die laufende Woche noch ruhige Täler besitzt, bleibt die kommende Überbuchung unsichtbar, bis das Vorzieh-Fenster verpasst ist.
+- **Lösung:** `js/bow-wave.js` simuliert deterministisch einen **21-Tage-Vorwärts-Überlauf-Fluss** (`simulateBowWave`) über den bereits einmal pro Render berechneten `PlanningContext`. Sobald sich eine Bugwelle aufbaut, ermittelt `findWaveBreakers()` bis zu zwei flexible Einzelaufgaben aus der Stau-Zone, die sich ohne Terminkollision und ohne Frist-Domino-Effekt in ein früheres ruhiges Tal vorziehen lassen.
+- **UI & Architektur:** Zero-Schema-Change, funktioniert sofort ab Tag 1 (Fallback auf freie Lückenzeit), kein neues Dauer-Panel — erscheint ausschließlich bei realer Bugwelle kompakt im `#forecastPanel` der aktuellen Woche mit 1-Klick-Vorziehen und Rückgängig-Toast.
+- **Implementierung & Tests:** `js/bow-wave.js`, `js/app.js` (`renderBowWave`), `index.html` (`#bowWaveNotice`), `styles.css`, `serve.ps1`, `tests/test_bow_wave.py`.
+- **Status:** ✅ Implementiert in `feat/goals-documentation-innovation`.
 
 ---
 
