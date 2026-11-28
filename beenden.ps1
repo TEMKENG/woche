@@ -7,7 +7,8 @@ $baseUrl = "http://127.0.0.1:$Port"
 $stopped = $false
 
 try {
-  $response = Invoke-WebRequest -Uri "$baseUrl/__shutdown" -Method Post -Headers @{ "X-Woche-Shutdown" = "1" } -UseBasicParsing -TimeoutSec 2
+  # The server only accepts a shutdown from its own origin (see serve.ps1).
+  $response = Invoke-WebRequest -Uri "$baseUrl/__shutdown" -Method Post -Headers @{ "X-Woche-Shutdown" = "1"; "Origin" = $baseUrl } -UseBasicParsing -TimeoutSec 2
   if ($response.StatusCode -eq 200) { $stopped = $true }
 } catch {
   # The server closes the socket as it shuts down, so this may throw even on success.

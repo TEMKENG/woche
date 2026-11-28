@@ -29,6 +29,27 @@ Beim *Loslassen* in der Weichenstellung und beim *Verschieben* bietet der Hinwei
 
 ---
 
+### Die Seite zeigt „KW 46“ und eine leere Woche und reagiert nicht. Was tun?
+
+Dann läuft meist noch ein **älterer lokaler Server**, etwa aus dem Autostart, während `woche.` inzwischen aktualisiert wurde. Seit dieser Version erkennt `start.bat` das selbst und startet den alten Server automatisch neu. Die Seite zeigt außerdem oben den Hinweis **„woche. konnte nicht starten.“** statt still nicht zu reagieren.
+
+Wenn es trotzdem einmal passiert:
+1. `beenden.bat` ausführen,
+2. `start.bat` ausführen,
+3. die Seite mit `Strg+F5` neu laden.
+
+**Deine Daten sind davon nicht betroffen.** Solange die App nicht startet, schreibt sie auch nichts.
+
+### Beim Installieren erscheint „Auf den Windows Installer-Dienst konnte nicht zugegriffen werden“
+
+Das passiert, wenn `woche.` schon als **`.msi`** installiert ist und du danach das **`setup.exe`** startest. Das Setup versucht dann, die MSI-Version zu entfernen. Weil sie für alle Benutzer installiert wurde, braucht das Administratorrechte.
+
+Lösung: Bleib bei einer Variante.
+- **Bei der MSI-Version bleiben:** kein `setup.exe` mehr ausführen.
+- **Zur Setup-Version wechseln:** erst unter *Einstellungen → Apps → woche. → Deinstallieren* entfernen, dann `setup.exe` starten.
+
+Deine Daten in `%LOCALAPPDATA%\woche` bleiben dabei erhalten.
+
 ## Alltagsrelevante Einschränkungen
 
 - **Ein Computer (kein Handy-Sync):** `woche.` synchronisiert mehrere Browser und Profile auf *einem* Windows-Computer. Zwischen zwei verschiedenen Geräten (z. B. PC und Smartphone) gibt es keine automatische Synchronisierung; zwischen zwei PCs kannst du per **Export → Import → Zusammenführen** abgleichen.
