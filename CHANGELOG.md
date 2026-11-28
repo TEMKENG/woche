@@ -34,6 +34,18 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Tests:** `tests/test_changelog_day.py`.
 
 ### Improved
+- **Hochwertigere, konsistentere Oberfläche** (#41, [`158d38a`]), aus der laufenden App gemessen in 4 Breiten (1440/1024/820/390 px), jeweils hell und dunkel. Regeln: [docs/developer/design-system.md](docs/developer/design-system.md).
+  - **Fokus-„Stoppen“ im Dark Mode lesbar:** Kontrast 1,06:1 → 15,09:1. Neue Tokens `--paper-fixed` / `--on-paper-fixed` für Flächen, die in beiden Themes hell bleiben.
+  - **Kein horizontaler Überlauf mehr zwischen 621 und 1010 px** (vorher 68 px bei 820 px in jeder Ansicht). Die Ansichtsnavigation zeigt dort nur Icons, mit `title` samt Tastenkürzel. Die Beschriftung bleibt für Screenreader erhalten.
+  - **44-px-Trefferflächen bei Touch-Bedienung** für Abhaken, Verschieben, Duplizieren, Tag-Hinzufügen, Tagesaktionen und „Wieder öffnen“. Das Layout bleibt unverändert, die Trefferfläche ist im Browser per `elementFromPoint` nachgemessen.
+  - **Eine Kopfgrammatik:** Kalender und Ideen haben denselben Abstand und dieselbe Display-Überschrift wie Tag, Woche und Rückblick.
+  - **Kalender:** Feste Termine sind getönte Papierstreifen in Kategoriefarbe statt schwarzer Balken. Die Legende passt dazu, Konfliktmarken nutzen `--danger`.
+  - **Toast:** Die Aktion („Rückgängig“, „Jetzt exportieren“) war ein ungestylter Browser-Knopf (weiß auf weiß) und ist jetzt ein Limetten-Knopf. Der Toast nimmt auf dem Handy die volle Breite statt der halben.
+  - **Rückblick:** Lange Listen blenden unten weich aus, statt mitten in der Zeile abgeschnitten zu werden.
+  - **Tagesansicht:** Eine leere Spalte „Erledigt“ belegt nicht mehr die halbe Breite.
+  - **Aufgabendialog am Handy:** Die Aktionsleiste („Änderungen speichern“) bleibt unten sichtbar.
+  - **Dialog-Hintergrund:** Papierschleier mit 2 px statt 5 px Unschärfe über die ganze Seite. Das ist günstiger beim Rendern.
+  - **Zahlen** in Kennzahlen und Zählern mit Tabellenziffern.
 - **Spürbar schneller bei großen Datenbeständen** (#39, [`83d4907`]), gemessen mit einem Jahr Historie (2317 Aufgaben, 2186 Buchungen). Details und Rohdaten: [docs/developer/performance-report.md](docs/developer/performance-report.md).
   - **Nur die sichtbare Ansicht wird gezeichnet.** `renderAll()` in der Tagesansicht dauert 5,9 statt 30,6 ms (−81 %), Kalender, Rückblick und Ideen sind etwa 80 % schneller, die Woche 27 %. Eine Ansicht wird beim Einblenden nur nachgezeichnet, wenn sich seit ihrem letzten Zeichnen etwas geändert hat (Render-Generation).
   - **Planungskontext** 7,6 → 3,0 ms: `completedEntries` einmal statt zweimal, arithmetisches `isISODate`.
@@ -44,6 +56,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
   - Keine Formel und keine Geschäftsregel wurde geändert.
 
 ### Fixed
+- **`tests/audit.py`** (#41, [`158d38a`]) rief `weekTasks()` auf, das nicht exportiert ist, und brach deshalb ab. Es nutzt jetzt eine Aufgabe der angezeigten Woche. axe-core meldet mit demselben Skript vorher wie nachher 0 Verstöße. Der eingecheckte `axe.json` war veraltet.
 - **Fokus-Suche der Tagesansicht** (#39, [`83d4907`]) wurde nur beim Zeichnen der Wochenansicht aktualisiert. Sie wird jetzt mit dem Tag gezeichnet (aufgedeckt durch das Rendern nur der aktiven Ansicht).
 - **Veralteter lokaler Server** (#42, [`ede1276`]):
   - **Was passiert ist:** Ein per Autostart laufender Server behält die Datei-Whitelist seines `serve.ps1`. Nach einem Update mit neuem Modul unter `js/` antwortete er dafür `404`, die App startete nicht und zeigte nur die statischen Platzhalter („KW 46“). `start.bat` öffnete in diesem Fall bloß den Browser.
@@ -318,3 +331,4 @@ Die Einzel-PRs #7 bis #12 wurden zuvor jeweils in ihren Basis-Branch gemergt. #1
 [`ede1276`]: https://github.com/TEMKENG/woche/commit/ede1276
 [`83d4907`]: https://github.com/TEMKENG/woche/commit/83d4907
 [`41f7fd1`]: https://github.com/TEMKENG/woche/commit/41f7fd1
+[`158d38a`]: https://github.com/TEMKENG/woche/commit/158d38a
