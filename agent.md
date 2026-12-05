@@ -39,7 +39,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
 | `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
 | `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
-| `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests; Desktop-/Android-/Weekly-Release. |
+| `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
 
 ## Zustandsmodell und unbedingt erhaltene Verträge
 
@@ -96,8 +96,9 @@ mkdocs build --strict
 ```
 
 - `tests/conftest.py` startet echten PowerShell-Server mit temporärem `WOCHE_DATA_DIR`, standardmäßig `WOCHE_SHARED_STATE=off`, frischem Browserkontext (DE/Berlin). Shared-State-Tests aktivieren eigene Tempdatei. Nie gegen echte Nutzerdaten testen.
-- Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testport `WOCHE_TEST_PORT` (Standard4321), 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
+- Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testserver wählt standardmäßig einen freien Loopback-Port, `WOCHE_TEST_PORT` überschreibt ihn. 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
 - Fake-Clock-Tests nicht mit `requestAnimationFrame`-Warten blockieren; `wait_for_condition` nutzen. `xfail(strict=True)` bei behobenem Befund entfernen statt Tests an Fehler anzupassen.
+- Workflow lokal mit `actionlint` prüfen; `gh act workflow_dispatch -W .github/workflows/quality.yml` führt bei laufendem Docker nur die Qualitätsjobs aus. GitHub startet sie automatisch nur bei relevanten Pull Requests nach `main`, sonst manuell.
 - `npm run docs:api`/Screenshots/MkDocs können generierte Dateien ändern; nicht ungefragt in reine Docs-Map-Aufgabe einbeziehen. `npm run prepare:frontend` ersetzt `dist/` und kann Cargo-Version nachführen. Kein allgemeines `npm run build` vorhanden.
 
 ## Pflege und Abschluss
@@ -106,4 +107,4 @@ Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md
 
 ## Letzte Pflege
 
-2026-12-05: Repository-Karte ergänzt, drei Abhängigkeitsupdates aufgenommen und den gesamten `CHANGELOG.md` gestrafft; Release-Highlights sowie Versions-, Übernahme- und Commit-Verweise erhalten. `AGENTS.md` verpflichtet Agenten nun zu knappen Unreleased-Einträgen bei Projektänderungen. Changelog-Tests: 6 bestanden (13 externe Deprecation-Warnungen); Links geprüft. Der Dry-Run findet für 2026-12-05 noch keine Merges auf `develop`. Keine App-Fachlogik oder Architekturänderungen.
+2026-12-05: Repository-Karte ergänzt, drei Abhängigkeitsupdates aufgenommen, den gesamten `CHANGELOG.md` gestrafft, Remote-Qualitätsläufe auf Main-PRs/manuelle Ausführung begrenzt, Testserver-Portkonflikte vermieden und die Browser-Modulliste mit `goals`/`bow-wave` abgeglichen. Der lokale Hook wählt `workflow_dispatch` für `act`. `AGENTS.md` verpflichtet Agenten zu knappen Unreleased-Einträgen. Changelog-Tests: 6 bestanden (13 externe Deprecation-Warnungen); Links geprüft.

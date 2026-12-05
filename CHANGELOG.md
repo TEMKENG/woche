@@ -26,6 +26,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Changed
 - **Versionierung nach Übernahmetag** (#43, [`fa95128`]): Tagesabschlüsse pflegen Version und Changelog; Releases verwenden die Paketversion.
 - **Abhängigkeiten aktualisiert** (#48, [`6b89949`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9.
+- **Remote-Qualitätsprüfungen begrenzt** (#48): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
+- **CI-Tests stabilisiert** (#48): vermeiden Portkonflikte und prüfen alle freigegebenen Module.
 
 ### Improved
 - **Bedienoberfläche** (#41, [`158d38a`]): besserer Kontrast, weniger Überlauf und größere Touch-Flächen.

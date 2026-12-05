@@ -24,7 +24,7 @@ python -m pytest tests/test_plan_impact.py -q
 ```
 
 - **Browser-Auswahl:** Standard ist das installierte Microsoft Edge (`WOCHE_BROWSER=msedge`). Mit `$env:WOCHE_BROWSER = "chrome"` läuft die Suite in Chrome.
-- **Port-Ausweichen:** Läuft bereits ein Server auf `4321`, setze `$env:WOCHE_TEST_PORT = "4377"` (nicht `4341` oder `4351` – `test_server.py` nutzt diese für Shutdown-Tests).
+- **Testport:** Standardmäßig wird ein freier Loopback-Port gewählt. Mit `$env:WOCHE_TEST_PORT = "4377"` lässt sich ein bestimmter Port setzen (nicht `4341` oder `4351` – diese nutzt `test_server.py` für Shutdown-Tests).
 - **Datenschutz im Testlauf:** `tests/conftest.py` startet `serve.ps1` standardmäßig mit `WOCHE_SHARED_STATE=off` und einem temporären `WOCHE_DATA_DIR`. Die echte `%LOCALAPPDATA%\woche\state.json` wird nie berührt.
 
 ---
@@ -67,7 +67,7 @@ cd tests
 
 ## CI/CD (GitHub Actions)
 
-Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/workflows/quality.yml) läuft auf `windows-latest` (`timeout-minutes: 30`, `WOCHE_BROWSER: msedge`) bei Pull Requests auf Code-, Test- oder Konfigurationsänderungen sowie per `workflow_dispatch`:
+Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/workflows/quality.yml) läuft auf `windows-latest` (`timeout-minutes: 30`, `WOCHE_BROWSER: msedge`) bei Code-, Test- oder Konfigurationsänderungen in Pull Requests mit Ziel `main` sowie per `workflow_dispatch` (etwa vor einem Release):
 
 1. `npm ci`
 2. `npm run lint` (ESLint)
@@ -75,6 +75,8 @@ Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/
 4. `python -m pip install -r tests/requirements.txt`
 5. `Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit`
 6. `python -m pytest tests -q`
+
+Lokal prüft `actionlint` die Workflow-Syntax. Mit laufendem Docker führt `gh act workflow_dispatch -W .github/workflows/quality.yml` gezielt die Qualitätsjobs aus; der lokale Pre-Commit-Hook nutzt dieses Event und startet nicht den ebenfalls manuell auslösbaren Release-Workflow.
 
 Dependabot ([`.github/dependabot.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/dependabot.yml)) hält GitHub Actions, npm- und pip-Abhängigkeiten automatisch aktuell.
 
