@@ -14,6 +14,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 
 | Pfad | Zuständigkeit |
 |---|---|
+| `AGENTS.md` | Repositoryweite Agentenregeln, einschließlich der Pflicht zu knappen Changelog-Einträgen. |
 | `index.html`, `styles.css` | Echter UI-DOM, Dialoge, inline SVG-Sprite; zentrales Hell-/Dunkel-Designsystem, Layout/Responsive/Motion. |
 | `js/boot-check.js` | Klassischer Boot-/Modullade-Check vor ES-Modul `js/app.js`. |
 | `js/app.js` | Controller: Zustand, Timer/Dialoge, Mutationen, sichtbare Views, Shared-Sync, Import/Export und Events. Reine Hilfsfunktionen am Ende für Browsertests auf `window`. |
@@ -37,7 +38,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `scripts/{generate-api-docs,bump-version,changelog-day}.mjs` | Generierte API-/Code-Doku, Versions-/Tagesrelease-Werkzeuge. |
 | `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
 | `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
-| `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext, unreleased/Release-Verhalten. |
+| `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests; Desktop-/Android-/Weekly-Release. |
 
 ## Zustandsmodell und unbedingt erhaltene Verträge
@@ -101,8 +102,8 @@ mkdocs build --strict
 
 ## Pflege und Abschluss
 
-Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md` im selben Änderungssatz nachführen** (bei gleicher Architektur kurze „Letzte Pflege“). Zustands-/Syncänderungen gegen beide Speicheradapter und passende Tests prüfen; relevante Entwickler-/Benutzerdoku zusätzlich pflegen. Eigenen Branch/Diff/Staging kontrollieren, fremde Änderungen erhalten, ausgeführte und ausgelassene Prüfungen benennen. Kein Commit/Push/Release ohne Auftrag.
+Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md` im selben Änderungssatz nachführen** (bei gleicher Architektur kurze „Letzte Pflege“). `CHANGELOG.md` bei jeder Projektänderung kurz unter `Unreleased` aktualisieren; Ergebnis/Nutzen nennen, Details knapp halten und Versionsregeln beachten. Zustands-/Syncänderungen gegen beide Speicheradapter und passende Tests prüfen; relevante Entwickler-/Benutzerdoku zusätzlich pflegen. Eigenen Branch/Diff/Staging kontrollieren, fremde Änderungen erhalten, ausgeführte und ausgelassene Prüfungen benennen. Kein Commit/Push/Release ohne Auftrag.
 
 ## Letzte Pflege
 
-2026-12-05: Repository-Karte ergänzt und drei Abhängigkeitsupdates für GitHub Actions, secretlint und axe-playwright-python aufgenommen. `npm ci`, `npm run lint` und `npm run secret-scan` erfolgreich; Lint meldet fünf vorhandene `no-alert`-Warnungen. `npm audit` meldet die bereits im Ausgangslockfile enthaltenen cross-spawn/minimatch-Advisories. Keine App-Fachlogik oder Architekturänderungen.
+2026-12-05: Repository-Karte ergänzt, drei Abhängigkeitsupdates aufgenommen und den gesamten `CHANGELOG.md` gestrafft; Release-Highlights sowie Versions-, Übernahme- und Commit-Verweise erhalten. `AGENTS.md` verpflichtet Agenten nun zu knappen Unreleased-Einträgen bei Projektänderungen. Changelog-Tests: 6 bestanden (13 externe Deprecation-Warnungen); Links geprüft. Der Dry-Run findet für 2026-12-05 noch keine Merges auf `develop`. Keine App-Fachlogik oder Architekturänderungen.
