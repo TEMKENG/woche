@@ -98,7 +98,7 @@ mkdocs build --strict
 - `tests/conftest.py` startet echten PowerShell-Server mit temporärem `WOCHE_DATA_DIR`, standardmäßig `WOCHE_SHARED_STATE=off`, frischem Browserkontext (DE/Berlin). Shared-State-Tests aktivieren eigene Tempdatei. Nie gegen echte Nutzerdaten testen.
 - Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testserver wählt standardmäßig einen freien Loopback-Port, `WOCHE_TEST_PORT` überschreibt ihn. 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
 - Fake-Clock-Tests nicht mit `requestAnimationFrame`-Warten blockieren; `wait_for_condition` nutzen. `xfail(strict=True)` bei behobenem Befund entfernen statt Tests an Fehler anzupassen.
-- Workflow lokal mit `actionlint` prüfen; `gh act workflow_dispatch -W .github/workflows/quality.yml` führt bei laufendem Docker nur die Qualitätsjobs aus. GitHub startet sie automatisch nur bei relevanten Pull Requests nach `main`, sonst manuell.
+- Schnelle lokale Vorprüfung: `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`. Die vollständige Suite sowie PowerShell- und Rust-Prüfungen bleiben im Quality-Workflow; `gh act workflow_dispatch -W .github/workflows/quality.yml` ist mit Docker optional, bildet den Windows-Runner aber nicht immer exakt ab. GitHub startet Quality automatisch nur bei relevanten PRs nach `main`, sonst manuell.
 - `npm run docs:api`/Screenshots/MkDocs können generierte Dateien ändern; nicht ungefragt in reine Docs-Map-Aufgabe einbeziehen. `npm run prepare:frontend` ersetzt `dist/` und kann Cargo-Version nachführen. Kein allgemeines `npm run build` vorhanden.
 
 ## Pflege und Abschluss
@@ -107,4 +107,4 @@ Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md
 
 ## Letzte Pflege
 
-2026-12-05: Repository-Karte ergänzt, drei Abhängigkeitsupdates aufgenommen, den gesamten `CHANGELOG.md` gestrafft, Remote-Qualitätsläufe auf Main-PRs/manuelle Ausführung begrenzt, Testserver-Portkonflikte vermieden und die Browser-Modulliste mit `goals`/`bow-wave` abgeglichen. Der lokale Hook wählt `workflow_dispatch` für `act`. `AGENTS.md` verpflichtet Agenten zu knappen Unreleased-Einträgen. Changelog-Tests: 6 bestanden (13 externe Deprecation-Warnungen); Links geprüft.
+2026-12-06: Quality-Workflow auf relevante Main-PRs/manuelle Läufe begrenzt, Testserver-Ports dynamisch gewählt, Browser-Modulliste abgeglichen und schnelle lokale Prüfungen dokumentiert. `AGENTS.md` verlangt knappe Unreleased-Einträge.

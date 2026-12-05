@@ -26,8 +26,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Changed
 - **Versionierung nach Übernahmetag** (#43, [`fa95128`]): Tagesabschlüsse pflegen Version und Changelog; Releases verwenden die Paketversion.
 - **Abhängigkeiten aktualisiert** (#48, [`6b89949`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9.
-- **Remote-Qualitätsprüfungen begrenzt** (#48): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
-- **CI-Tests stabilisiert** (#48): vermeiden Portkonflikte und prüfen alle freigegebenen Module.
+- **Remote-Qualitätsprüfungen begrenzt** (#48, [`4904f72`]): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
+- **CI-Tests stabilisiert** (#48, [`4904f72`]): vermeiden Portkonflikte; lokale Schnellprüfung, vollständige Suite im Quality-Workflow.
 
 ### Improved
 - **Bedienoberfläche** (#41, [`158d38a`]): besserer Kontrast, weniger Überlauf und größere Touch-Flächen.
@@ -162,6 +162,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`3af0351`]: https://github.com/TEMKENG/woche/commit/3af0351
 [`40e6487`]: https://github.com/TEMKENG/woche/commit/40e6487
 [`41f7fd1`]: https://github.com/TEMKENG/woche/commit/41f7fd1
+[`4904f72`]: https://github.com/TEMKENG/woche/commit/4904f72
 [`4942902`]: https://github.com/TEMKENG/woche/commit/4942902
 [`4ab3c32`]: https://github.com/TEMKENG/woche/commit/4ab3c32
 [`4c0c08d`]: https://github.com/TEMKENG/woche/commit/4c0c08d

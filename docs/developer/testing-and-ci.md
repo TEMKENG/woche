@@ -16,10 +16,13 @@ npm run secret-scan
 # 3. PowerShell-Statikanalyse für serve.ps1
 Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit
 
-# 4. Vollständige Browser- & Unit-Testsuite (~520+ Tests, lokal ~14–16 Min)
+# 4. Schnelle lokale Prüfung der Server- und Modul-Whitelist
+python -m pytest tests/test_server.py -q
+
+# 5. Vollständige Browser- & Unit-Testsuite (~570 Tests, lokal ~16 Min)
 python -m pytest tests -q
 
-# 5. Einzelne Testdatei gezielt ausführen
+# 6. Einzelne Testdatei gezielt ausführen
 python -m pytest tests/test_plan_impact.py -q
 ```
 
@@ -76,7 +79,7 @@ Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/
 5. `Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit`
 6. `python -m pytest tests -q`
 
-Lokal prüft `actionlint` die Workflow-Syntax. Mit laufendem Docker führt `gh act workflow_dispatch -W .github/workflows/quality.yml` gezielt die Qualitätsjobs aus; der lokale Pre-Commit-Hook nutzt dieses Event und startet nicht den ebenfalls manuell auslösbaren Release-Workflow.
+Für eine schnelle lokale Vorprüfung eignen sich `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`. Die vollständige Suite bleibt im Quality-Workflow. `gh act workflow_dispatch -W .github/workflows/quality.yml` kann mit Docker zusätzlich verwendet werden, bildet den Windows-Runner aber nicht immer exakt ab.
 
 Dependabot ([`.github/dependabot.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/dependabot.yml)) hält GitHub Actions, npm- und pip-Abhängigkeiten automatisch aktuell.
 
