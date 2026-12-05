@@ -68,11 +68,14 @@ export function sortIdeas(ideas) {
   return ideas.slice().sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** Splits into the open inbox and the archive (converted ideas belong to the archive). */
+/** Splits into the open inbox and the archive (converted ideas belong to the archive; goals live in the Goals view). */
 export function partitionIdeas(ideas) {
   const open = [];
   const archived = [];
-  ideas.forEach((idea) => (idea.archived ? archived : open).push(idea));
+  ideas.forEach((idea) => {
+    if (!idea || idea.kind === "goal") return;
+    (idea.archived ? archived : open).push(idea);
+  });
   return { open: sortIdeas(open), archived: sortIdeas(archived) };
 }
 

@@ -1,3 +1,19 @@
+<#
+.SYNOPSIS
+  Lokaler Loopback-HTTP-Server und Shared-State-Speicher fuer woche.
+
+.DESCRIPTION
+  Liefert die erlaubten statischen Frontend-Dateien (index.html, styles.css, Icons
+  und explizit freigegebene ES-Module unter js/) auf 127.0.0.1 aus und stellt die
+  lokale JSON-Synchronisierungs-API (/api/state, /api/backups) sowie /__health und
+  /__shutdown mit strikter Origin-, Host- und Header-Pruefung bereit.
+
+.PARAMETER NoBrowser
+  Startet den Server ohne automatisch den Standardbrowser zu oeffnen.
+
+.PARAMETER Port
+  Bevorzugter Loopback-Port (Standard: 4173; weicht bei Belegung auf freie Ports aus).
+#>
 param(
   [switch]$NoBrowser,
   [int]$Port = 4173
@@ -526,7 +542,7 @@ try {
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
       # Application code lives in js/; only these files are served from there.
-      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "rhythm-memory.js", "boot-check.js")
+      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "goals.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "bow-wave.js", "rhythm-memory.js", "boot-check.js")
       $allowedStaticFiles = @("index.html", "styles.css", "favicon.svg", "woche.ico") + @($allowedModules | ForEach-Object { "js\$_" })
       if ($relativePath -notin $allowedStaticFiles) {
         $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")

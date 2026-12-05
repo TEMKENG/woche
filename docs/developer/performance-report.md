@@ -1,11 +1,11 @@
 # Performance-Bericht (Branch `perf/app-performance-optimization`)
 
 > **Stand:** 2026-11-27. Gemessen auf einem Windows-11-Rechner mit Microsoft Edge 158 (Playwright), ohne CPU-Drosselung.
-> Die Rohdaten liegen in [`tests/reports/performance-*.json`](../../tests/reports/). Die Werte sind Beobachtungen auf einem Rechner und keine CI-Schwellen.
+> Die Rohdaten liegen in `tests/reports/performance-*.json`. Die Werte sind Beobachtungen auf einem Rechner und keine CI-Schwellen.
 
 ## Messaufbau
 
-- **Werkzeug:** [`tests/performance_benchmark.py`](../../tests/performance_benchmark.py). Es öffnet nie die echten Nutzerdaten: Der Testserver läuft mit `WOCHE_SHARED_STATE=off` und einem leeren Datenordner.
+- **Werkzeug:** [`tests/performance_benchmark.py`](https://github.com/TEMKENG/woche/blob/develop/tests/performance_benchmark.py). Es öffnet nie die echten Nutzerdaten: Der Testserver läuft mit `WOCHE_SHARED_STATE=off` und einem leeren Datenordner.
 - **Datensatz:** ein Jahr Historie plus 21 Tage Planungshorizont mit festem Zufalls-Seed. Das sind **2317 Aufgaben, 2186 Zeitbuchungen und 1,2 MB** im `localStorage`, dazu eine tägliche Serie, Fristen und feste Termine.
 - **Ablauf:** 7 frische Browser-Kontexte. Im letzten Kontext laufen pro Messgröße 5 Aufwärmrunden und 31 gemessene Wiederholungen (bei Speichern und Merge 15). Angegeben ist der **Median**.
 - **Zwei Uhren:**

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import tempfile
 import time
@@ -18,7 +19,15 @@ import pytest
 from playwright.sync_api import Browser, Page, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get("WOCHE_TEST_PORT", "4321"))
+
+
+def _free_test_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+PORT = int(os.environ["WOCHE_TEST_PORT"]) if os.environ.get("WOCHE_TEST_PORT") else _free_test_port()
 BASE = f"http://127.0.0.1:{PORT}"
 STORAGE_KEY = "woche.tracker.v1"
 DEVICE_KEY = "woche.device.v1"

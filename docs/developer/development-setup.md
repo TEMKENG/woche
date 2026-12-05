@@ -52,7 +52,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\serve.ps1 -Port 4173 -NoBr
 | `WOCHE_SHARED_STATE` | aktiv (`on`) | Mit `off` wird die Zustands-API `/api/state` abgeschaltet (reiner `localStorage`-Betrieb) |
 | `WOCHE_BACKUP_INTERVAL_SECONDS` | `600` | Mindestabstand zwischen zwei automatischen Sicherungen in Sekunden |
 | `WOCHE_BROWSER` | `msedge` | Browser-Kanal für Playwright-Tests (`msedge`, `chrome` oder `chromium`) |
-| `WOCHE_TEST_PORT` | `4321` | Port für den Testserver in `tests/conftest.py` (nicht `4341` oder `4351` wählen) |
+| `WOCHE_TEST_PORT` | automatisch | Testserver-Port in `tests/conftest.py`; bei Bedarf explizit setzen (nicht `4341` oder `4351` wählen) |
 
 ---
 

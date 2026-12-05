@@ -1,0 +1,110 @@
+# woche. — Repository-Landkarte für Agenten
+
+Stand: 2026-12-05; Quellstand `d9e87c7d2b6f` einschließlich Ziele und Vorwärtssimulation. Pflegepflicht: [AGENTS.md](AGENTS.md).
+
+## Einstieg und Aktualität
+
+Zuerst diese Landkarte lesen; Git-Status/Branch, letzte Pflege von `agent.md` und danach geänderte Dateien prüfen. Bis zur Versionierung dieser Datei die oben genannte Revision als Vergleich nutzen. Nur betroffene Quellen/Schnittstellen nachlesen, nicht pauschal den 8000-Zeilen-Controller, generierte Doku oder alle Tests ausgeben. Der tatsächliche Code gewinnt. Aus diesem Überblick keine neu ausgeführte Vollprüfung ableiten.
+
+## Produkt und Stack
+
+Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele und deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework oder Frontend-Bundler**. Zwei Betriebswege: lokaler **PowerShell-HTTP-Server** für Browser oder **Tauri-v2/Rust-App** für Desktop/Android. Keine Cloud-/Account-/LLM-Abhängigkeit; Daten bleiben lokal. npm für Qualität/Tauri/Scripts; pytest/Playwright, Cargo und MkDocs für Prüfungen/Doku.
+
+## Datei-Landkarte
+
+| Pfad | Zuständigkeit |
+|---|---|
+| `AGENTS.md` | Repositoryweite Agentenregeln, einschließlich der Pflicht zu knappen Changelog-Einträgen. |
+| `index.html`, `styles.css` | Echter UI-DOM, Dialoge, inline SVG-Sprite; zentrales Hell-/Dunkel-Designsystem, Layout/Responsive/Motion. |
+| `js/boot-check.js` | Klassischer Boot-/Modullade-Check vor ES-Modul `js/app.js`. |
+| `js/app.js` | Controller: Zustand, Timer/Dialoge, Mutationen, sichtbare Views, Shared-Sync, Import/Export und Events. Reine Hilfsfunktionen am Ende für Browsertests auf `window`. |
+| `js/state-model.js` | Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
+| `js/sync-merge.js` | `meta`/Revisionen, feldgenauer Record-/Occurrence-Merge, Tombstones, Gerätefelder, Shared-Dokument/Fingerprint. |
+| `js/shared-store.js` | Gemeinsames Transportinterface: HTTP `/api/state`/Backups **oder** native Tauri-IPC; besitzt ETag, keine Fach-Mergelogik. |
+| `js/time-entries.js`, `js/day-clock.js` | Buchungen/Summen/Mitternachtssplit und Tageswechsel bei Timeout/Resume. |
+| `js/{calendar,recurrence,date-utils}.js` | Feste Uhrzeiten/flexible Aufgaben, Serientermine/Overrides und lokale Kalendertagsarithmetik. |
+| `js/focus-policy.js`, `js/category-search.js` | Zentrale „Fokus nur heute“-Regel und `#Kategorie`-Suche. |
+| `js/{quick-entry,ideas,goals}.js` | Schnellzeile, Ideen-Inbox, Idee→Ziel→Aufgaben und abgeleiteter Ziel-Fortschritt. |
+| `js/insights.js` | Kalibrierung, Zeitfaktor, Kapazität/Forecast, deterministische Monte-Carlo-Prognose. |
+| `js/{free-time,deadline,leftover-triage,plan-impact}.js` | Lückenlotse, Frist-Kipppunkte, Weichenstellung, gemeinsamer Planungskontext und Sehendes Umplanen. |
+| `js/rhythm-memory.js`, `js/bow-wave.js` | Wiederkehr-Gedächtnis und deterministische Vorwärtssimulation/Wellenbrecher; abgeleitete Empfehlungen, kein eigener Persistenz-Server. |
+| `js/utils.js` | Kleine gemeinsame Primitives, HTML-Escaping/IDs. |
+| `serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
+| `start.bat`, `start-hidden.vbs`, `beenden.*`, `autostart*` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
+| `src-tauri/src/{lib,main}.rs` | Tauri-Boot, Datenpfad, verwalteter StateStore, IPC, Desktop-Process-/optionales Updater-Plugin. |
+| `src-tauri/src/storage.rs` | Native Parität zum PowerShell-Store: ETags, atomisches Schreiben, Validierung, Backups/Rotation und Storage-Tests. |
+| `src-tauri/tauri.conf.json`, `src-tauri/capabilities/` | Desktop-/Mobile-Konfiguration, CSP, Fenster, Updater, Bundle-/Berechtigungsgrenzen. |
+| `scripts/prepare-frontend.mjs` | Kopiert Frontend nach `dist/` und synchronisiert Cargo-Version aus `package.json`; kein Bundler. |
+| `scripts/{generate-api-docs,bump-version,changelog-day}.mjs` | Generierte API-/Code-Doku, Versions-/Tagesrelease-Werkzeuge. |
+| `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
+| `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
+| `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
+| `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
+
+## Zustandsmodell und unbedingt erhaltene Verträge
+
+- Gemeinsames Schema **`version:1`**, Collections **`tasks`, `sessions`, `ideas`**, `tombstones`. `state` im Controller ist die Fachwahrheit; Rendern schreibt niemals Daten. Mutation → `saveState()` + `renderAll()`.
+- **Ziele sind keine neue Top-Level-Liste:** in `state.ideas` mit `kind:"goal"`, `goalStatus`, `targetDate`; Aufgaben referenzieren `task.goalId`. Idee→Ziel erhält ID/Inhalt. Fortschritt aus Aufgaben ableiten, Status nicht heimlich aus Checkboxen überschreiben. `goals.js` + `normalizeIdea/normalizeState` und `tests/test_goals.py` gemeinsam beachten.
+- Zeitbuchungen `sessions` sind die Wahrheit; `syncTrackedTime()` berechnet `task.spent`. Ältere separate Spent-Zähler werden zu Legacy-Buchungen normalisiert. Session-`date` ist tatsächlicher Arbeitstag, nicht automatisch aktueller Aufgabentag.
+- Serie vs. Termininstanz: IDs `<seriesId>~YYYY-MM-DD`; Overrides/Completion/Spent pro Datum, Series-Regel und Occurrence-Metadaten gemeinsam behandeln. Deadline nur für Einzelaufgaben; `day`, `deadline` und feste `time` sind getrennte Begriffe.
+- Datumsarithmetik mit lokalen Kalendertagen/`atNoon`, nicht `new Date('YYYY-MM-DD')` als UTC-Abkürzung; DST/Mitternachtstests erhalten. Fokus nur für offene Aufgaben von **heute**. Geräte-Timer muss Reload/Mitternacht korrekt überstehen.
+- Reine Fachmodule bleiben **ohne DOM/Storage/implizite Zeit**; Eingaben wie `todayKey`/Uhrzeit injizieren. `renderAll()` baut einmal Index/Planungskontext und zeichnet nur sichtbare Ansicht; `renderAll({allViews:true})` für gezielte Tests.
+- Browserkeys: gemeinsames Dokument `woche.tracker.v1`; `woche.device.v1` für `activeTimer`/`focusTaskId`. View/Theme/Calendar/Dayframe/Triage/Backup-Erinnerung/Rhythm-Snooze sind separate gerätelokale Einstellungen. Gerätefelder nicht zum Shared-State machen.
+
+## Persistenz und Synchronisierung
+
+1. Browser lädt/normalisiert `localStorage`; native App oder HTTP-API dient als gemeinsame **lokale** Datei. `saveState` liest vor Schreiben erneut, stempelt Änderungen und mergt; Storage-Events mergen statt blind zu ersetzen (Echo-Schutz).
+2. `shared-store.js` erkennt `window.__TAURI__.core.invoke`. Nativ: `state_pull`, `state_push`, `list_backups`, `read_backup`; sonst HTTP `GET/PUT /api/state`, `GET /api/backups[/<name>]` mit `X-Woche-Client:1`, ETag/If-Match.
+3. Pull bei Start/Focus/Visibility und alle 4s bei sichtbarer Ansicht. Push gebündelt (~400ms); Konflikt (`412` HTTP bzw. `status:"conflict"` nativ) → Merge/Retry. Transport-Ergebnisformen erhalten, keine zweite Merge-Implementierung in Rust/PowerShell erfinden.
+4. Records tragen feld-/Occurrence-Zeitstempel in `meta`, gelöschte IDs Tombstones. Löschen schlägt ältere/gleichzeitige Änderungen; nur explizites `restoredAt > deletedAt` belebt wieder. Unbekannte Felder über `passThrough` erhalten; neue ungeprüfte Top-Level-Collections werden **nicht** automatisch recordweise synchronisiert.
+5. Native/PowerShell-Store teilen `state.json` und Backupformat; Desktop standardmäßig `%LOCALAPPDATA%/woche` (andere OS entsprechende lokale Datenwurzel), `WOCHE_DATA_DIR` als Override. Atomisches Ersetzen/ETag/Backuprotation/konkurrierende Writer nicht lockern. Rust verwendet prozessspezifische Tempdatei; Backups max. 30, Standardintervall 10min.
+6. Dialog merkt Basiszustand (`ui.dialogBase`): fremde andere Felder übernehmen, gleiches Feld → Konfliktwahl, gelöschte Aufgabe nicht still zurückbringen. Neue Task-Dialogfelder auch in `DIALOG_FIELDS`, ggf. `OCCURRENCE_DIALOG_FIELDS`, Form-/Record-Abbildung und Labels registrieren.
+
+**Grenze:** keine automatische geräteübergreifende Cloud-/LAN-Synchronisierung. Ältere Architekturbeschreibungen zeigen teils nur PowerShell; aktueller `shared-store.js`/Rust-Adapter unterstützt auch Tauri. Keine echte Nutzer-`state.json`/Backups oder Browserdaten für Tests löschen/ersetzen.
+
+## Erweiterungs-, UI- und Release-Regeln
+
+- Neues JS-Modul: Datei → Import im Controller → **Whitelist in `serve.ps1`** → `BROWSER_MODULES` in `tests/test_server.py` → ggf. `window`-Export für Modultests. Sonst funktioniert Kopierbuild, aber Browserserver liefert 404.
+- Neue Task-/Idea-Felder in Normalisierung/Known-Field-Sets, skalarem Merge und Dialogkonflikten prüfen; sichere Defaults, Schema v1 nicht beiläufig erhöhen.
+- Neue Dialoge in `closeDialogNow` registrieren, Fokus synchron nach `showModal()`, Escape/Alt+Q erhalten. ID-basiertes Undo darf fremde spätere Änderungen nicht überschreiben.
+- Design-Tokens in `styles.css`, Hell-/Dunkelmodus und Reduced Motion beachten; keine Fachlogik aus rein optischen Gründen ändern.
+- Entwicklung laut `docs/developer/extending-and-workflow.md` auf Feature-/Docs-Branches aus `develop`, Conventional Commits; nicht auf `main` editieren. Nutzer-/Architekturänderungen in passende Handbücher/Unreleased aufnehmen.
+- Version maßgeblich `package.json`; `prepare-frontend` synchronisiert Cargo, Tauri verweist auf Paketversion. Tagesrelease-/Weekly-Release-Regeln nicht durch beliebige Versionsbumps ersetzen. Updater wird nur bei konfiguriertem Signatur-Pubkey initialisiert; keine Signaturschlüssel veröffentlichen.
+
+## Start und Prüfungen
+
+```powershell
+# Browserbetrieb unter Windows:
+.\start.bat
+# oder gezielt (Standard 4173, kann ausweichen):
+powershell -NoProfile -File serve.ps1 -NoBrowser
+# Qualität, kein Frontend-Build nötig:
+npm ci
+npm run lint
+npm run secret-scan
+python -m pip install -r tests/requirements.txt
+python -m pytest tests/test_goals.py -q
+# Vollständige Browser-/Modulsuite bei Kernänderungen:
+python -m pytest tests -q
+# Tauri / Rust-Parität:
+npm run prepare:frontend
+cargo test --manifest-path src-tauri/Cargo.toml --lib storage
+npm run desktop:dev
+# Dokumentation:
+npm run docs:api
+mkdocs build --strict
+```
+
+- `tests/conftest.py` startet echten PowerShell-Server mit temporärem `WOCHE_DATA_DIR`, standardmäßig `WOCHE_SHARED_STATE=off`, frischem Browserkontext (DE/Berlin). Shared-State-Tests aktivieren eigene Tempdatei. Nie gegen echte Nutzerdaten testen.
+- Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testserver wählt standardmäßig einen freien Loopback-Port, `WOCHE_TEST_PORT` überschreibt ihn. 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
+- Fake-Clock-Tests nicht mit `requestAnimationFrame`-Warten blockieren; `wait_for_condition` nutzen. `xfail(strict=True)` bei behobenem Befund entfernen statt Tests an Fehler anzupassen.
+- Schnelle lokale Vorprüfung: `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`. Die vollständige Suite sowie PowerShell- und Rust-Prüfungen bleiben im Quality-Workflow; `gh act workflow_dispatch -W .github/workflows/quality.yml` ist mit Docker optional, bildet den Windows-Runner aber nicht immer exakt ab. GitHub startet Quality automatisch nur bei relevanten PRs nach `main`, sonst manuell.
+- `npm run docs:api`/Screenshots/MkDocs können generierte Dateien ändern; nicht ungefragt in reine Docs-Map-Aufgabe einbeziehen. `npm run prepare:frontend` ersetzt `dist/` und kann Cargo-Version nachführen. Kein allgemeines `npm run build` vorhanden.
+
+## Pflege und Abschluss
+
+Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md` im selben Änderungssatz nachführen** (bei gleicher Architektur kurze „Letzte Pflege“). `CHANGELOG.md` bei jeder Projektänderung kurz unter `Unreleased` aktualisieren; Ergebnis/Nutzen nennen, Details knapp halten und Versionsregeln beachten. Zustands-/Syncänderungen gegen beide Speicheradapter und passende Tests prüfen; relevante Entwickler-/Benutzerdoku zusätzlich pflegen. Eigenen Branch/Diff/Staging kontrollieren, fremde Änderungen erhalten, ausgeführte und ausgelassene Prüfungen benennen. Kein Commit/Push/Release ohne Auftrag.
+
+## Letzte Pflege
+
+2026-12-06: Quality-Workflow auf relevante Main-PRs/manuelle Läufe begrenzt, Testserver-Ports dynamisch gewählt, Browser-Modulliste abgeglichen und schnelle lokale Prüfungen dokumentiert. `AGENTS.md` verlangt knappe Unreleased-Einträge.

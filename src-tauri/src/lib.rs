@@ -30,26 +30,31 @@ fn resolve_data_dir(app: &AppHandle) -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
+/// Pulls the current `state.json` snapshot, honoring `If-None-Match` ETag checks.
 #[tauri::command]
 fn state_pull(state: State<'_, AppState>, if_none_match: Option<String>) -> PullResult {
     state.store.pull(if_none_match.as_deref())
 }
 
+/// Atomically writes an updated `state.json` when `if_match` matches the current ETag.
 #[tauri::command]
 fn state_push(state: State<'_, AppState>, body: String, if_match: Option<String>) -> PushResult {
     state.store.push(&body, if_match.as_deref())
 }
 
+/// Lists available rotating JSON backups in the local `backups/` directory.
 #[tauri::command]
 fn list_backups(state: State<'_, AppState>) -> BackupListing {
     state.store.list_backups()
 }
 
+/// Reads a single validated backup file by exact filename (blocks path traversal).
 #[tauri::command]
 fn read_backup(state: State<'_, AppState>, name: String) -> Result<Value, String> {
     state.store.read_backup(&name)
 }
 
+/// Gracefully terminates the desktop application process.
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
