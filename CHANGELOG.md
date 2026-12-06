@@ -34,6 +34,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Leistung** (#39, [`83d4907`]): Große Planungen zeichnen nur die sichtbare Ansicht. Details im [Performance-Bericht](docs/developer/performance-report.md).
 
 ### Fixed
+- **PowerShell-Serverstart unter PowerShell-7-Umgebung:** `serve.ps1` berechnet seinen Build-Fingerprint direkt über `.NET` statt `Get-FileHash`, sodass der Start aus `pwsh`-Elternprozessen (wie GitHub Actions) nicht mehr an fremden `PSModulePath`-Einträgen scheitert; `wait_health` bricht bei vorzeitigem Prozessende sofort ab.
 - **Fokus-Suche** (#39, [`83d4907`]): Die Tagesansicht aktualisiert die Treffer beim Tageswechsel.
 - **Start nach Updates** (#42, [`ede1276`]): Veraltete lokale Server werden ersetzt; bei Ladefehlern zeigt `woche.` eine Abhilfe.
 - **Tauri-Speicher** (#38, [`22be663`]): macOS und Linux verwenden den gemeinsamen Speicher; `state.json` wird atomar ersetzt.

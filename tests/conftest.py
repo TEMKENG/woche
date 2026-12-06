@@ -50,12 +50,24 @@ def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
     return proc
 
 
-def wait_health(base: str, timeout: float = 60.0) -> None:
-    """Ein kalter CI-Runner braucht für den PowerShell-Start oft länger als lokal."""
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def wait_health(base: str, timeout: float = 60.0, proc: subprocess.Popen | None = None) -> None:
+    """Ein kalter CI-Runner braucht für den PowerShell-Start oft länger als lokal.
+    Beendet sich der Prozess vorzeitig, sofort mit seiner Ausgabe abbrechen."""
     deadline = time.time() + timeout
     while time.time() < deadline:
+        if proc is not None and proc.poll() is not None:
+            output = ""
+            if proc.stdout is not None:
+                raw = proc.stdout.read()
+                output = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+            raise RuntimeError(
+                f"Server unter {base} vorzeitig beendet (Code {proc.returncode}):\n{output.strip()}"
+            )
         try:
-            with urllib.request.urlopen(f"{base}/__health", timeout=1) as r:
+            with _LOCAL_OPENER.open(f"{base}/__health", timeout=1) as r:
                 if r.status == 200:
                     return
         except Exception:
@@ -67,7 +79,7 @@ def stop_server(base: str, proc: subprocess.Popen | None = None) -> None:
     try:
         req = urllib.request.Request(f"{base}/__shutdown", method="POST",
                                      headers={"X-Woche-Shutdown": "1", "Origin": base})
-        urllib.request.urlopen(req, timeout=2)
+        _LOCAL_OPENER.open(req, timeout=2)
     except Exception:
         pass
     if proc is not None:
@@ -80,7 +92,11 @@ def stop_server(base: str, proc: subprocess.Popen | None = None) -> None:
 @pytest.fixture(scope="session")
 def server():
     proc = start_server(PORT)
-    wait_health(BASE)
+    try:
+        wait_health(BASE, proc=proc)
+    except Exception:
+        stop_server(BASE, proc)
+        raise
     yield BASE
     stop_server(BASE, proc)
 

@@ -28,7 +28,11 @@ def shared_server(tmp_path):
     base = f"http://127.0.0.1:{port}"
     proc = start_server(port, env={"WOCHE_SHARED_STATE": "on", "WOCHE_DATA_DIR": str(tmp_path / "data"),
                                    "WOCHE_BACKUP_INTERVAL_SECONDS": "0"})
-    wait_health(base)
+    try:
+        wait_health(base, proc=proc)
+    except Exception:
+        stop_server(base, proc)
+        raise
     yield {"port": port, "base": base, "dir": tmp_path / "data"}
     stop_server(base, proc)
 
