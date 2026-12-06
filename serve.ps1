@@ -27,10 +27,32 @@ $url = "http://127.0.0.1:$Port/"
 # the file whitelist, so a server started from an older serve.ps1 may refuse
 # modules the current app needs (a new js/*.js answers 404 and the whole app
 # fails to start). /__health reports the build, so a new start can tell.
-$serverBuild = (Get-FileHash -LiteralPath $MyInvocation.MyCommand.Path -Algorithm SHA256).Hash.Substring(0, 16).ToLowerInvariant()
+# Computed via .NET SHA256 instead of Get-FileHash: when powershell.exe (5.1)
+# inherits PSModulePath from pwsh (7+), auto-loading Microsoft.PowerShell.Utility.psm1
+# for Get-FileHash fails with CouldNotAutoloadMatchingModule.
+$buildSha = [System.Security.Cryptography.SHA256]::Create()
+try {
+  $scriptBytes = [System.IO.File]::ReadAllBytes($MyInvocation.MyCommand.Path)
+  $serverBuild = [System.BitConverter]::ToString($buildSha.ComputeHash($scriptBytes)).Replace("-", "").Substring(0, 16).ToLowerInvariant()
+} finally {
+  $buildSha.Dispose()
+}
+
+function Test-PortInUse {
+  $client = [System.Net.Sockets.TcpClient]::new()
+  try {
+    $connect = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+    return $connect.AsyncWaitHandle.WaitOne(300) -and $client.Connected
+  } catch {
+    return $false
+  } finally {
+    $client.Close()
+  }
+}
 
 # Returns $null (no woche. on this port) or @{ Build = <build or $null for versions without one> }.
 function Get-ExistingWocheServer {
+  if (-not (Test-PortInUse)) { return $null }
   try {
     $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/__health" -UseBasicParsing -TimeoutSec 1
     if ($response.StatusCode -eq 200 -and $response.Content -match '"app"\s*:\s*"woche"') {
@@ -49,18 +71,6 @@ function Get-ExistingWocheServer {
     }
   } catch { }
   return $null
-}
-
-function Test-PortInUse {
-  $client = [System.Net.Sockets.TcpClient]::new()
-  try {
-    $connect = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
-    return $connect.AsyncWaitHandle.WaitOne(300) -and $client.Connected
-  } catch {
-    return $false
-  } finally {
-    $client.Close()
-  }
 }
 
 # Asks a running woche. server to stop (same request as beenden.ps1) and waits

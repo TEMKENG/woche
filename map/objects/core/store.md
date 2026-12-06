@@ -16,7 +16,7 @@ Ein gemeinsamer Transportvertrag ermöglicht beide Betriebswege, ohne die fachli
 ## Shape
 
 - Tauri `state_pull`/`state_push`: `js/shared-store.js:59` (`invoke("state_pull"`), `js/shared-store.js:86` (`invoke("state_push"`); HTTP mit `If-Match`: `js/shared-store.js:95` (`"If-Match"`).
-- PowerShell-Datenverzeichnis: `serve.ps1:154` (`$env:WOCHE_DATA_DIR`); nativer Adapter: `src-tauri/src/storage.rs`.
+- PowerShell-Datenverzeichnis: `serve.ps1:164` (`$env:WOCHE_DATA_DIR`); nativer Adapter: `src-tauri/src/storage.rs`.
 - Verifiziert: 2026-12-06, Branch `docs/icm-system-map`, Codebasis `b44f56d`.
 
 ## Connected to

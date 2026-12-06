@@ -35,11 +35,14 @@ def server_env() -> dict:
     return env
 
 
-def run_serve(script: Path, port: int, wait: bool = False) -> subprocess.Popen:
+def run_serve(script: Path, port: int, wait: bool = False, extra_env: dict | None = None) -> subprocess.Popen:
+    env = server_env()
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
          "-Port", str(port), "-NoBrowser"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=server_env(),
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
     )
     if wait:
         proc.wait(60)
@@ -68,7 +71,30 @@ def test_health_reports_the_build_of_serve_ps1():
     proc = run_serve(ROOT / "serve.ps1", port)
     base = f"http://127.0.0.1:{port}"
     try:
-        wait_health(base)
+        wait_health(base, proc=proc)
+        assert health(port)["build"] == build_of(ROOT / "serve.ps1")
+    finally:
+        stop_server(base, proc)
+
+
+def test_server_starts_under_foreign_psmodulepath(tmp_path: Path):
+    """GitHub Actions startet pytest unter pwsh (PS 7), wodurch PSModulePath
+    zuerst PS-7-Module enthält; serve.ps1 unter powershell.exe (5.1) darf daran
+    nicht scheitern."""
+    fake_mod = tmp_path / "ps7_modules" / "Microsoft.PowerShell.Utility"
+    fake_mod.mkdir(parents=True)
+    (fake_mod / "bad.dll").write_text("not a net48 assembly", encoding="utf-8")
+    (fake_mod / "Microsoft.PowerShell.Utility.psd1").write_text(
+        "@{ ModuleVersion = '7.0.0.0'; RootModule = 'bad.dll'; FunctionsToExport = @('Get-FileHash') }",
+        encoding="utf-8",
+    )
+    existing_path = os.environ.get("PSModulePath", "")
+    polluted = f"{fake_mod.parent};{existing_path}" if existing_path else str(fake_mod.parent)
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    proc = run_serve(ROOT / "serve.ps1", port, extra_env={"PSModulePath": polluted})
+    try:
+        wait_health(base, proc=proc)
         assert health(port)["build"] == build_of(ROOT / "serve.ps1")
     finally:
         stop_server(base, proc)
@@ -81,7 +107,7 @@ def test_outdated_server_is_replaced_on_start():
     old_proc = run_serve(old, port)
     new_proc = None
     try:
-        wait_health(base)
+        wait_health(base, proc=old_proc)
         assert health(port)["build"] == build_of(old)
         new_proc = run_serve(ROOT / "serve.ps1", port)
         # The old server is asked to stop and the new one takes the same port (same origin).
@@ -108,7 +134,7 @@ def test_current_server_is_reused():
     base = f"http://127.0.0.1:{port}"
     first = run_serve(ROOT / "serve.ps1", port)
     try:
-        wait_health(base)
+        wait_health(base, proc=first)
         second = run_serve(ROOT / "serve.ps1", port, wait=True)
         assert second.returncode == 0
         assert first.poll() is None, "a server of the same build must not be restarted"
@@ -121,7 +147,7 @@ def test_beenden_stops_the_server():
     base = f"http://127.0.0.1:{port}"
     proc = run_serve(ROOT / "serve.ps1", port)
     try:
-        wait_health(base)
+        wait_health(base, proc=proc)
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "beenden.ps1"),
              "-Port", str(port)], capture_output=True, text=True, timeout=60)
