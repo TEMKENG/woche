@@ -25,7 +25,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ### Changed
 - **Versionierung nach Übernahmetag** (#43, [`fa95128`]): Tagesabschlüsse pflegen Version und Changelog; Releases verwenden die Paketversion.
-- **Abhängigkeiten aktualisiert** (#48, [`6b89949`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9.
+- **Abhängigkeiten aktualisiert** (#48, [`6b89949`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9; Dev-Abhängigkeiten cross-spawn 7.1.2 (#49) und minimatch 11.0.10 (#50).
 - **Remote-Qualitätsprüfungen begrenzt** (#48, [`4904f72`]): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
 - **CI-Tests stabilisiert** (#48, [`4904f72`]): vermeiden Portkonflikte; lokale Schnellprüfung, vollständige Suite im Quality-Workflow.
 
@@ -40,6 +40,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Audit-Prüfung** (#41, [`158d38a`]): Das Audit-Skript läuft wieder und meldet keine axe-core-Verstöße.
 
 ### Documentation
+- **System Map für Agenten:** Belegte Kernkarten, Änderungswege und Bereichsverträge erleichtern die sichere Orientierung im Repository; ein Test erkennt veraltete Links, Indizes und Quellzitate.
 - **Dokumentationswebsite und Repository-Karte** (#48, [`d9e87c7`]): MkDocs mit Ziel-Anleitung und generierten Code-Referenzen.
 
 ---
