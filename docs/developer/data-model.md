@@ -1,0 +1,137 @@
+# Datenmodell & Migrationen
+
+Das gesamte Fachmodell wird in `js/state-model.js` normalisiert und validiert. Die Schema-Version ist stabil bei `version: 1` (erzwungen von `serve.ps1` und `js/sync-merge.js`).
+
+---
+
+## Gemeinsames Dokument (`woche.tracker.v1` / `state.json`)
+
+```jsonc
+{
+  "version": 1,
+  "tasks": [{
+    "id": "task-…",
+    "title": "…",                // max. 120 Zeichen
+    "notes": "",                 // max. 500 Zeichen
+    "day": "2026-11-18",         // ISO-Datum (lokaler Kalender)
+    "category": "arbeit",        // Schlüssel aus CATEGORIES
+    "priority": "normal",        // "high" | "normal" | "low"
+    "estimate": 45,              // Minuten (1..600)
+    "spent": 0,                  // abgeleitet aus sessions via syncTrackedTime()
+    "done": false,
+    "completedAt": null,         // Epoch-ms oder null
+    "createdAt": 1763452800000,  // Epoch-ms
+    "deferrals": 0,              // Anzahl Weiterverschiebungen von vergangenen Tagen (0..999)
+    "time": null,                // "HH:MM" (fester Termin) oder null (flexibel)
+    "deadline": null,            // optional: "YYYY-MM-DD", nur Einzelaufgaben (repeat === null)
+    "repeat": null,              // oder { frequency, interval, weekdays, monthDay, until, windowStart, windowEnd, occurrences }
+    "meta": {
+      "rev": 3,
+      "updatedAt": 1763452800000,
+      "fields": { "title": 1763452800000, "day": 1763400000000 },
+      "occ": { "2026-11-18": 1763452800000 },   // nur Serien: Zeitstempel je Termin
+      "restoredAt": 1763452900000               // nur nach ausdrücklichem Wiederherstellen
+    }
+  }],
+  "sessions": [{
+    "id": "session-…",
+    "taskId": "task-…",          // oder "<seriesId>~YYYY-MM-DD" bei Serienterminen
+    "date": "2026-11-18",        // tatsächlicher Arbeitstag (ISO)
+    "seconds": 1800,             // > 0
+    "endedAt": "2026-11-18T11:00:00.000Z",
+    "source": "timer",           // "timer" | "manual"
+    "note": "",                  // max. 200 Zeichen
+    "createdAt": 1763452800000,
+    "meta": { "rev": 1, "updatedAt": 1763452800000, "fields": { /* … */ } }
+  }],
+  "ideas": [{
+    "id": "idea-…",
+    "title": "…",                // max. 120 Zeichen
+    "notes": "",                 // max. 500 Zeichen
+    "category": null,            // Schlüssel aus CATEGORIES oder null
+    "archived": false,
+    "convertedTo": null,         // oder { "taskId": "task-…", "day": "2026-11-20" }
+    "createdAt": 1763452800000,
+    "updatedAt": 1763452800000,
+    "meta": { "rev": 1, "updatedAt": 1763452800000, "fields": { /* … */ } }
+  }],
+  "isDemo": false,
+  "tombstones": {
+    "tasks": { "task-…": 1763452800000 },
+    "sessions": {},
+    "ideas": {}
+  }
+}
+```
+
+### Gerätelokaler Laufzustand (`woche.device.v1`)
+
+Laufender Timer und gewählter Fokus liegen getrennt vom gemeinsamen Dokument, damit ein Browser keinen fremden Timer stoppt:
+
+```json
+{
+  "activeTimer": { "taskId": "task-…", "startedAt": 1763452800000 },
+  "focusTaskId": "task-…"
+}
+```
+
+Weitere rein browserlokale UI-Einstellungen liegen unter eigenen Schlüsseln: `woche.view.v1`, `woche.calendar.mode.v1`, `woche.dayframe.v1`, `woche.theme.v1`, `woche.triage.collapsed.v1`, `woche.backup.exportedAt.v1`, `woche.backup.reminderAt.v1`, `woche.rhythm.v1`.
+
+### Wiederkehr-Gedächtnis (`woche.rhythm.v1`, gerätelokal)
+
+Das Wiederkehr-Gedächtnis (`js/rhythm-memory.js`) **speichert nichts im gemeinsamen Dokument**. Seine Vorschläge werden bei jedem Render aus `tasks` und `sessions` abgeleitet. Ein angenommener Vorschlag wird eine ganz normale Aufgabe bzw. eine Serie mit vorhandener Regel (`daily`/`weekly`/`monthly`). Es gibt keinen neuen Enum-Wert und kein `version`-Bump.
+
+Nur „Später“ und „Nicht mehr vorschlagen“ liegen bewusst **browserlokal** unter `woche.rhythm.v1`:
+
+```json
+{ "privat|haare schnei": { "until": "2026-11-25" }, "finanzen|kfz steuer": { "until": "never" } }
+```
+
+- **Schlüssel:** die Signatur eines Clusters, `kategorie|wortstämme`, gebildet aus normalisierten 6-Zeichen-Stämmen und ohne vollen Titel.
+- **`until`:** ein ISO-Tag (ausgeblendet bis ausschließlich dieses Tages) oder `"never"`.
+- **Bereinigung:** `normalizeDismissals` verwirft abgelaufene, kaputte und überzählige Einträge (höchstens 500) beim Lesen.
+- **Warum gerätelokal:** Eine neue Top-Level-Collection wäre für ältere Clients nicht mergebar (siehe Runde 3 in [feature-ideas.md](../feature-ideas.md)). Der Preis ist, dass man pro Gerät einzeln ablehnt. Das sagt auch die Oberfläche.
+
+---
+
+## Wiederkehrende Aufgaben (`repeat`)
+
+Wiederholungen sind als Regel direkt an der Aufgabe gespeichert (`js/recurrence.js`). Einzelne Termine werden pro Zeitraum dynamisch abgeleitet und tragen die stabile ID **`<seriesId>~YYYY-MM-DD`** (wobei das Datum der ursprüngliche `ruleKey` ist).
+
+In `repeat.occurrences[ruleKey]` wird ein Eintrag **nur** persistiert, wenn etwas mit diesem Termin geschehen ist:
+- `done` / `completedAt` / `spent`
+- `skipped: true` (ausgelassener Termin)
+- `day: "YYYY-MM-DD"` (verschobener Einzeltermin)
+- Überschriebene Einzelfelder (`OVERRIDE_FIELDS`: `title`, `notes`, `estimate`, `priority`, `category`, `time`)
+- `snapshot`: speichert beim Abhaken die damaligen Werte, sodass spätere Änderungen an der Serienregel die historische Kalibrierung nicht umschreiben.
+
+---
+
+## Kategorien (`CATEGORIES` in `js/state-model.js`)
+
+Der Schlüssel wird gespeichert und darf nie geändert werden; Bezeichnung, Farben und Icon (`#i-cat-<schlüssel>` in `index.html`) sind reine Anzeige.
+
+| Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) | | Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) |
+|---|---|---|---|---|---|---|---|---|
+| `arbeit` | Arbeit | `#e86c4b` | `#a94930` | | `gesundheit` | Gesundheit | `#4d9f76` | `#357554` |
+| `familie` | Familie & Kinder | `#d75f88` | `#a63c63` | | `glaube` | Glaube & Gebet | `#5866b8` | `#3c478f` |
+| `privat` | Privat | `#6d8fe4` | `#4968b3` | | `reisen` | Reisen & Ausflüge | `#1f9eb3` | `#14707f` |
+| `soziales` | Soziales | `#4f9fc7` | `#2d7492` | | `erholung` | Erholung | `#d1935d` | `#a36532` |
+| `haushalt` | Haushalt | `#4c9b87` | `#256b5b` | | `lernen` | Lernen | `#9575d3` | `#6d4dab` |
+| `finanzen` | Finanzen | `#7d8f5a` | `#5d6c3c` | | `kreativ` | Kreativ | `#b263ad` | `#803f7c` |
+| `verwaltung` | Behörden & Papiere | `#6f8296` | `#4a5a6b` | | `sonstiges` | Sonstiges | `#969187` | `#6b675e` |
+| `orga` | Orga | `#bd9551` | `#896428` | | | | | |
+
+---
+
+## Normalisierung, Vorwärtskompatibilität & Migrationen
+
+- **Ein Validator für alles:** `normalizeState(raw)` läuft beim Laden aus `localStorage`, beim Abruf aus `/api/state` und beim JSON-Import. Ungültige Aufgaben oder Sessions ohne zugehörige Aufgabe werden sicher verworfen; fehlende Felder erhalten definierte Standardwerte.
+- **Vorwärtskompatibilität (`passThrough`):** Unbekannte Felder an Aufgaben, Buchungen, Ideen und auf oberster Ebene werden von `passThrough()` (`js/sync-merge.js`) unverändert durchgereicht, damit ein älterer Tab keine Felder einer neueren Version löscht.
+- **Legacy-Migration `task.spent` → `sessions`:** Enthält ein alter Export `task.spent > 0` ohne deckende Buchungen, erzeugt `normalizeState()` automatisch eine manuelle Ausgleichsbuchung (`LEGACY_ENTRY_NOTE`) und gleicht `spent` danach über `syncTrackedTime()` ab.
+- **Migration ohne `meta`:** Datensätze älterer Exporte ohne `meta`-Block erhalten beim Merge implizit den Zeitstempel `0` (*„älter als jede echte Änderung“*), sodass beim Umstieg keine Scheinkonflikte entstehen.
+- **Abwärtskompatibilität:** `ideas`, `deadline`, `meta` und `tombstones` sind abwärtskompatibel beim Einlesen älterer Exporte (sie starten leer bzw. mit `null`/`0`). Ein sehr alter Build vor Einführung von `passThrough` verwirft neuere Felder beim Speichern.
+
+---
+
+**Weiterlesen:** [Persistenz & Synchronisierung](persistence-and-synchronization.md)

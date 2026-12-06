@@ -1,0 +1,27 @@
+{
+  "name": "woche",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint -c tests/eslint.config.mjs js",
+    "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\"",
+    "prepare:frontend": "node scripts/prepare-frontend.mjs",
+    "docs:api": "node scripts/generate-api-docs.mjs",
+    "version:bump": "node scripts/bump-version.mjs",
+    "changelog:day": "node scripts/changelog-day.mjs",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "android:init": "tauri android init",
+    "android:build": "tauri android build --apk"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@tauri-apps/cli": "^2.5.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "secretlint": "^14.1.0"
+  }
+}

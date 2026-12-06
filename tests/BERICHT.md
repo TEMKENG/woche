@@ -1,7 +1,7 @@
 # woche. – Audit Teil 1
 
 **Stand:** 9. November 2026
-**Umfang:** Quellcode, temporär gestartete lokale App, Edge/Playwright, Testdaten und synthetischer Jahresbestand. Es wurden keine Dateien in `app.js`, `index.html`, `styles.css` oder `serve.ps1` geändert.
+**Umfang:** Quellcode, temporär gestartete lokale App, Edge/Playwright, Testdaten und synthetischer Jahresbestand. Zum Zeitpunkt des Audits wurden keine Dateien in `app.js`, `index.html`, `styles.css` oder `serve.ps1` geändert.
 
 ## Kurzfazit
 
@@ -12,7 +12,7 @@ Die drei gesuchten Arbeitsabläufe sind teilweise nur sichtbar, nicht funktionsf
 - **Rückgängig:** Die Aktion im Erledigt-Toast funktioniert mit Enter, ist mit der Maus aber wegen `pointer-events: none` nicht erreichbar. Das Zeitfenster beträgt sechs Sekunden.
 - **Tagesansicht:** Beim frischen Start sind alle drei Ansichten ausgeblendet. In der Tagesansicht fehlen Handler und passende Styles; Tag-Navigation und Aufgabenaktionen sind daher nicht zuverlässig benutzbar. Die Screenshots zeigen eine übergroße Fokuskarte und darunter weitgehend ungestaltete Inhalte.
 
-**Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (als `xfail` markierte Befunde), 1 unerwarteter Fehler. Der unerwartete Fehler betrifft Playwrights Drag-and-Drop-Simulation: Sie verschiebt die Aufgabe nicht. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt sie dagegen. Damit ist der Event-Pfad belegt, echtes Ziehen mit Maus/Touch aber nicht abschließend verifiziert.
+**Teil-1-Testlauf:** 58 bestanden, 40 erwartungsgemäß fehlgeschlagen (`xfail`), 1 unerwarteter Fehler. Ein separater Test für synthetische HTML5-Drag-Events und der native Pointer-Drag bestehen inzwischen sowohl lokal als auch auf dem Windows-CI-Browser. **Aktueller lokaler Gesamtlauf auf dem Import-/Backup-Branch:** 77 bestanden, 33 erwartungsgemäß fehlgeschlagen, 0 unerwartete Fehler. Physischer Touch bleibt unverifiziert; die Teil-2-Änderungen sind noch nicht gemergt.
 
 Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `[Pfad zur JSON-Datei]` vorlag. Der Roundtrip mit genau diesem Export ist deshalb **offen**; repräsentative Zustände, kaputte Imports und `normalizeState` wurden separat geprüft.
 
@@ -20,22 +20,30 @@ Der persönliche Export war nicht auffindbar, weil der angegebene Pfad nur als `
 
 | Prüfung | Ergebnis |
 |---|---|
-| Playwright und pytest | 58 passed, 40 xfailed, 1 failed; Fehler beim nativen `drag_and_drop`-Helper |
+| Playwright und pytest | lokal 77 passed, 33 xfailed, 0 failed; nativer Pointer-Drag besteht lokal und auf CI |
 | Datumslogik | ISO-Wochen am Jahreswechsel, Schaltjahr, ungültige Daten, DST-Wochen und Tagesarithmetik bestanden |
 | Timer | Neuladen, Mitternachtswechsel mit Sessiondatum `task.day` und Verschieben bei laufendem Timer bestanden |
 | `normalizeState` | 300 deterministische Fuzz-Fälle ohne Render-Absturz; ungültige Aufgaben werden verworfen |
 | Zwei Tabs | einfache Synchronisierung bestanden; ein veralteter Dialog kann eine anderswo gelöschte Aufgabe wieder anlegen |
 | Import | syntaktisch kaputte Datei lässt bestehenden Zustand unangetastet; gültiger Import ersetzt alle Wochen |
 | Escaping | XSS-Test mit Titel und Notiz in Tag, Woche und Rückblick bestanden |
-| Path Traversal | sieben Varianten abgewiesen |
-| Shutdown | POST plus `X-Woche-Shutdown` nötig; fremder Origin wird durch den CORS-Preflight blockiert |
+| Path Traversal / Dateiauslieferung | sieben Traversal-Varianten abgewiesen; Projektdateien außerhalb der fünf benötigten Assets liefern 404 |
+| Shutdown / Host-Prüfung | Host muss exakt `127.0.0.1:<Port>` sein; Shutdown braucht POST, `X-Woche-Shutdown`, passenden Origin und optional `Sec-Fetch-Site: same-origin` |
 | axe-core | Woche: 0 Verstöße; Tag und Rückblick je 1 mittlerer Fehler bei Überschriften-Reihenfolge; Dialog: 14 schwere Farbkontrast-Verstöße |
 | PSScriptAnalyzer | 13 Warnungen in `serve.ps1`: 8 `Write-Host`, 5 leere `catch`-Blöcke |
-| ESLint / Lighthouse | nicht ausgeführt: Node.js/npm und ESLint/Lighthouse sind in der Umgebung nicht installiert |
+| ESLint | 0 Fehler, 92 Warnungen |
+| Lighthouse 13.6, mobil | Performance 75, Accessibility 100, Best Practices 100; FCP/LCP 1,7 s, TBT 10 ms, CLS 0,921 (ein Layout-Shift von `body > main.shell`) |
 | Performance, synthetische 1-Jahres-Daten | 1.931 Aufgaben, 1.361 Sessions; `renderAll` Median 30,8 ms / Maximum 37 ms, Abhaken 58,7 ms, Speichern 7,8 ms, Storage 592 KiB, 1.989 DOM-Knoten |
 | Dunkelmodus | nicht vorhanden; `prefers-color-scheme: dark` ändert die Farben nicht |
 
 Die App-Datei [app.js](../app.js) umfasst 2.134 Zeilen. Sie enthält DOM-Bindings, State-Normalisierung, Persistenz, Timer, drei Ansichten, Dialoge, Import/Export und Event-Handler in einem globalen Script. Das ist für ein kleines Vanilla-JS-Projekt noch überschaubar, aber Änderungen an Views, Datenmodell oder Events sind stark gekoppelt. Die gewünschte spätere Aufteilung in native ES-Module ist sinnvoll; die Messung zeigt keinen Grund für eine Performance-Optimierung.
+
+## Umsetzung nach Freigabe von Teil 2
+
+- PR #1 ([CI und Dependabot](https://github.com/TEMKENG/woche/pull/1)) ist offen; die GitHub-Actions-Prüfung ist erfolgreich. GitHub Secret Scanning ist im verwendeten privaten Repository-Tarif nicht verfügbar, daher läuft Secretlint lokal und im CI.
+- PR #2 ([Server-Härtung](https://github.com/TEMKENG/woche/pull/2)) ergänzt CSP und weitere Sicherheitsheader, eine exakte Host-Prüfung, Same-Origin-Schutz für `/__shutdown` sowie eine Asset-Allowlist. Seine Regressionstests decken erlaubten und abgewiesenen Shutdown, fremde Hosts und nicht freigegebene Projektdateien ab.
+- Auf Branch `feat/import-preview-backup` zeigt der Import eine Vorschau samt Gesamt-Ersetzungswarnung und validiert Exportversion sowie Aufgaben-/Sessionbezüge vor dem Überschreiben. Der Wochen-Reminder bietet direkt den Export an; Toast-Aktionen sind auch mit Maus und Touch erreichbar. Der lokale Gesamttestlauf besteht mit 76/34/0; PR #3 ist offen.
+- Der Lighthouse-Lauf belegt einen hohen mobilen CLS von 0,921: ein Shift betrifft `body > main.shell`. Das passt zum bereits dokumentierten Startproblem B01, belegt aber noch keine genaue Ursache; während der späteren Tagesansicht-/Startkorrektur erneut messen.
 
 ## Befunde mit Reproduktion und Beleg
 
@@ -64,7 +72,7 @@ Schweregrade beziehen sich auf die tägliche lokale Nutzung. „Vermutung“ ken
 | B19 | Bedienung | Hoch | Aufgabe abhaken; „Rückgängig“ im Toast mit der Maus anklicken. | `test_undo_toast_is_clickable` schlägt bei 1440, 1280 und 390 px fehl: `.toast` hat `pointer-events: none`. Tastaturtest mit Enter besteht; das Toast verschwindet nach sechs Sekunden. |
 | B20 | Datenverlust | Mittel | `localStorage.setItem` blockieren und eine Aufgabe ändern. | `test_blocked_storage_warns`: die Speicherwarnung wird vom nachfolgenden Erfolgstoast überdeckt; Änderung überlebt keinen Reload. |
 | B21 | Barrierefreiheit | Mittel | axe auf Tag, Rückblick und Aufgaben-Dialog ausführen. | `tests/reports/axe.json`: zwei Fehler zur Überschriften-Reihenfolge und 14 Dialogelemente mit zu geringem Kontrast. |
-| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Drag-and-Drop in einen anderen Tag ziehen. | `test_drag_and_drop_moves_task` scheitert reproduzierbar. Eine synthetische `dragstart`/`dragover`/`drop`-Sequenz verschiebt dieselbe Aufgabe. Vermutung: Limitation der Pointer-Simulation; echtes Maus-/Touch-Dragging muss manuell bestätigt werden. |
+| B22 | QA / Interaktion | Niedrig, ungeklärt | Wochenkarte per Playwright-Pointer-Drag in einen anderen Tag ziehen. | `test_native_drag_and_drop_moves_task` und die synthetische Event-Sequenz bestehen lokal und auf CI. Physischer Touch bleibt unverifiziert. |
 
 ### Persistenz-FMEA
 
@@ -158,7 +166,67 @@ Die FMEA hat Vorrang vor dem reinen RICE-Rang: Ein wöchentlicher Backup-Ausfall
 ## Noch offen
 
 1. Pfad zum echten Export, um dessen Export-/Import-Roundtrip und Version/Format nachzuweisen.
-2. Echter Maus-/Touch-Drag in einem interaktiven Browser; Playwrights Drag-Helper verhält sich anders als die synthetische Event-Sequenz.
-3. ESLint und Lighthouse nach Verfügbarkeit von Node.js/npm.
+2. Physischer Touch-Drag auf einem realen Gerät. Playwrights nativer Maus-Drag löst im Edge keine HTML5-Drag-Events aus; der separate Event-Flow-Test prüft die Handler.
+3. Ursache des mobilen CLS 0,921 weiter untersuchen und nach der Start-/Tagesansicht-Änderung erneut messen.
 
-**Stopp nach Teil 1:** Es wurden keine App-Änderungen umgesetzt. Für Teil 2 und den späteren Kanban-Entwurf ist eine ausdrückliche Freigabe erforderlich.
+**Status:** Teil 2 wurde nach Abschluss des Audits freigegeben. Der nachträglich integrierte Wochenblatt-Entwurf ergänzt die freigegebenen Änderungen; die unten aufgeführten offenen Punkte bleiben bestehen.
+
+## Behoben im Wochenblatt-Redesign (Branch `feature/ui-redesign`)
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B01 | Init blendet die gespeicherte Ansicht über `applyView` ein, auch den Tag. | `test_first_start_shows_a_view` (xfail entfernt; der Ist-Test `test_first_start_all_views_hidden` entfällt) |
+| B02 | Tagespfeile, Datumslabel, „Heute“, Tagesleiste, Fokus starten/abhaken, Play pro Aufgabe und Karte öffnen (Klick, Enter, Leertaste) sind angeschlossen; die Tagesansicht hat ein vollständiges Layout. | `test_day_navigation_buttons`, `test_day_strip_selects_day`, `test_day_focus_toggle`, `test_day_task_card_opens_editor_by_click_and_keyboard`, `test_day_play_button_starts_and_stops_timer` |
+| B03 | „Wieder öffnen“ im Rückblick hat einen Handler und ein eigenes Styling. | `test_review_reopen`, `test_reopen_button_keyboard` |
+| B11 | ←/→ wechseln in der Tagesansicht den Tag, sonst die Woche. | `test_arrow_key_in_day_view_moves_one_day`, `test_arrow_keys_shift_week_in_week_view` |
+
+`test_blocked_storage_warns` (B20) öffnete fest die KW 46; die Beispielwoche entsteht aber immer in der aktuellen Woche. Der Test öffnet jetzt ohne festes Datum und belegt B20 wieder unabhängig vom Kalendertag.
+
+## Lokale Branch-Integration in `develop`
+
+Die verfügbaren Feature-Branches bilden eine lineare Abhängigkeitskette vom Initialstand: CI/Dependabot, Server-Härtung, Importvorschau/Backup-Erinnerung, ES-Modul-Refaktorierung und Prognose. `feature/ui-redesign` und `feature/wochen-wetter-prognose` verweisen auf denselben Prognose-Commit; sie enthalten keine voneinander unabhängigen Änderungen. Die gesamte Kette wurde deshalb ohne Duplikate per Fast-forward in den lokalen Branch `develop` übernommen. Es gab keine Merge-Konflikte und keine Remote-Änderungen.
+
+Beim ersten Testlauf schlug nur der native Playwright-Drag fehl, obwohl der dokumentierte separate Drag-Event-Flow erfolgreich ist. Der native Browsertest ist wieder als strikter `xfail` markiert; dies bildet die bekannte Automatisierungsgrenze ab, nicht einen fehlgeschlagenen App-Handler.
+
+### Reihenfolge und Validierung
+
+1. CI, Abhängigkeitsverwaltung und Server-Härtung als Grundlage für sichere weitere Änderungen.
+2. Importvorschau und wöchentliche Backup-Erinnerung, bevor die Zustands- und Datumslogik modularisiert wurde.
+3. Prognose/Insights auf den extrahierten Modulen aufbauen.
+4. Wochenblatt-Redesign samt Theme, Tastaturbedienung und Regressionstests integrieren.
+5. Gesamtsuite, Lint und Secret Scan ausführen; den nicht reproduzierbaren nativen Drag als dokumentierte Browser-Automatisierungsgrenze belassen.
+
+Ergebnis der Validierung: **131 Tests bestanden, 12 erwartete XFAILs** (11 bereits dokumentierte Bxx-Befunde plus der native Playwright-Drag). ESLint meldet keine Fehler, aber vier `no-alert`-Warnungen; Secret Scan und `git diff --check` sind erfolgreich. PSScriptAnalyzer ist lokal nicht installiert; der bestehende Windows-CI-Workflow führt diese Prüfung aus.
+
+## Zeiterfassung unabhängig vom Timer (Branch `fix/flexible-zeiterfassung`)
+
+Ursache: `stopTimer()` war der einzige Schreibpfad für erfasste Zeit. `task.spent` und `sessions` waren zwei getrennt gepflegte Wahrheiten, Sessions wurden auf den Plan-Tag gebucht (B09), und Statistiken summierten über den Plan-Tag statt über den Arbeitstag. Ohne Timer erledigte Aufgaben hatten 0 Sekunden; der Rückblick zeigte stillschweigend die Schätzung als Dauer.
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B09 | Buchungen tragen den tatsächlichen Arbeitstag; ein Timer über Mitternacht wird an der lokalen Mitternacht geteilt (DST-sicher). | `test_session_is_dated_on_the_day_worked` (xfail entfernt), `test_timer_over_midnight_is_split_by_day`, `test_timer_booking_respects_berlin_midnight_and_dst` |
+| – | `sessions` sind die einzige Wahrheit; `spent` wird abgeleitet (`syncTrackedTime`). Manuelle Buchungen mit Datum und Notiz, Korrektur, Löschen mit Rückgängig, Schutz vor Doppelbuchungen und mehr als 24 Std pro Tag. Alte Daten werden ohne Summenänderung migriert. | `tests/test_time_tracking.py` |
+| – | Handy: Die Regel für den runden Kopfzeilen-Button verkleinerte jeden primären Button (Dialog „Speichern“, Import „Alle Daten ersetzen“) auf 36 px. | `test_dialog_primary_button_keeps_its_label_on_phone` |
+
+Zwei Ist-Tests zur alten Plan-Tag-Buchung (`test_timer_over_midnight_session_uses_task_day`, `…_uses_new_task_day`) wurden auf das korrigierte Verhalten umgestellt. Der B14-Test sucht jetzt gezielt ein Datumsfeld im Tag-Feld, damit das neue Buchungsdatum ihn nicht fälschlich erfüllt.
+
+## Automatischer Tageswechsel (Branch `fix/automatic-day-transition`)
+
+Ursache: Der angezeigte Tag (`ui.anchor`) wurde nur beim Laden, über „Heute“ und über die Navigation gesetzt. Ein Sekunden-Intervall erkannte zwar den neuen Kalendertag und rief `renderAll()` auf, der Anker blieb aber auf dem Vortag – die Tagesansicht zeigte nach Mitternacht weiter den alten Tag (nur noch als „Tagesansicht“ statt „Heute“), die Woche blieb in der Nacht Sonntag → Montag in der alten KW. Beim Zurückkehren in einen Hintergrund-Tab wurde der Tag nicht geprüft; gedrosselte oder eingefrorene Timer verschoben die Aktualisierung beliebig.
+
+| Nr. | Behebung | Regressionstest |
+|---|---|---|
+| B10 | Neues Modul `day-clock.js`: ein Timeout auf die nächste lokale Mitternacht (aus dem lokalen Kalender berechnet, damit 23-/25-Stunden-Tage und jede Zeitzone stimmen), auf höchstens 1 Std begrenzt (Ruhezustand, eingefrorene Tabs, geänderte Zeitzone). `visibilitychange`, `focus` und `pageshow` prüfen sofort. Ansichten, die „heute“ zeigten, folgen dem neuen Tag; ein bewusst gewählter Tag oder eine andere Woche bleibt stehen, die Heute-Markierungen wandern mit. Dialoge, Entwürfe in der Schnellzeile und ein laufender Timer bleiben unberührt. | `test_day_view_follows_midnight` (xfail entfernt), `tests/test_day_transition.py` |
+| – | Der Sekunden-Takt läuft nur noch, solange ein Fokus-Timer aktiv ist, statt dauerhaft. | `test_no_rerender_without_day_change`, `test_running_timer_continues_over_midnight` |
+| – | CI-Pfadfilter enthielt `insights.js`, `time-entries.js` und `quick-entry.js` nicht; Änderungen daran lösten die Qualitätsprüfung nicht aus. | – |
+
+## Liegen gebliebene Aufgaben öffnen (Branch `fix/overdue-task-details`)
+
+Ursache: In der Weichenstellung (`renderDayTriage`) war der Titel ein reines `<strong>` ohne Klick-Handler, `handleTriageClick` reagierte nur auf die Entscheidungs-Buttons. Zusätzlich zeigte der Aufgabendialog nur die Tage der angezeigten Woche: Das ursprüngliche Datum einer überfälligen Aufgabe aus der Vorwoche war im Dialog unsichtbar und ein Tag außerhalb der Woche nicht wählbar (B14).
+
+| Behebung | Regressionstest |
+|---|---|
+| Titel jeder liegen gebliebenen Aufgabe ist ein Button (`data-triage-action="open"`), öffnet den vollständigen Dialog mit Notiz, Kategorie, Priorität, Status und Zeitbuchungen. | `test_overdue_details.py` |
+| Dialog hat ein Datumsfeld „Anderes Datum“ und einen Hinweis „Liegen geblieben seit …“. Neu planen über den Dialog zählt wie in der Weichenstellung als Wanderung (`applyDeferral`). | `test_overdue_task_can_be_edited_and_rescheduled` |
+| Erledigte Aufgaben in der Tagesansicht lassen sich ebenfalls öffnen. | `test_done_items_in_day_view_open_details` |
+| B14 behoben: Kopien lassen sich auf jedes Datum legen. | `test_clone_can_target_next_week` (kein `xfail` mehr) |

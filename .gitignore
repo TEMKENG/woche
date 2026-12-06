@@ -4,12 +4,15 @@
 /woche-*.json
 **/woche-*.json
 /*.json
+!/package.json
+!/package-lock.json
+!/.secretlintrc.json
 *.export.json
 *.personal.json
 *.local.json
 *.sqlite
 *.db
-
+~
 # Local credentials and certificates
 .env
 .env.*
@@ -20,6 +23,11 @@
 *.pfx
 
 # Python and browser-test artifacts
+node_modules/
+/dist/
+/site/
+/src-tauri/target/
+/src-tauri/gen/
 __pycache__/
 .pytest_cache/
 .playwright/

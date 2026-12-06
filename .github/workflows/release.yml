@@ -1,0 +1,280 @@
+name: Weekly Release (Desktop & Android)
+
+on:
+  schedule:
+    # Every Sunday at 19:00 UTC (20:00 CET / 21:00 CEST)
+    - cron: "0 19 * * 0"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version increment (normally none: the version is set per day by npm run changelog:day)"
+        type: choice
+        default: none
+        options:
+          - none
+          - patch
+          - minor
+          - major
+      force:
+        description: "Release even if there are no new commits since the last tag"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check whether the current version is already released
+        id: check
+        shell: bash
+        run: |
+          # The version is raised once per day of changes in develop
+          # (npm run changelog:day, see CHANGELOG.md). A release publishes that
+          # version; it does not raise it again.
+          VERSION=$(node -p "require('./package.json').version")
+          BUMP="${{ inputs.bump || 'none' }}"
+          if [ "$BUMP" != "none" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing (bump=${BUMP}, force=${{ inputs.force }})"
+            exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "v${VERSION} is already released; nothing new."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.should_release == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tag the version (bump only on manual request)
+        id: bump
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        run: |
+          BUMP="${{ inputs.bump || 'none' }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$BUMP" = "none" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          else
+            # Manual exception only; the normal path is one version per day.
+            VERSION=$(node scripts/bump-version.mjs "--${BUMP}")
+            git add package.json src-tauri/Cargo.toml
+            git commit -m "chore(release): v${VERSION}"
+            git push origin HEAD:main
+          fi
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          git tag "${TAG}"
+          git push origin "${TAG}"
+
+      - name: Create draft GitHub Release
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.bump.outputs.tag }}" \
+            --draft \
+            --title "woche. ${{ steps.bump.outputs.tag }}" \
+            --generate-notes \
+            --notes "Wöchentliches Release von **woche.** für Windows, macOS, Linux und Android."
+
+  build-desktop:
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Configure updater signing when key is present
+        id: updater
+        shell: bash
+        env:
+          PUBKEY: ${{ vars.TAURI_SIGNING_PUBLIC_KEY }}
+          HAS_PRIVKEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [ -n "$PUBKEY" ] && [ "$HAS_PRIVKEY" = "true" ]; then
+            cat > src-tauri/tauri.updater.conf.json <<EOF
+          {
+            "bundle": { "createUpdaterArtifacts": true },
+            "plugins": { "updater": { "pubkey": "${PUBKEY}" } }
+          }
+          EOF
+            echo "extra_args=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_OUTPUT"
+            echo "include_updater=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "extra_args=" >> "$GITHUB_OUTPUT"
+            echo "include_updater=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and upload Tauri desktop bundles
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ needs.prepare.outputs.tag }}
+          releaseName: "woche. ${{ needs.prepare.outputs.tag }}"
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: ${{ steps.updater.outputs.include_updater == 'true' }}
+          args: ${{ matrix.args }} ${{ steps.updater.outputs.extra_args }}
+
+  build-android:
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Initialize and build Android APK
+        run: |
+          npx tauri android init --ci
+          npx tauri android build --apk --target aarch64
+
+      - name: Sign and upload Android APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          APK_IN=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$APK_IN" ]; then
+            echo "No APK found!"
+            exit 1
+          fi
+
+          APK_OUT="woche-${{ needs.prepare.outputs.tag }}-android-arm64.apk"
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            "$APKSIGNER" sign \
+              --ks release.keystore \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
+              --out "$APK_OUT" \
+              "$APK_IN"
+          else
+            # Fallback self-signed key for small-circle sideloading when no permanent keystore secret is set.
+            keytool -genkeypair -v -keystore temp.keystore -alias woche \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass wochepass -keypass wochepass \
+              -dname "CN=woche, O=TEMKENG, C=DE"
+            "$APKSIGNER" sign \
+              --ks temp.keystore \
+              --ks-pass pass:wochepass \
+              --ks-key-alias woche \
+              --key-pass pass:wochepass \
+              --out "$APK_OUT" \
+              "$APK_IN"
+          fi
+
+          gh release upload "${{ needs.prepare.outputs.tag }}" "$APK_OUT" --clobber
+
+  publish:
+    needs: [prepare, build-desktop, build-android]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${{ needs.prepare.outputs.tag }}" --draft=false --latest

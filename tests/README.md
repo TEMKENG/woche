@@ -1,26 +1,20 @@
-# Tests für woche.
+# Tests für `woche.`
 
-Die Tests ändern keinen App-Code. Sie starten `serve.ps1` auf Port 4321 und steuern die App mit Playwright im installierten Edge.
+Die vollständige technische Dokumentation zu Testsuite, Fixtures, Mehr-Tab-/Mehrbrowser-Tests, `xfail`-Konvention, Linting, Secret-Scanning, CI/CD und Screenshot-Erzeugung befindet sich zentral in:
 
-## Einrichten
+👉 **[`docs/developer/testing-and-ci.md`](../docs/developer/testing-and-ci.md)**
 
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r tests\requirements.txt
-```
-
-Der Browser muss nicht heruntergeladen werden. Die Tests nutzen das installierte Edge. Mit `$env:WOCHE_BROWSER = "chrome"` läuft Chrome.
-
-## Ausführen
+## Schnellstart
 
 ```powershell
+# Im Projektstamm:
+npm run lint
+npm run secret-scan
+python -m pytest tests -q
+
+# Screenshots neu erzeugen (-> docs/user/assets/screenshots/):
 cd tests
-..\.venv\Scripts\python -m pytest          # Testsuite, ca. 2 Minuten
-..\.venv\Scripts\python audit.py           # axe, Performance mit 1 Jahr Daten, Screenshots -> reports/
+python readme_screenshots.py
 ```
 
-ESLint (braucht Node.js): `npx eslint@9 -c tests/eslint.config.mjs app.js`
-
-## xfail = belegter Befund
-
-Tests mit `@pytest.mark.xfail(strict=True, raises=AssertionError, reason="Bxx: …")` beschreiben das **gewünschte** Verhalten. Im Moment schlagen sie fehl, und jeder belegt einen Befund aus [BERICHT.md](BERICHT.md). Ist ein Befund behoben, meldet pytest `XPASS` als Fehler. Dann die Markierung entfernen, damit der Test als normaler Regressionstest weiterläuft.
+Historische Audit-Befunde (B01–B22) stehen unverändert in [BERICHT.md](BERICHT.md).

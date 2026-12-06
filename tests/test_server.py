@@ -12,7 +12,7 @@ import pytest
 from conftest import BASE, PORT, ROOT, start_server, stop_server, wait_health
 
 CRLF = "\r\n"
-HEALTH_REQUEST = "GET /__health HTTP/1.1" + CRLF + "Host: 127.0.0.1" + CRLF + CRLF
+HEALTH_REQUEST = f"GET /__health HTTP/1.1{CRLF}Host: 127.0.0.1:{PORT}{CRLF}{CRLF}"
 
 
 def raw_request(request: str, port: int = PORT, timeout: float = 3.0) -> tuple[int, str, str]:
@@ -30,8 +30,10 @@ def raw_request(request: str, port: int = PORT, timeout: float = 3.0) -> tuple[i
     return status, head, body
 
 
-def get(path: str, host: str = "127.0.0.1", method: str = "GET") -> tuple[int, str, str]:
-    return raw_request(f"{method} {path} HTTP/1.1{CRLF}Host: {host}{CRLF}Connection: close{CRLF}{CRLF}")
+def get(path: str, host: str | None = None, method: str = "GET", port: int = PORT) -> tuple[int, str, str]:
+    host = host or f"127.0.0.1:{port}"
+    request = f"{method} {path} HTTP/1.1{CRLF}Host: {host}{CRLF}Connection: close{CRLF}{CRLF}"
+    return raw_request(request, port=port)
 
 
 def test_health(server):
@@ -56,14 +58,18 @@ def test_path_traversal_blocked(server, path):
 
 def test_shutdown_requires_post_and_header(server):
     assert get("/__shutdown")[0] == 403
-    post = "POST /__shutdown HTTP/1.1" + CRLF + "Host: 127.0.0.1" + CRLF + "Content-Length: 0" + CRLF + CRLF
-    assert raw_request(post)[0] == 403
+    headers = [f"Host: 127.0.0.1:{PORT}", "Content-Length: 0"]
+    assert raw_request(CRLF.join(["POST /__shutdown HTTP/1.1", *headers, "", ""]))[0] == 403
+    headers.append("X-Woche-Shutdown: 1")
+    assert raw_request(CRLF.join(["POST /__shutdown HTTP/1.1", *headers, "", ""]))[0] == 403
+    headers.append("Origin: http://evil.example")
+    assert raw_request(CRLF.join(["POST /__shutdown HTTP/1.1", *headers, "", ""]))[0] == 403
     assert get("/__health")[0] == 200
 
 
 def test_preflight_is_rejected(server):
     req = CRLF.join([
-        "OPTIONS /__shutdown HTTP/1.1", "Host: 127.0.0.1", "Origin: http://evil.example",
+        "OPTIONS /__shutdown HTTP/1.1", f"Host: 127.0.0.1:{PORT}", "Origin: http://evil.example",
         "Access-Control-Request-Method: POST", "Access-Control-Request-Headers: x-woche-shutdown",
     ]) + CRLF + CRLF
     status, head, _ = raw_request(req)
@@ -85,22 +91,71 @@ def test_foreign_page_cannot_shut_down(browser, server):
     assert get("/__health")[0] == 200
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B13: keine CSP und kein Schutz gegen Einbetten (Clickjacking)")
 def test_security_headers(server):
     _, head, _ = get("/")
     h = head.lower()
     assert "content-security-policy" in h and ("x-frame-options" in h or "frame-ancestors" in h)
+    assert "referrer-policy: no-referrer" in h
+    assert "x-content-type-options: nosniff" in h
+    assert "script-src 'self'" in h
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B13: kein Host-Check, DNS-Rebinding möglich")
 def test_foreign_host_header_rejected(server):
     assert get("/", host="evil.example")[0] in (400, 403, 421)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B17: Server liefert Skripte und jede Datei im Ordner aus")
 def test_internal_files_not_served(server):
     assert get("/serve.ps1")[0] == 404
     assert get("/tests/conftest.py")[0] == 404
+    assert get("/package.json")[0] == 404
+
+
+BROWSER_MODULES = ["app", "date-utils", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search", "plan-impact", "rhythm-memory", "boot-check", "bow-wave", "goals"]
+
+
+@pytest.mark.parametrize("name", BROWSER_MODULES)
+def test_browser_modules_are_served(server, name):
+    status, head, body = get(f"/js/{name}.js")
+    assert status == 200
+    assert "javascript" in head.lower()
+    assert body
+
+
+@pytest.mark.parametrize("name", BROWSER_MODULES)
+def test_old_module_paths_are_gone(server, name):
+    """Nach dem Umzug nach js/ liefert der Server unter dem alten Pfad nichts mehr aus."""
+    assert get(f"/{name}.js")[0] == 404
+
+
+def test_every_module_in_js_is_whitelisted():
+    on_disk = sorted(p.stem for p in (ROOT / "js").glob("*.js"))
+    assert on_disk == sorted(BROWSER_MODULES)
+    assert not list(ROOT.glob("*.js")), "Anwendungscode gehört nach js/"
+
+
+def test_shutdown_accepts_same_origin():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    base = f"http://127.0.0.1:{port}"
+    proc = start_server(port)
+    try:
+        wait_health(base)
+        req = CRLF.join([
+            "POST /__shutdown HTTP/1.1",
+            f"Host: 127.0.0.1:{port}",
+            f"Origin: {base}",
+            "Sec-Fetch-Site: same-origin",
+            "X-Woche-Shutdown: 1",
+            "Content-Length: 0",
+            "",
+            "",
+        ])
+        assert raw_request(req, port=port)[0] == 200
+        proc.wait(timeout=10)
+        assert proc.returncode == 0
+    finally:
+        stop_server(base, proc)
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B18: eine hängende Verbindung blockiert den Server für 5 Sekunden")
@@ -131,7 +186,7 @@ def test_port_fallback_changes_origin(browser):
     port = 4340
     blocker, proc = _start_on_blocked_port(port)
     try:
-        assert raw_request(HEALTH_REQUEST, port=port + 1)[0] == 200
+        assert get("/__health", port=port + 1)[0] == 200
     finally:
         blocker.close()
         stop_server(f"http://127.0.0.1:{port + 1}", proc)

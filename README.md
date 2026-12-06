@@ -1,79 +1,65 @@
-# woche.
+# `woche.`
 
-Ein ruhiger Wochen-Tracker für alles, was du **vorhast** – und alles, was du **geschafft hast**.
+**Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-## Starten
+`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build-Schritt – alle Daten bleiben auf deinem Computer und stehen dort allen Browsern über eine gemeinsame lokale Datei zur Verfügung.
 
-**Am einfachsten:** `start.bat` doppelklicken. Der lokale Server öffnet die App automatisch im Browser. Läuft der Server bereits, wird nur die App geöffnet.
+![Tagesansicht von woche. mit Fokus-Timer, Tagesleiste, Schnellzeile und Lückenlotse](docs/user/assets/screenshots/day-view.png)
 
-Alternativ kannst du `index.html` direkt öffnen. Für zuverlässiges Speichern über Browser-Neustarts hinweg ist der Start über `start.bat` empfohlen.
+---
 
-Keine Installation, keine Abhängigkeiten, kein Konto. Alles bleibt in deinem Browser.
+## Warum `woche.`?
 
-## Autostart
+Klassische To-do-Listen kennen nur „offen“ und „erledigt“. `woche.` trennt bewusst **Ideen**, **Planungstag**, **Frist** und **feste Uhrzeit** und macht auf Basis deiner realen Arbeitszeiten sichtbar, **was du wann sinnvoll erledigen kannst** – bevor eine Woche überbucht ist oder eine Frist kippt.
 
-**Der Windows-Autostart ist eingerichtet.** Ab der nächsten Windows-Anmeldung startet der lokale Server unsichtbar und öffnet die App automatisch im Browser.
+## Funktionsübersicht
 
-- Status prüfen: `autostart.ps1 -Action status`
-- Autostart entfernen: `autostart-entfernen.bat` doppelklicken
-- Autostart erneut einrichten: `autostart-installieren.bat` doppelklicken
+- **Fünf Ansichten:** Tag (`1`), Woche (`2`), Kalender (`3`), Rückblick (`4`) und Ideen-Inbox (`5`) – im hellen *Wochenblatt* oder dunklen *Nachtausgabe*-Design.
+- **Wiederkehr-Gedächtnis:** erkennt aus deinen erledigten Aufgaben, was sich unbemerkt wiederholt (Friseur alle 6 Wochen, Kfz-Steuer jedes Jahr), und schlägt es rechtzeitig mit deiner echten Dauer vor. Mit einem Klick wird daraus eine Aufgabe oder eine Serie. Die Erkennung läuft vollständig lokal.
+- **Planungsassistenten:** **Sehendes Umplanen** (`M`, Live-Auswirkung auf Termine, Lücken, Kapazität & Fristen), **Fristen mit Kipppunkt**, **Lückenlotse**, **Weichenstellung** für Liegengebliebenes und **Wochen-Wetter**.
+- **Fokus & Zeiterfassung:** Fokusmodus streng für heute, Fokus- und Kategoriensuche (`/` mit `#`), Fokus-Timer über Neuladen & Mitternacht hinweg sowie manuelles Nachtragen.
+- **Termine & Routinen:** Feste Uhrzeiten im Kalender, flexible Aufgaben, wiederkehrende Serien und die **Schnellzeile** (`S`) für Aufgaben in einem Satz.
+- **100 % lokal & plattformübergreifend:** Als installierbare App für **Windows, macOS, Linux und Android** (mit automatischen Desktop-Updates) oder klassisch im Browser – mit automatischen Sicherungen sowie Export und Import (*Zusammenführen* oder *Ersetzen*).
 
-Wenn du den Ordner `woche` verschiebst, entferne den Autostart vorher und richte ihn am neuen Ort erneut ein.
+## Technologien in Kurzform
 
-## Beenden
+HTML5 · CSS3 (Custom Properties, Hell/Dunkel) · Vanilla JavaScript (native ES-Module unter `js/`, ohne Frontend-Bundler) · **Tauri v2** (Rust-Backend für Desktop & Android) · lokaler PowerShell-Server (`serve.ps1`) · `localStorage` + gemeinsame lokale JSON-Datei mit feldbasiertem Merge · pytest + Playwright, Cargo Tests, ESLint, Secretlint, PSScriptAnalyzer.
 
-- In der App: `…` → **App beenden**. Der Server wird gestoppt, die Daten bleiben gespeichert.
-- Ohne geöffnete App: `beenden.bat` doppelklicken.
-- Im manuell geöffneten Konsolenfenster: `Ctrl+C` beendet den Server jetzt zuverlässig.
+---
 
-Wichtig: `Ctrl+C` beendet den Server, nicht den Browser-Tab. Der bereits geladene Tab bleibt offen und kann normal geschlossen werden.
+## Dokumentation
 
-## Vorschau
+### Für Benutzer
+Hier findest du verständliche Schritt-für-Schritt-Anleitungen zur Einrichtung, Bedienung und Nutzung aller Funktionen – ohne technisches Vorwissen.
 
-![Wochenansicht](screenshots/desktop-woche.png)
+👉 **[Benutzerhandbuch öffnen (`docs/user/README.md`)](docs/user/README.md)**
 
-![Wochenrückblick](screenshots/desktop-rueckblick.png)
+- [Erste Schritte (App-Installation, Starten, Beenden, Autostart)](docs/user/getting-started.md)
+- [Alltag mit `woche.`](docs/user/user-guide.md)
+- [Planung, Kalender & Assistenten](docs/user/planning-and-calendar.md)
+- [Ziele (Idee → Ziel → Aufgaben)](docs/user/goals.md)
+- [Daten, Backup & mehrere Browser](docs/user/data-backup-and-restore.md)
+- [Tastaturkürzel](docs/user/keyboard-shortcuts.md)
 
-## Was drin ist
+### Für Entwickler
+Hier findest du die technische Architektur, das Datenmodell, die Synchronisierungs- und API-Referenz, Test- und CI-Anleitungen sowie Hinweise zum Erweitern der App.
 
-- **Wochenboard** von Montag bis Sonntag mit Aufgaben, Kategorien, Dauer und Priorität
-- **Fokus-Timer**, der auch nach einem Neuladen weiterläuft – inklusive Zeitprotokoll
-- **Wochenrückblick** mit Erledigungsquote, Fokuszeit pro Tag, Kategorien und allen Sessions
-- **Aufgaben verschieben** per Drag & Drop auf einen anderen Tag
-- **Lokal gespeichert** via `localStorage`; Export und Import als JSON über das Menü `…`
-- Tastatur: `N` neue Aufgabe, `←` / `→` Woche wechseln, `T` heute, `Esc` schließen
+👉 **[Entwicklerdokumentation öffnen (`docs/developer/README.md`)](docs/developer/README.md)**
 
-### Kategorien
+- [Entwicklungsumgebung einrichten](docs/developer/development-setup.md)
+- [Architektur & Projektstruktur](docs/developer/architecture.md)
+- [Datenmodell & Migrationen](docs/developer/data-model.md)
+- [Persistenz & Synchronisierung](docs/developer/persistence-and-synchronization.md)
+- [Testing & CI/CD](docs/developer/testing-and-ci.md)
+- [Code- & API-Referenz (generiert via `npm run docs:api`)](docs/developer/code-reference/index.md)
+- [Desktop-, Android- & Weekly-Release (Tauri v2)](docs/developer/desktop-mobile-release.md)
+- [Änderungsprotokoll (`CHANGELOG.md`)](CHANGELOG.md)
 
-Arbeit, Familie, Privat, Soziales, Haushalt, Finanzen, Orga, Gesundheit, Erholung, Lernen, Kreativ und Sonstiges.
+### Dokumentationswebsite lokal bauen (MkDocs Material)
 
-Die beim ersten Start sichtbare Beispielwoche lässt sich über `…` → **Alle Daten löschen** entfernen.
-
-## Daten und Backup
-
-Aufgaben, Zeiten und Sessions liegen im `localStorage` des Browsers unter `http://127.0.0.1:4173`. Ein Windows-Neustart löscht sie nicht.
-
-Damit die Daten erhalten bleiben:
-
-- woche. möglichst immer über Port **4173** öffnen
-- die Website-Daten für `127.0.0.1` nicht löschen
-- für ein Backup `…` → **Daten exportieren** nutzen
-
-## Technik
-
-Der Kern sind drei Dateien – ohne Build-Schritte und ohne Framework:
-
-```text
-index.html              Oberfläche & SVG-Icons
-styles.css              Layout, Typografie, responsive Ansichten
-app.js                  Datenmodell, Rendering, Timer, Persistenz
-serve.ps1               lokaler Static-Server, Shutdown- und Health-Endpunkt
-start.bat               sichtbarer Starter
-start-hidden.vbs        unsichtbarer Starter für den Autostart
-autostart.ps1           Autostart einrichten / entfernen / prüfen
-autostart-*.bat         Doppelklick-Helfer für den Autostart
-beenden.bat             Server beenden
-woche.ico               App-Icon
+```bash
+pip install -r requirements-docs.txt
+npm run docs:api
+mkdocs serve
+mkdocs build --strict
 ```
-
-Die App läuft in aktuellen Versionen von Chrome, Edge und Firefox.

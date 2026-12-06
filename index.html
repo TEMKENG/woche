@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f2eee5">
   <meta name="description" content="woche. ist dein ruhiger Wochen-Tracker: alles planen, fokussiert erledigen und festhalten, was du geschafft hast.">
   <title>woche. — Dein Wochen-Tracker</title>
@@ -11,7 +11,31 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="boot-error" id="bootError" role="alert" hidden>
+    <strong>woche. konnte nicht starten.</strong>
+    <p id="bootErrorHint"></p>
+    <p class="boot-error-detail" id="bootErrorDetail"></p>
+    <p>Deine Daten sind davon nicht betroffen.</p>
+  </div>
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-cat-arbeit" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></symbol>
+    <symbol id="i-cat-familie" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.6c2.9.1 5.5 2.1 5.5 5.4"/></symbol>
+    <symbol id="i-cat-privat" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-cat-soziales" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-cat-haushalt" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-cat-finanzen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.4c-.6-.9-1.5-1.4-2.6-1.4-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2c-1.1 0-2-.5-2.6-1.4M12 6.5V8M12 16v1.5"/></symbol>
+    <symbol id="i-cat-verwaltung" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+    <symbol id="i-cat-orga" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-cat-gesundheit" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.5-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/></symbol>
+    <symbol id="i-cat-glaube" viewBox="0 0 24 24"><path d="M12 3.5c1.6 2 2 3.4 0 5.2-2-1.8-1.6-3.2 0-5.2z"/><rect x="9" y="11" width="6" height="10" rx="1"/><path d="M6 21h12"/></symbol>
+    <symbol id="i-cat-reisen" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></symbol>
+    <symbol id="i-cat-erholung" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2 2 0 0 1 0 4H16M9 3.5v3M12.5 3.5v3"/></symbol>
+    <symbol id="i-cat-lernen" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></symbol>
+    <symbol id="i-cat-kreativ" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5L9 20H4v-5z"/><path d="m12.5 6.5 5 5"/></symbol>
+    <symbol id="i-cat-sonstiges" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M9 9.5V21M15 9.5V21M3 15h18"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
@@ -27,6 +51,7 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9m0 0 5 5m-5-5-5 5M4 4h16"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c.7 5.1 2.9 7.3 8 8-5.1.7-7.3 2.9-8 8-.7-5.1-2.9-7.3-8-8 5.1-.7 7.3-2.9 8-8Z" class="fill"/></symbol>
     <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" class="fill"/></symbol>
@@ -34,7 +59,12 @@
     <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.6 6.4a8 8 0 1 0 10.8 0"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.1 4.5 4.5 0 0 0 7 15Z"/><path d="m12 15-2 4h3l-2 4"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.4 2.6 6.5 7 6.5Z"/><path d="M12 14c0-3.4 2.3-5.5 7-5.5 0 3.6-2.6 5.5-7 5.5Z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-rhythm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="1.6"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -47,17 +77,31 @@
       </a>
 
       <nav class="view-switch" id="viewSwitch" aria-label="Ansicht wählen">
-        <button type="button" class="view-tab" data-view="day" aria-pressed="false">
+        <button type="button" class="view-tab" data-view="day" aria-pressed="false" title="Tag (1)">
           <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
           <span>Tag</span>
         </button>
-        <button type="button" class="view-tab is-active" data-view="week" aria-pressed="true">
+        <button type="button" class="view-tab is-active" data-view="week" aria-pressed="true" title="Woche (2)">
           <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
           <span>Woche</span>
         </button>
-        <button type="button" class="view-tab" data-view="review" aria-pressed="false">
+        <button type="button" class="view-tab" data-view="calendar" aria-pressed="false" title="Kalender (3)">
+          <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+          <span>Kalender</span>
+        </button>
+        <button type="button" class="view-tab" data-view="review" aria-pressed="false" title="Rückblick (4)">
           <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
           <span>Rückblick</span>
+        </button>
+        <button type="button" class="view-tab" data-view="ideas" aria-pressed="false" title="Ideen (5)">
+          <svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>
+          <span>Ideen</span>
+          <b class="view-tab-count" id="ideasTabCount" aria-label="offene Ideen" hidden></b>
+        </button>
+        <button type="button" class="view-tab" data-view="goals" aria-pressed="false" title="Ziele (6)">
+          <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+          <span>Ziele</span>
+          <b class="view-tab-count" id="goalsTabCount" aria-label="aktive Ziele" hidden></b>
         </button>
       </nav>
 
@@ -67,7 +111,15 @@
             <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
           </button>
           <div class="menu" id="dataMenu" role="menu" hidden>
+            <div class="menu-label" id="themeLabel">Darstellung</div>
+            <div class="menu-theme" role="radiogroup" aria-labelledby="themeLabel">
+              <button type="button" role="radio" aria-checked="true" data-theme-choice="system">System</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-choice="light">Hell</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-choice="dark">Dunkel</button>
+            </div>
+            <div class="menu-sep"></div>
             <div class="menu-label">Deine Daten</div>
+            <p class="menu-sync" id="syncStatus" data-status="pending" role="status">Gemeinsamer Speicher wird geprüft …</p>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Daten exportieren</span>
@@ -75,6 +127,10 @@
             <button type="button" class="menu-item" role="menuitem" data-action="import">
               <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
               <span>Daten importieren</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-action="backups" id="backupsMenuItem" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+              <span>Sicherungen der gemeinsamen Datei</span>
             </button>
             <div class="menu-sep"></div>
             <button type="button" class="menu-item" role="menuitem" data-action="demo">
@@ -172,11 +228,32 @@
             <div class="focus-track"><span id="dayFocusProgressFill"></span></div>
           </div>
 
+          <div class="focus-search" role="search">
+            <svg class="icon focus-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="dayFocusSearch" placeholder="Aufgabe suchen …" autocomplete="off" spellcheck="false"
+              aria-label="Aufgaben dieses Tages suchen: Titel, Kategorie, Notiz" aria-controls="dayFocusResults" aria-describedby="dayFocusResultsStatus">
+            <kbd class="focus-search-key" aria-hidden="true">/</kbd>
+            <button type="button" class="focus-search-clear" id="dayFocusSearchClear" aria-label="Suche zurücksetzen" title="Suche zurücksetzen (Esc)" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <p class="sr-only" id="dayFocusResultsStatus" aria-live="polite"></p>
+          <ul class="focus-results" id="dayFocusResults" aria-label="Suchergebnisse" hidden></ul>
+
           <div class="day-focus-task">
             <span class="focus-select-label">Ausgewählte Aufgabe</span>
-            <h3 id="dayFocusTaskTitle">Noch keine Aufgabe</h3>
+            <p class="day-focus-title" id="dayFocusTaskTitle">Noch keine Aufgabe</p>
             <p id="dayFocusTaskMeta">Wähle unten eine Aufgabe für den Fokus.</p>
           </div>
+
+          <div class="focus-task-row day-focus-select-row">
+            <label class="focus-select-wrap">
+              <span class="focus-select-label">Aufgabe</span>
+              <select id="dayFocusTaskSelect" aria-label="Aufgabe des angezeigten Tages für den Fokus wählen" aria-describedby="dayFocusSelectNote"></select>
+              <svg class="icon focus-select-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </label>
+          </div>
+          <p class="focus-select-note" id="dayFocusSelectNote" hidden></p>
 
           <div class="focus-footer day-focus-footer">
             <button type="button" class="focus-btn" id="dayFocusToggle" aria-pressed="false">
@@ -192,6 +269,7 @@
       </header>
 
       <nav class="day-strip" id="dayStrip" aria-label="Tag in dieser Woche wählen"></nav>
+      <p class="day-strip-impact" id="dayStripImpact" role="status" aria-live="polite" hidden></p>
 
       <div class="day-layout">
         <section class="day-agenda" aria-labelledby="dayAgendaTitle">
@@ -205,17 +283,89 @@
               Aufgabe
             </button>
           </div>
-          <div class="day-task-list" id="dayTaskList"></div>
-
-          <div class="day-completed-block">
-            <div class="day-completed-head">
+<div class="quick-entry" data-quick-entry="day">
+            <label class="quick-entry-field" for="quickEntryDay">
+              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+              <span class="sr-only">Schnellzeile: Aufgabe in einem Satz planen</span>
+              <input type="text" id="quickEntryDay" class="quick-entry-input" autocomplete="off" spellcheck="false" enterkeyhint="done" autocapitalize="sentences" maxlength="200" placeholder="Steuer morgen 1,5h #finanzen !" aria-describedby="quickEntryDayChips quickEntryDayHelp">
+              <kbd aria-hidden="true">S</kbd>
+            </label>
+            <div class="quick-entry-chips" id="quickEntryDayChips" aria-label="Erkannt" hidden></div>
+            <p class="quick-entry-help" id="quickEntryDayHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
+          </div>
+          <p class="rhythm-hint" id="dayRhythmHint" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-rhythm"/></svg>
+            <span id="dayRhythmHintText"></span>
+            <button type="button" class="text-btn" data-rhythm-open>Ansehen<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </p>
+          <section class="gap-pilot" id="gapPilot" aria-labelledby="gapPilotTitle" hidden>
+            <div class="gap-pilot-head">
               <div>
-                <p class="section-kicker">Abgehakt</p>
-                <h3>Erledigt</h3>
+                <p class="section-kicker"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Lückenlotse</p>
+                <h3 id="gapPilotTitle">Was passt jetzt?</h3>
               </div>
-              <span class="panel-count" id="dayDoneCount">0</span>
+              <details class="gap-frame" id="gapPilotFrame">
+                <summary id="gapPilotFrameLabel">Tagesrahmen 07:00–22:00</summary>
+                <div class="gap-frame-body">
+                  <label><span>Ab</span><input type="time" id="dayFrameStart" step="900" aria-label="Tagesrahmen Beginn"></label>
+                  <label><span>bis</span><input type="time" id="dayFrameEnd" step="900" aria-label="Tagesrahmen Ende"></label>
+                  <small>Nur innerhalb dieses Rahmens zählt Zeit als frei.</small>
+                </div>
+              </details>
             </div>
-            <div class="day-done-list" id="dayTaskDone"></div>
+            <p class="gap-pilot-lead" id="gapPilotLead"></p>
+            <ul class="gap-suggestions" id="gapPilotSuggestions" aria-label="Vorschläge für die nächste Lücke"></ul>
+            <ul class="gap-chips" id="gapPilotGaps" aria-label="Freie Lücken"></ul>
+            <p class="gap-balance" id="gapPilotBalance" aria-live="polite"></p>
+          </section>
+          <section class="triage" id="dayTriage" aria-labelledby="dayTriageTitle" hidden>
+            <div class="triage-head">
+              <div>
+                <p class="section-kicker">Weichenstellung</p>
+                <h3 id="dayTriageTitle">Liegen geblieben <span class="panel-count" id="dayTriageCount">0</span></h3>
+              </div>
+              <div class="triage-head-actions">
+                <button type="button" class="btn btn-secondary" id="dayTriageAllBtn">Alle nach Vorschlag verteilen</button>
+                <button type="button" class="triage-toggle" id="dayTriageToggle" aria-expanded="true" aria-controls="dayTriageBody">
+                  <span id="dayTriageToggleLabel">Einklappen</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="triage-body" id="dayTriageBody">
+              <p class="triage-intro" id="dayTriageIntro"></p>
+              <ul class="triage-list" id="dayTriageList"></ul>
+            </div>
+          </section>
+          <section class="triage deadline-watch" id="dayDeadlines" aria-labelledby="dayDeadlinesTitle" hidden>
+            <div class="triage-head">
+              <div>
+                <p class="section-kicker">Kipppunkte</p>
+                <h3 id="dayDeadlinesTitle">Fristen im Blick <span class="panel-count" id="dayDeadlinesCount">0</span></h3>
+              </div>
+            </div>
+            <p class="triage-intro" id="dayDeadlinesIntro"></p>
+            <ul class="triage-list" id="dayDeadlinesList"></ul>
+          </section>
+          <div class="day-kanban" aria-label="Aufgaben nach Status">
+            <section class="day-kanban-column" aria-labelledby="dayOpenTitle">
+              <div class="day-kanban-head">
+                <h3 id="dayOpenTitle">Offen</h3>
+                <span class="panel-count" id="dayOpenCount">0</span>
+              </div>
+              <div class="day-task-list" id="dayTaskList"></div>
+            </section>
+
+            <section class="day-kanban-column is-completed" aria-labelledby="dayDoneTitle">
+              <div class="day-kanban-head">
+                <div>
+                  <p class="section-kicker">Abgehakt</p>
+                  <h3 id="dayDoneTitle">Erledigt</h3>
+                </div>
+                <span class="panel-count" id="dayDoneCount">0</span>
+              </div>
+              <div class="day-done-list" id="dayTaskDone"></div>
+            </section>
           </div>
         </section>
 
@@ -260,7 +410,7 @@
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero-copy">
           <div class="hero-topline">
-            <p class="hello"><span class="status-dot" aria-hidden="true"></span>Hallo</p>
+            <p class="hello"><span class="status-dot" aria-hidden="true"></span><span id="weekEdition">Ausgabe</span></p>
             <nav class="week-nav" aria-label="Woche wechseln">
               <button type="button" class="week-arrow" id="prevWeek" aria-label="Vorherige Woche">
                 <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
@@ -326,6 +476,18 @@
             <div class="focus-track"><span id="focusProgressFill"></span></div>
           </div>
 
+          <div class="focus-search" role="search">
+            <svg class="icon focus-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="focusSearch" placeholder="Aufgabe suchen …" autocomplete="off" spellcheck="false"
+              aria-label="Aufgaben im Fokusmodus suchen: Titel, Kategorie, Notiz, Tag" aria-controls="focusResults" aria-describedby="focusResultsStatus">
+            <kbd class="focus-search-key" aria-hidden="true">/</kbd>
+            <button type="button" class="focus-search-clear" id="focusSearchClear" aria-label="Suche zurücksetzen" title="Suche zurücksetzen (Esc)" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+          <p class="sr-only" id="focusResultsStatus" aria-live="polite"></p>
+          <ul class="focus-results" id="focusResults" aria-label="Suchergebnisse" hidden></ul>
+
           <div class="focus-task-row">
             <label class="focus-select-wrap">
               <span class="focus-select-label">Aufgabe</span>
@@ -347,6 +509,42 @@
         </aside>
       </section>
 
+      <section class="forecast" id="forecastPanel" data-weather="none" aria-labelledby="forecastTitle">
+        <div class="forecast-main">
+          <span class="forecast-glyph" aria-hidden="true"><svg class="icon"><use id="forecastGlyphUse" href="#i-sprout"/></svg></span>
+          <div class="forecast-copy">
+            <p class="section-kicker">Wochen-Wetter</p>
+            <h2 id="forecastTitle">Prognose lernt noch.</h2>
+            <p class="forecast-text" id="forecastText"></p>
+          </div>
+        </div>
+        <ol class="forecast-days" id="forecastDays" aria-label="Prognose pro Tag"></ol>
+        <div class="forecast-side">
+          <div class="forecast-factors" id="forecastFactors"></div>
+          <div class="forecast-leftover" id="forecastLeftover" hidden>
+            <span id="forecastLeftoverText"></span>
+            <button type="button" class="btn btn-secondary" id="forecastCarryBtn">Auf heute holen</button>
+          </div>
+        </div>
+        <div class="bow-wave-notice" id="bowWaveNotice" role="status" aria-live="polite" hidden>
+          <p class="bow-wave-summary" id="bowWaveSummary"></p>
+          <ul class="bow-wave-actions" id="bowWaveActions" aria-label="Wellenbrecher-Vorschläge"></ul>
+        </div>
+      </section>
+
+      <section class="rhythm" id="rhythmPanel" aria-labelledby="rhythmTitle" hidden>
+        <div class="rhythm-head">
+          <span class="rhythm-glyph" aria-hidden="true"><svg class="icon"><use href="#i-rhythm"/></svg></span>
+          <div class="rhythm-copy">
+            <p class="section-kicker">Wiederkehr-Gedächtnis</p>
+            <h2 id="rhythmTitle">Steht wieder an.</h2>
+            <p class="rhythm-lead" id="rhythmLead"></p>
+          </div>
+        </div>
+        <ol class="rhythm-list" id="rhythmList" aria-label="Wiederkehrende Vorschläge"></ol>
+        <p class="rhythm-note">Erkannt aus deinen erledigten Aufgaben und nur auf diesem Gerät berechnet. „Später“ und „Nicht mehr vorschlagen“ gelten in diesem Browser.</p>
+      </section>
+
       <section class="week-section" aria-labelledby="boardTitle">
         <div class="section-head">
           <div>
@@ -364,8 +562,128 @@
             </button>
           </div>
         </div>
+  <div class="quick-entry" data-quick-entry="week">
+          <label class="quick-entry-field" for="quickEntryWeek">
+            <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+            <span class="sr-only">Schnellzeile: Aufgabe in einem Satz planen</span>
+            <input type="text" id="quickEntryWeek" class="quick-entry-input" autocomplete="off" spellcheck="false" enterkeyhint="done" autocapitalize="sentences" maxlength="200" placeholder="z. B. Bericht schreiben freitag 45min #arbeit" aria-describedby="quickEntryWeekChips quickEntryWeekHelp">
+            <kbd aria-hidden="true">S</kbd>
+          </label>
+          <div class="quick-entry-chips" id="quickEntryWeekChips" aria-label="Erkannt" hidden></div>
+          <p class="quick-entry-help" id="quickEntryWeekHelp">Enter plant sofort · Strg+Enter öffnet alle Felder · Tag (morgen, freitag, 24.11.), Dauer mit Einheit (45min, 1,5h), #kategorie, ! für wichtig</p>
+        </div>
         <div class="board" id="board"></div>
       </section>
+    </section>
+
+    <section class="view calendar-view" id="calendarView" hidden aria-labelledby="calendarHeading">
+      <header class="cal-header">
+        <div class="cal-header-copy">
+          <p class="section-kicker">Kalender</p>
+          <h1 id="calendarHeading">Wann passiert was?</h1>
+          <p class="cal-intro">Feste Termine stehen zu ihrer Uhrzeit, flexible Aufgaben oben in ihrer eigenen Zeile. Die Priorität (<span class="cal-prio" aria-hidden="true">!</span> = hoch) sagt, wie wichtig etwas ist – nie, wann es stattfindet.</p>
+        </div>
+        <div class="cal-controls">
+          <nav class="week-nav" aria-label="Zeitraum wechseln">
+            <button type="button" class="week-arrow" data-cal-shift="-1" aria-label="Zurück">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+            </button>
+            <button type="button" class="week-label" id="calendarLabelBtn" title="Zu heute">
+              <span class="week-kw" id="calendarKw">KW</span>
+              <strong id="calendarLabel"></strong>
+            </button>
+            <button type="button" class="week-arrow" data-cal-shift="1" aria-label="Weiter">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </button>
+            <button type="button" class="today-btn" id="calendarTodayBtn">Heute</button>
+          </nav>
+          <div class="cal-modes" id="calendarModes" role="group" aria-label="Kalenderansicht">
+            <button type="button" data-cal-mode="day" aria-pressed="false">Tag</button>
+            <button type="button" data-cal-mode="week" aria-pressed="true">Woche</button>
+            <button type="button" data-cal-mode="month" aria-pressed="false">Monat</button>
+          </div>
+        </div>
+        <p class="cal-summary" id="calendarSummary" aria-live="polite"></p>
+      </header>
+      <div class="cal-body" id="calendarBody"></div>
+      <p class="cal-help">Tipp: Auf eine freie Stelle klicken plant einen festen Termin. Karten lassen sich auf eine Uhrzeit ziehen (wird fest) oder in die Zeile „Flexibel“ (ohne Uhrzeit).</p>
+    </section>
+
+    <section class="view ideas-view" id="ideasView" hidden aria-labelledby="ideasHeading">
+      <header class="ideas-header">
+        <p class="section-kicker">Ideenparkplatz</p>
+        <h1 id="ideasHeading">Gedanken ohne Termin.</h1>
+        <p class="ideas-intro">Hier landet, was du festhalten willst, ohne es schon zu planen. Eine Idee hat keinen Tag, keine Dauer und keine Priorität: Sie zählt nicht zur Wochenlast, blockiert keine Kalenderzeit und erscheint nicht im Fokus. Erst <strong>Zur Aufgabe</strong> plant sie. Von überall erreichbar mit <kbd>I</kbd>.</p>
+      </header>
+
+      <form class="idea-capture" id="ideaCaptureForm" autocomplete="off" novalidate>
+        <svg class="icon idea-capture-icon" aria-hidden="true"><use href="#i-bulb"/></svg>
+        <label class="sr-only" for="ideaCaptureInput">Neue Idee festhalten</label>
+        <input type="text" id="ideaCaptureInput" maxlength="160" spellcheck="true"
+          placeholder="Idee festhalten … z. B. Podcast über Gärtnern #lernen" aria-describedby="ideaCaptureHint">
+        <button type="submit" class="btn btn-primary idea-capture-btn">Parken</button>
+      </form>
+      <p class="idea-capture-hint" id="ideaCaptureHint"><kbd>Enter</kbd> parkt die Idee. <code>#kategorie</code> ist optional, alles andere bleibt Text.</p>
+
+      <div class="ideas-tools">
+        <div class="ideas-search" role="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="ideaSearch" placeholder="Ideen durchsuchen …" autocomplete="off" spellcheck="false"
+            aria-label="Ideen durchsuchen: Titel, Notiz, Kategorie" aria-controls="ideasList">
+          <button type="button" class="focus-search-clear" id="ideaSearchClear" aria-label="Suche zurücksetzen" title="Suche zurücksetzen (Esc)" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <p class="ideas-count" id="ideasCount" aria-live="polite"></p>
+      </div>
+
+      <ul class="ideas-list" id="ideasList" aria-label="Geparkte Ideen"></ul>
+      <p class="ideas-empty" id="ideasEmpty" hidden></p>
+
+      <details class="ideas-archive" id="ideasArchive" hidden>
+        <summary>Archiv <span class="panel-count" id="ideasArchiveCount">0</span></summary>
+        <p class="ideas-archive-note">Archivierte und in Aufgaben umgewandelte Ideen. Nichts geht verloren, bis du es löschst.</p>
+        <ul class="ideas-list is-archive" id="ideasArchiveList" aria-label="Archivierte Ideen"></ul>
+      </details>
+    </section>
+
+    <!-- Ziele-Ansicht: längerfristige Vorhaben aus Ideen oder direkt angelegt -->
+    <section class="view" id="goalsView" hidden>
+      <header class="ideas-hero goals-hero">
+        <div class="hero-copy">
+          <div class="hero-topline">
+            <p class="hello"><span class="status-dot" aria-hidden="true"></span>Ziele</p>
+            <button type="button" class="btn btn-primary btn-small" id="newGoalBtn">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              <span>Neues Ziel</span>
+            </button>
+          </div>
+          <h1>Woran du länger<br><em>arbeitest.</em></h1>
+          <p class="hero-sub">Verwandle Ideen in Ziele und leite konkrete Aufgaben daraus ab – jede Aufgabe bleibt ganz normal in deiner Wochenplanung.</p>
+        </div>
+      </header>
+
+      <div class="goals-toolbar">
+        <div class="goals-status-filter" id="goalsStatusFilter" role="group" aria-label="Ziele nach Status filtern">
+          <button type="button" class="goals-filter-btn is-active" data-goal-filter="all" aria-pressed="true">Alle</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="active" aria-pressed="false">Aktiv</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="paused" aria-pressed="false">Pausiert</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="achieved" aria-pressed="false">Erreicht</button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="archived" aria-pressed="false">Archiviert</button>
+        </div>
+
+        <div class="ideas-search-wrap goals-search-wrap">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="goalSearch" class="ideas-search" placeholder="Ziele durchsuchen (auch #Kategorie) …" autocomplete="off" aria-label="Ziele durchsuchen">
+          <button type="button" class="icon-btn ideas-search-clear" id="goalSearchClear" aria-label="Suche leeren" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <p class="ideas-count" id="goalsCount" aria-live="polite"></p>
+      </div>
+
+      <div class="goals-list" id="goalsList" aria-label="Ziele"></div>
+      <p class="ideas-empty" id="goalsEmpty" hidden></p>
     </section>
 
     <section class="view" id="reviewView" hidden>
@@ -425,7 +743,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Verlauf</p>
-              <h3 id="chartTitle">Fokuszeit pro Tag</h3>
+              <h2 id="chartTitle">Fokuszeit pro Tag</h2>
             </div>
             <div class="legend" aria-label="Legende">
               <span><i class="legend-dot is-plan"></i>geplant</span>
@@ -439,7 +757,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Verteilung</p>
-              <h3 id="categoryTitle">Kategorien</h3>
+              <h2 id="categoryTitle">Kategorien</h2>
             </div>
           </div>
           <div class="category-list" id="categoryList"></div>
@@ -449,7 +767,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Haken dran</p>
-              <h3 id="completedTitle">Erledigte Aufgaben</h3>
+              <h2 id="completedTitle">Erledigte Aufgaben</h2>
             </div>
             <span class="panel-count" id="completedCount">0</span>
           </div>
@@ -460,7 +778,7 @@
           <div class="panel-head">
             <div>
               <p class="section-kicker">Zeitprotokoll</p>
-              <h3 id="logTitle">Fokussessions</h3>
+              <h2 id="logTitle">Fokussessions</h2>
             </div>
             <span class="panel-count" id="sessionCount">0</span>
           </div>
@@ -471,16 +789,174 @@
 
     <footer class="app-footer">
       <span class="save-state"><i class="save-dot" aria-hidden="true"></i>Lokal in deinem Browser gespeichert</span>
-      <span class="keyboard-hints">
+      <span class="keyboard-hints" id="keyboardHints" aria-label="Tastaturkürzel">
         <span><kbd>N</kbd> Neue Aufgabe</span>
         <span><kbd>←</kbd><kbd>→</kbd> Woche</span>
-        <span><kbd>Esc</kbd> schließen</span>
       </span>
       <span class="footer-mark">woche<span>.</span></span>
     </footer>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="sr-only" id="quickEntryStatus" role="status" aria-live="polite"></p>
+
+  <dialog class="modal move-dialog" id="moveDialog" aria-labelledby="moveDialogHeading">
+    <div class="modal-card move-dialog-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker" id="moveDialogKicker">Sehendes Umplanen</p>
+          <h2 id="moveDialogHeading">Aufgabe verschieben</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="moveDialogClose" aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="move-task-summary" id="moveTaskSummary">
+        <strong class="move-task-title" id="moveTaskTitle"></strong>
+        <p class="move-task-meta" id="moveTaskMeta"></p>
+      </div>
+
+      <div class="move-week-bar">
+        <button type="button" class="week-arrow" id="movePrevWeek" aria-label="Vorherige Woche">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </button>
+        <span class="move-week-label" id="moveWeekLabel"></span>
+        <button type="button" class="week-arrow" id="moveNextWeek" aria-label="Nächste Woche">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button type="button" class="today-btn" id="moveThisWeekBtn">Diese Woche</button>
+      </div>
+
+      <div class="move-week-grid" id="moveWeekGrid" role="group" aria-label="Zieltag wählen"></div>
+
+      <div class="move-impact-detail" id="moveImpactDetail" role="status" aria-live="polite">
+        <span class="plan-impact-dot" aria-hidden="true"></span>
+        <span class="move-impact-text" id="moveImpactText">Wähle einen Tag, um die Auswirkung zu sehen.</span>
+        <button type="button" class="plan-impact-alt" id="moveBestAltBtn" hidden></button>
+      </div>
+
+      <div class="move-custom-row">
+        <label for="moveCustomDate">Anderes Datum</label>
+        <input type="date" id="moveCustomDate">
+        <button type="button" class="btn btn-secondary btn-small" id="moveCustomApply">Dorthin legen</button>
+      </div>
+
+      <p class="move-dialog-help"><kbd>←</kbd><kbd>→</kbd> Tag prüfen · <kbd>Enter</kbd> verschiebt · <kbd>Esc</kbd> schließt</p>
+    </div>
+  </dialog>
+
+  <dialog class="modal idea-dialog" id="ideaDialog" aria-labelledby="ideaDialogHeading">
+    <form class="modal-card" id="ideaForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker" id="ideaDialogKicker">Idee parken</p>
+          <h2 id="ideaDialogHeading">Was geht dir durch den Kopf?</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-idea aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <label class="field field-title">
+        <span>Idee</span>
+        <input type="text" id="ideaTitle" maxlength="160" placeholder="z. B. Familienausflug an den See #reisen" autocomplete="off" required>
+      </label>
+      <label class="field">
+        <span>Notiz <small class="field-optional">optional</small></span>
+        <textarea id="ideaNotes" maxlength="500" rows="3" placeholder="Was du später noch wissen willst"></textarea>
+      </label>
+      <label class="field">
+        <span>Kategorie <small class="field-optional">optional</small></span>
+        <span class="select-wrap">
+          <select id="ideaCategory"></select>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </span>
+      </label>
+      <p class="idea-dialog-note" id="ideaDialogNote">Kein Datum, keine Dauer, keine Priorität nötig. Planen kannst du später.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost-danger" id="deleteIdeaBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+          Löschen
+        </button>
+        <button type="button" class="btn btn-secondary" id="convertIdeaToGoalBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+          In Ziel umwandeln
+        </button>
+        <button type="button" class="btn btn-secondary" id="convertIdeaBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          Zur Aufgabe
+        </button>
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" data-close-idea>Abbrechen</button>
+        <button type="submit" class="btn btn-primary" id="saveIdeaBtn">Parken</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ziel-Dialog: Ziel anlegen oder bearbeiten -->
+  <dialog class="modal goal-dialog" id="goalDialog" aria-labelledby="goalDialogHeading">
+    <form class="modal-card" id="goalForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker" id="goalDialogKicker">Ziel</p>
+          <h2 id="goalDialogHeading">Neues Ziel anlegen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-goal aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <label class="field field-title">
+        <span>Ziel</span>
+        <input type="text" id="goalTitle" maxlength="120" placeholder="z. B. Eigene App entwickeln" autocomplete="off" required>
+      </label>
+
+      <label class="field">
+        <span>Beschreibung <small class="field-optional">optional</small></span>
+        <textarea id="goalNotes" maxlength="500" rows="3" placeholder="Worum geht es und woran erkennst du, dass es erreicht ist?"></textarea>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Kategorie <small class="field-optional">optional</small></span>
+          <span class="select-wrap">
+            <select id="goalCategory"></select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <span class="select-wrap">
+            <select id="goalStatus">
+              <option value="active">Aktiv</option>
+              <option value="paused">Pausiert</option>
+              <option value="achieved">Erreicht</option>
+              <option value="archived">Archiviert</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+        </label>
+        <label class="field">
+          <span>Zieldatum <small class="field-optional">optional</small></span>
+          <input type="date" id="goalTargetDate">
+        </label>
+      </div>
+
+      <p class="idea-dialog-note">Der Fortschritt berechnet sich automatisch aus den verknüpften Aufgaben. Das Löschen eines Ziels entfernt keine Aufgaben.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost-danger" id="deleteGoalBtn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+          Löschen
+        </button>
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" data-close-goal>Abbrechen</button>
+        <button type="submit" class="btn btn-primary" id="saveGoalBtn">Speichern</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="modal" id="taskDialog" aria-labelledby="taskDialogHeading">
     <form class="modal-card" id="taskForm" novalidate>
@@ -489,10 +965,17 @@
           <p class="section-kicker" id="taskDialogKicker">Neue Aufgabe</p>
           <h2 id="taskDialogHeading">Was steht an?</h2>
         </div>
-        <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="Dialog schließen">
+        <button type="button" class="icon-btn modal-close" data-close-dialog aria-label="Dialog schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
           <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
         </button>
       </div>
+
+      <section class="task-conflict" id="taskConflict" role="alert" aria-labelledby="taskConflictTitle" hidden>
+        <p class="task-conflict-title" id="taskConflictTitle"></p>
+        <p class="task-conflict-text" id="taskConflictText"></p>
+        <div class="task-conflict-fields" id="taskConflictFields" hidden></div>
+        <div class="task-conflict-actions" id="taskConflictActions" hidden></div>
+      </section>
 
       <label class="field field-title">
         <span>Aufgabe</span>
@@ -502,7 +985,41 @@
       <fieldset class="field day-field">
         <legend>Tag</legend>
         <div class="day-picker" id="dayPicker"></div>
+        <div class="day-other">
+          <label for="taskDayInput">Anderes Datum</label>
+          <input type="date" id="taskDayInput" name="day">
+        </div>
+        <p class="day-origin" id="taskDayOrigin" aria-live="polite" hidden></p>
+        <div class="plan-impact-hint" id="taskImpactHint" role="status" aria-live="polite" hidden>
+          <span class="plan-impact-dot" aria-hidden="true"></span>
+          <span class="plan-impact-text" id="taskImpactText"></span>
+          <button type="button" class="plan-impact-alt" id="taskImpactAltBtn" hidden></button>
+        </div>
       </fieldset>
+
+      <fieldset class="field timing-field">
+        <legend>Zeitliche Bindung</legend>
+        <div class="timing-row">
+          <div class="segmented" id="taskTiming" role="radiogroup" aria-label="Zeitliche Bindung">
+            <label><input type="radio" name="timing" value="flexible" checked><span>Flexibel</span></label>
+            <label><input type="radio" name="timing" value="fixed"><span>Feste Uhrzeit</span></label>
+          </div>
+          <label class="timing-time" id="timingTimeWrap" hidden>
+            <span>Beginn</span>
+            <input type="time" id="taskTime" name="time" step="300">
+          </label>
+        </div>
+        <p class="timing-hint" id="timingHint" aria-live="polite"></p>
+      </fieldset>
+
+      <div class="field deadline-field" id="deadlineField">
+        <label for="taskDeadline">Spätestens fertig <small class="field-optional">optional</small></label>
+        <div class="deadline-row">
+          <input type="date" id="taskDeadline" name="deadline" aria-describedby="taskDeadlineHint">
+          <button type="button" class="triage-link" id="taskDeadlineClear" hidden>Keine Frist</button>
+        </div>
+        <p class="deadline-hint" id="taskDeadlineHint" aria-live="polite">Mit Frist rechnet woche. aus, wann du spätestens anfangen musst.</p>
+      </div>
 
       <div class="field-row">
         <label class="field">
@@ -516,6 +1033,8 @@
           <span>Dauer</span>
           <span class="select-wrap">
             <select id="taskEstimate" name="estimate">
+              <option value="5">5 Min</option>
+              <option value="10">10 Min</option>
               <option value="15">15 Min</option>
               <option value="25">25 Min</option>
               <option value="30">30 Min</option>
@@ -526,9 +1045,11 @@
               <option value="120">2 Std</option>
               <option value="180">3 Std</option>
               <option value="240">4 Std</option>
+              <option value="custom">Andere Dauer</option>
             </select>
             <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
           </span>
+          <input type="number" id="taskEstimateCustom" name="estimateCustom" min="1" max="600" step="1" placeholder="Minuten" aria-label="Dauer in Minuten" hidden>
         </label>
         <label class="field">
           <span>Priorität</span>
@@ -543,20 +1064,136 @@
         </label>
       </div>
 
+      <p class="estimate-hint" id="estimateHint" aria-live="polite" hidden></p>
+
+      <label class="field" id="taskGoalField">
+        <span>Ziel <small class="field-optional">optional</small></span>
+        <span class="select-wrap">
+          <select id="taskGoal" name="goalId">
+            <option value="">Kein Ziel</option>
+          </select>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </span>
+      </label>
+
+      <fieldset class="field repeat-field">
+        <legend>Wiederholung</legend>
+        <div class="occurrence-scope" id="occurrenceScope" hidden>
+          <div class="segmented" role="radiogroup" aria-label="Änderungen gelten für">
+            <label><input type="radio" name="editScope" value="occurrence" checked><span>Nur dieser Termin</span></label>
+            <label><input type="radio" name="editScope" value="series"><span>Ganze Serie</span></label>
+          </div>
+          <p class="occurrence-scope-hint" aria-live="polite"></p>
+          <div class="occurrence-actions" id="occurrenceActions" hidden>
+            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Diesen Termin überspringen</button>
+            <button type="button" class="btn btn-ghost btn-small" id="endSeriesBtn">Serie ab hier beenden</button>
+          </div>
+        </div>
+        <div class="repeat-rule" id="repeatRule">
+          <span class="select-wrap">
+            <select id="taskRepeat" name="repeat" aria-label="Wiederholung">
+              <option value="none">Nicht wiederholen</option>
+              <option value="daily">Täglich</option>
+              <option value="weekly">Wöchentlich an bestimmten Tagen</option>
+              <option value="biweekly">Alle 2 Wochen</option>
+              <option value="monthly">Monatlich (am selben Tag)</option>
+              <option value="custom">Individuell …</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </span>
+          <div class="repeat-details" id="repeatDetails" hidden>
+            <div class="repeat-custom" id="repeatCustom" hidden>
+              <span>Alle</span>
+              <input type="number" id="repeatInterval" min="1" max="99" step="1" value="2" aria-label="Abstand">
+              <span class="select-wrap">
+                <select id="repeatUnit" aria-label="Einheit">
+                  <option value="daily">Tage</option>
+                  <option value="weekly">Wochen</option>
+                  <option value="monthly">Monate</option>
+                </select>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </span>
+            </div>
+            <div class="repeat-weekdays" id="repeatWeekdays" role="group" aria-label="Wochentage" hidden>
+              <button type="button" data-weekday="1" aria-pressed="false" aria-label="Montag">Mo</button>
+              <button type="button" data-weekday="2" aria-pressed="false" aria-label="Dienstag">Di</button>
+              <button type="button" data-weekday="3" aria-pressed="false" aria-label="Mittwoch">Mi</button>
+              <button type="button" data-weekday="4" aria-pressed="false" aria-label="Donnerstag">Do</button>
+              <button type="button" data-weekday="5" aria-pressed="false" aria-label="Freitag">Fr</button>
+              <button type="button" data-weekday="6" aria-pressed="false" aria-label="Samstag">Sa</button>
+              <button type="button" data-weekday="7" aria-pressed="false" aria-label="Sonntag">So</button>
+              <button type="button" class="repeat-weekday-preset" data-weekday-preset="1,2,3,4,5">Mo–Fr</button>
+            </div>
+            <div class="repeat-window" id="repeatWindow">
+              <span class="repeat-window-label">Erledigen zwischen <em>optional</em></span>
+              <input type="time" id="repeatWindowStart" name="repeatWindowStart" aria-label="Früheste Uhrzeit">
+              <span>und</span>
+              <input type="time" id="repeatWindowEnd" name="repeatWindowEnd" aria-label="Späteste Uhrzeit">
+            </div>
+            <label class="repeat-until">
+              <span>Endet am <em>optional</em></span>
+              <input type="date" id="repeatUntil" name="repeatUntil">
+            </label>
+          </div>
+          <p class="repeat-note" id="repeatNote" aria-live="polite" hidden></p>
+        </div>
+      </fieldset>
+
       <label class="field">
         <span>Notiz <em>optional</em></span>
         <textarea id="taskNotes" name="notes" rows="3" maxlength="500" placeholder="Ein Gedanke, ein Link, ein Detail …"></textarea>
       </label>
 
+      <section class="time-log" id="timeLog" aria-labelledby="timeLogTitle" hidden>
+        <div class="time-log-head">
+          <div>
+            <p class="section-kicker">Zeiterfassung</p>
+            <h3 id="timeLogTitle">Gebuchte Zeit</h3>
+          </div>
+          <strong class="time-log-total" id="timeLogTotal">0 Min</strong>
+        </div>
+        <ul class="time-log-list" id="timeLogList" aria-label="Zeitbuchungen dieser Aufgabe"></ul>
+        <div class="time-log-form" id="timeLogForm">
+          <label class="field time-log-duration">
+            <span id="timeEntryDurationLabel">Dauer</span>
+            <input type="text" id="timeEntryDuration" inputmode="text" autocomplete="off" placeholder="z. B. 45 oder 1:30" aria-describedby="timeEntryHint">
+          </label>
+          <label class="field time-log-date">
+            <span>Gearbeitet am</span>
+            <input type="date" id="timeEntryDate">
+          </label>
+          <label class="field time-log-note">
+            <span>Was hast du gemacht? <em>optional</em></span>
+            <input type="text" id="timeEntryNote" maxlength="200" autocomplete="off" placeholder="z. B. Entwurf überarbeitet">
+          </label>
+          <div class="time-log-quick" role="group" aria-label="Dauer schnell wählen">
+            <button type="button" data-quick-duration="15">15 Min</button>
+            <button type="button" data-quick-duration="30">30 Min</button>
+            <button type="button" data-quick-duration="45">45 Min</button>
+            <button type="button" data-quick-duration="60">1 Std</button>
+            <button type="button" data-quick-duration="estimate" id="timeEntryEstimate">wie geschätzt</button>
+          </div>
+          <div class="time-log-actions">
+            <button type="button" class="btn btn-ghost" id="timeEntryCancel" hidden>Bearbeiten abbrechen</button>
+            <button type="button" class="btn btn-secondary" id="timeEntrySave">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              <span id="timeEntrySaveLabel">Zeit eintragen</span>
+            </button>
+          </div>
+          <p class="time-log-hint" id="timeEntryHint" aria-live="polite">Wird sofort gespeichert – unabhängig vom Timer und vom Status der Aufgabe.</p>
+        </div>
+      </section>
+
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost-danger" id="deleteTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
-          Löschen
+          <span id="deleteTaskLabel">Löschen</span>
         </button>
         <button type="button" class="btn btn-secondary" id="duplicateTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
           Duplizieren
         </button>
+        <button type="button" class="btn btn-secondary" id="completeTaskBtn" hidden></button>
         <span class="modal-spacer"></span>
         <button type="button" class="btn btn-secondary" data-close-dialog>Abbrechen</button>
         <button type="submit" class="btn btn-primary" id="saveTaskBtn">Aufgabe speichern</button>
@@ -564,8 +1201,59 @@
     </form>
   </dialog>
 
+  <dialog class="modal" id="importPreviewDialog" aria-labelledby="importPreviewHeading" aria-describedby="importPreviewNotice">
+    <form class="modal-card" id="importPreviewForm" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Datenimport</p>
+          <h2 id="importPreviewHeading">Sicherung prüfen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="importPreviewClose" aria-label="Import abbrechen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="import-preview-notice" id="importPreviewNotice">
+        <strong>Ersetzen</strong> ersetzt alle Aufgaben, Zeiterfassungen und Ideen, nicht nur die angezeigte Woche.
+        <strong>Zusammenführen</strong> behält deine Daten und übernimmt aus der Datei, was neu oder neuer ist.
+        Deine bisherigen Daten bleiben bis zur Bestätigung unverändert.
+      </p>
+      <dl class="import-preview-grid">
+        <div><dt>Aufgaben</dt><dd id="importTaskCount">0</dd></div>
+        <div><dt>Erledigt</dt><dd id="importCompletedCount">0</dd></div>
+        <div><dt>Zeiteinträge</dt><dd id="importSessionCount">0</dd></div>
+        <div><dt>Ideen</dt><dd id="importIdeaCount">0</dd></div>
+        <div><dt>Zeitraum</dt><dd id="importDateRange">–</dd></div>
+      </dl>
+      <div class="modal-actions">
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" id="importPreviewCancel">Abbrechen</button>
+        <button type="submit" class="btn btn-secondary" id="importMergeBtn" name="mode" value="merge">Zusammenführen</button>
+        <button type="submit" class="btn btn-primary" id="importConfirmBtn" name="mode" value="replace">Alle Daten ersetzen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="backupDialog" aria-labelledby="backupHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Gemeinsamer Speicher</p>
+          <h2 id="backupHeading">Sicherungen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="backupClose" aria-label="Sicherungen schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="backup-intro">Der Server sichert die gemeinsame Datei höchstens alle zehn Minuten vor dem Überschreiben und behält die letzten 30 Stände. Eine Sicherung öffnet die bekannte Import-Vorschau: zusammenführen oder alles ersetzen.</p>
+      <p class="backup-file">Datei: <code id="backupFile"></code></p>
+      <ul class="backup-list" id="backupList"></ul>
+      <p class="backup-empty" id="backupEmpty" hidden>Noch keine Sicherung vorhanden.</p>
+    </div>
+  </dialog>
+
   <input type="file" id="importInput" accept="application/json,.json" hidden>
 
-  <script src="app.js" defer></script>
+  <script src="js/boot-check.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

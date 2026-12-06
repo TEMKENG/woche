@@ -1,0 +1,100 @@
+site_name: woche. — Dokumentation
+site_description: Ruhiger, lokaler Wochen-Tracker — Benutzerhandbuch, Entwicklerdokumentation, API-Referenz und Architekturentscheidungen.
+repo_name: TEMKENG/woche
+repo_url: https://github.com/TEMKENG/woche
+edit_uri: edit/develop/docs/
+
+theme:
+  name: material
+  language: de
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: lime
+      toggle:
+        icon: material/weather-night
+        name: Zur Nachtausgabe (Dunkelmodus) wechseln
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: lime
+      toggle:
+        icon: material/weather-sunny
+        name: Zum Wochenblatt (Hellmodus) wechseln
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+plugins:
+  - search:
+      lang: de
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+
+nav:
+  - Startseite: index.md
+  - Benutzerhandbuch:
+      - Überblick: user/README.md
+      - Erste Schritte & Installation: user/getting-started.md
+      - Alltag mit woche.: user/user-guide.md
+      - Planung, Kalender & Assistenten: user/planning-and-calendar.md
+      - Ziele (Idee → Ziel → Aufgaben): user/goals.md
+      - Ideen-Inbox: user/ideas-inbox.md
+      - Fokusmodus: user/focus-mode.md
+      - Zeiterfassung: user/time-tracking.md
+      - Daten, Backup & Synchronisierung: user/data-backup-and-restore.md
+      - Tastaturkürzel: user/keyboard-shortcuts.md
+      - Häufige Fragen (FAQ): user/faq.md
+  - Entwicklerdokumentation:
+      - Überblick: developer/README.md
+      - Entwicklungsumgebung: developer/development-setup.md
+      - Architektur & Projektstruktur: developer/architecture.md
+      - System Map für Agenten: developer/system-map.md
+      - Datenmodell & Migrationen: developer/data-model.md
+      - Persistenz & Synchronisierung: developer/persistence-and-synchronization.md
+      - Lokale Server-API: developer/api-reference.md
+      - Designsystem: developer/design-system.md
+      - Testing & CI/CD: developer/testing-and-ci.md
+      - Desktop-, Android- & Weekly-Release: developer/desktop-mobile-release.md
+      - Erweitern & Workflow: developer/extending-and-workflow.md
+      - Performance-Bericht: developer/performance-report.md
+      - Technische Einschränkungen: developer/technical-limitations.md
+  - Code- & API-Referenz:
+      - Übersicht: developer/code-reference/index.md
+      - Projektdateien: developer/code-reference/project-files.md
+      - JavaScript-API (js/): developer/code-reference/javascript.md
+      - Rust-Backend (src-tauri/): developer/code-reference/rust.md
+      - PowerShell-Skripte: developer/code-reference/powershell.md
+      - Python-Tests & Skripte: developer/code-reference/python.md
+  - Entscheidungen & Backlog:
+      - Übersicht & Doku-Regeln: decisions/index.md
+      - Feature-Backlog (Runden 1–4): feature-ideas.md
+      - Synchronisierungsanalyse: synchronization-analysis.md
+      - Lückenlotse-Entscheidung: lueckenlotse-team-entscheidung.md
