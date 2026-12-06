@@ -40,6 +40,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Audit-Prüfung** (#41, [`158d38a`]): Das Audit-Skript läuft wieder und meldet keine axe-core-Verstöße.
 
 ### Documentation
+- **System Map für Agenten:** Belegte Kernkarten, Änderungswege und Bereichsverträge erleichtern die sichere Orientierung im Repository; ein Test erkennt veraltete Links, Indizes und Quellzitate.
 - **Dokumentationswebsite und Repository-Karte** (#48, [`d9e87c7`]): MkDocs mit Ziel-Anleitung und generierten Code-Referenzen.
 
 ---

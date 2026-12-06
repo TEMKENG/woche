@@ -1,6 +1,6 @@
 # Hinweise für alle Coding-Agenten
 
-Gilt für dieses gesamte Repository.
+Gilt für dieses gesamte Repository. Die [ICM-System-Map](map/AGENTS.md) führt zu belegten Kernkarten und dem Impact-Index.
 
 1. **Zuerst [`agent.md`](agent.md) lesen.** Sie ist die kompakte Repository-Landkarte. Nicht routinemäßig alle Quellen, Abhängigkeiten, generierten Dateien oder Binärassets erneut einlesen.
 2. Git-Status/Branch und Aktualität seit der letzten Pflege prüfen; anschließend nur auftragsrelevante Quellen und direkte Schnittstellen lesen. Bei Widersprüchen gilt der Code, die Landkarte korrigieren. Eine ausdrücklich verlangte neue Tiefenprüfung nicht als durch diese Zusammenfassung erledigt behaupten.

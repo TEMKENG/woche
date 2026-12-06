@@ -10,6 +10,8 @@ Zuerst diese Landkarte lesen; Git-Status/Branch, letzte Pflege von `agent.md` un
 
 Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele und deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework oder Frontend-Bundler**. Zwei Betriebswege: lokaler **PowerShell-HTTP-Server** für Browser oder **Tauri-v2/Rust-App** für Desktop/Android. Keine Cloud-/Account-/LLM-Abhängigkeit; Daten bleiben lokal. npm für Qualität/Tauri/Scripts; pytest/Playwright, Cargo und MkDocs für Prüfungen/Doku.
 
+Für einen auftragsbezogenen Einstieg: [ICM-System-Map](map/AGENTS.md) und [Übersicht](docs/developer/system-map.md); Bereichsverträge: [docs/](docs/CONTEXT.md), [scripts/](scripts/CONTEXT.md). Diese ergänzen, nicht ersetzen die folgenden Verträge.
+
 ## Datei-Landkarte
 
 | Pfad | Zuständigkeit |
@@ -39,6 +41,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
 | `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
 | `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
+| `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
 
 ## Zustandsmodell und unbedingt erhaltene Verträge
@@ -107,4 +110,4 @@ Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md
 
 ## Letzte Pflege
 
-2026-12-06: Quality-Workflow auf relevante Main-PRs/manuelle Läufe begrenzt, Testserver-Ports dynamisch gewählt, Browser-Modulliste abgeglichen und schnelle lokale Prüfungen dokumentiert. `AGENTS.md` verlangt knappe Unreleased-Einträge.
+2026-12-06: Quality-Workflow auf relevante Main-PRs/manuelle Läufe begrenzt, Testserver-Ports dynamisch gewählt, Browser-Modulliste abgeglichen und schnelle lokale Prüfungen dokumentiert. ICM-Teilkarte `map/` (Dokument, Gerät, Store, Sync; generierter Index, Link-/Index-Werkzeuge) sowie Bereichsverträge `docs/CONTEXT.md` und `scripts/CONTEXT.md` ergänzt; produktive Pfade und Datenverträge unverändert. `tests/test_system_map.py` prüft Map-Links, Index und Zitat-Anker; `map/**` löst den Quality-Workflow aus. `combined_readme.md` entfernt. `AGENTS.md` verlangt knappe Unreleased-Einträge.

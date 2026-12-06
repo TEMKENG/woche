@@ -76,6 +76,7 @@ nav:
       - Überblick: developer/README.md
       - Entwicklungsumgebung: developer/development-setup.md
       - Architektur & Projektstruktur: developer/architecture.md
+      - System Map für Agenten: developer/system-map.md
       - Datenmodell & Migrationen: developer/data-model.md
       - Persistenz & Synchronisierung: developer/persistence-and-synchronization.md
       - Lokale Server-API: developer/api-reference.md

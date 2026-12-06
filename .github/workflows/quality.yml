@@ -20,6 +20,7 @@ on:
       - src-tauri/src/**
       - src-tauri/Cargo.toml
       - src-tauri/Cargo.lock
+      - map/**
       - .github/workflows/quality.yml
       - .github/dependabot.yml
   workflow_dispatch:

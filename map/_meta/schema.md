@@ -1,0 +1,3 @@
+# Schema — Kartentypen und Status
+
+Dateinamen sind kleingeschriebene kebab-case-Slugs. Geschlossene Typen: `object`, `process`. Jede Karte hat `type`, `status`; Objekte zusätzlich `cluster`, `universe`, `entity`. Prozesse verlinken `consumes` und `produces` auf Objektkarten. `verified` verlangt Datum, Branch oder Revision und überprüfte Quellen mit Zeilen; `stub` ist ein offener Platzhalter, `stale` ein nicht mehr verifizierter Stand. Universen: `live`, `leftover`, `ghost`. Die Vorlagen unter `_templates/` definieren die Abschnitte; Auswirkungen sind nur erster Ordnung und trennen Hits von Does not hit.
