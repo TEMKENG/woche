@@ -140,7 +140,7 @@ def test_shutdown_accepts_same_origin():
     base = f"http://127.0.0.1:{port}"
     proc = start_server(port)
     try:
-        wait_health(base)
+        wait_health(base, proc=proc)
         req = CRLF.join([
             "POST /__shutdown HTTP/1.1",
             f"Host: 127.0.0.1:{port}",
@@ -177,7 +177,7 @@ def _start_on_blocked_port(port: int):
     blocker.bind(("127.0.0.1", port))
     blocker.listen(1)
     proc = start_server(port)
-    wait_health(f"http://127.0.0.1:{port + 1}", timeout=20)
+    wait_health(f"http://127.0.0.1:{port + 1}", timeout=20, proc=proc)
     return blocker, proc
 
 
