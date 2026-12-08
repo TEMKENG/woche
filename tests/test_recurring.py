@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import make_state, show_view, stored, task
+from conftest import confirm_completion, make_state, show_view, stored, task
 from test_triage import boot
 
 MON, TUE, WED, FRI = "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-20"
@@ -156,6 +156,7 @@ def test_skip_occurrence_with_undo_and_persistence(page):
 def test_series_edit_does_not_rewrite_completed_occurrence(page):
     boot(page, make_state([karate()]), query="?view=week")
     page.click(f"#board [data-check-id='k~{MON}']")
+    confirm_completion(page, duration="60")
     page.evaluate(f"openTaskDialog('k~{FRI}', null, {{ scope: 'series' }})")
     assert page.is_visible("#repeatRule")
     page.fill("#taskTitle", "Karate (neue Halle)")

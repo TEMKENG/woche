@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conftest import BASE, make_state, open_app, show_view, task, wait_for_condition
+from conftest import BASE, confirm_completion, make_state, open_app, show_view, task, wait_for_condition
 
 MON = "2026-11-09"
 TUE = "2026-11-10"
@@ -124,6 +124,7 @@ def test_undo_toast_exposes_its_duration(page):
     open_app(page, state(), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#board [data-check-id='a']")
+    confirm_completion(page)
     assert page.evaluate("dom.toast.classList.contains('has-action')")
     assert page.evaluate("dom.toast.style.getPropertyValue('--toast-duration')") == "6000ms"
 

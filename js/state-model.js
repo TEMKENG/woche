@@ -114,7 +114,7 @@ const IDEA_FIELDS = new Set([
   "kind", "goalStatus", "targetDate", "convertedAt",
 ]);
 const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "meta",
+  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
 const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
@@ -269,10 +269,23 @@ export function normalizeState(raw) {
   // can be checked against valid goal IDs without leaving orphaned references.
   const ideas = normalizeIdeas(source.ideas);
   const validGoalIds = new Set(ideas.filter((item) => item.kind === "goal").map((item) => item.id));
+  const validIdeaIds = new Set(ideas.filter((item) => item.kind !== "goal").map((item) => item.id));
 
   const usedIds = new Set();
   const tasks = source.tasks.map((task, index) => {
-    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
+    if (!task || typeof task.title !== "string" || !task.title.trim()) {
+      return null;
+    }
+
+    const goalId = typeof task.goalId === "string" && ID_PATTERN.test(task.goalId) && validGoalIds.has(task.goalId)
+      ? task.goalId
+      : null;
+    const ideaId = typeof task.ideaId === "string" && ID_PATTERN.test(task.ideaId) && validIdeaIds.has(task.ideaId)
+      ? task.ideaId
+      : null;
+    const hasParentLink = Boolean(goalId || ideaId);
+    const day = isISODate(task.day) ? task.day : null;
+    if (!day && (!hasParentLink || task.repeat)) {
       return null;
     }
 
@@ -288,12 +301,13 @@ export function normalizeState(raw) {
     const completedAt = Number(task.completedAt);
     const category = Object.prototype.hasOwnProperty.call(CATEGORIES, task.category) ? task.category : "sonstiges";
     const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
+    const repeat = day ? normalizeRepeat(task.repeat, day) : null;
 
     const clean = {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
-      day: task.day,
+      day,
       category,
       priority,
       estimate,
@@ -305,15 +319,14 @@ export function normalizeState(raw) {
       deferrals: clamp(Math.round(Number(task.deferrals) || 0), 0, 999),
       // Fixed start time ("HH:MM", local wall clock) or null for a flexible task.
       // Independent of priority: importance and timing are separate questions.
-      time: isClockTime(task.time) ? task.time : null,
-      repeat: normalizeRepeat(task.repeat, task.day),
+      time: day && isClockTime(task.time) ? task.time : null,
+      repeat,
       // Optional "spätestens fertig am"; only single tasks have one. A deadline
       // before the planned day is kept: the task then shows it is too late.
-      deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
-      // Optional link to a goal stored in state.ideas (kind === "goal").
-      goalId: typeof task.goalId === "string" && ID_PATTERN.test(task.goalId) && validGoalIds.has(task.goalId)
-        ? task.goalId
-        : null,
+      deadline: !repeat && isISODate(task.deadline) ? task.deadline : null,
+      // Optional links to a goal or idea stored in state.ideas.
+      goalId,
+      ideaId,
     };
     return passThrough(withMeta(clean, task), task, TASK_FIELDS);
   }).filter(Boolean);
@@ -335,7 +348,7 @@ export function normalizeState(raw) {
       const entry = {
         id,
         taskId: session.taskId,
-        date: isISODate(session.date) ? session.date : (reference ? reference.day : task.day),
+        date: isISODate(session.date) ? session.date : (reference ? reference.day : (task.day || isoDate(new Date()))),
         seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
         endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
         source: ENTRY_SOURCES.includes(session.source) ? session.source : "timer",
@@ -375,7 +388,7 @@ export function normalizeState(raw) {
         addLegacyEntry(occurrenceId, day, occurrence.spent - (bookedByTask.get(occurrenceId) || 0), occurrence.completedAt);
       });
     } else {
-      addLegacyEntry(task.id, task.day, task.spent - (bookedByTask.get(task.id) || 0), task.completedAt);
+      addLegacyEntry(task.id, task.day || isoDate(new Date()), task.spent - (bookedByTask.get(task.id) || 0), task.completedAt);
     }
   });
   syncTrackedTime({ tasks, sessions });

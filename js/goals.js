@@ -147,7 +147,12 @@ export function goalTasks(goalId, tasks) {
   const open = [];
   const done = [];
   all.forEach((task) => (task.done ? done : open).push(task));
-  open.sort((a, b) => String(a.day).localeCompare(String(b.day)));
+  open.sort((a, b) => {
+    if (a.day && b.day) return a.day.localeCompare(b.day);
+    if (a.day && !b.day) return -1;
+    if (!a.day && b.day) return 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
   done.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   return { open, done, all };
 }

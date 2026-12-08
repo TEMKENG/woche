@@ -5,7 +5,7 @@ Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 """
 from __future__ import annotations
 
-from conftest import make_state, stored, task
+from conftest import confirm_completion, make_state, stored, task
 from test_triage import NOW, TODAY, boot, ms
 
 
@@ -57,6 +57,7 @@ def test_overdue_task_status_change_from_dialog(page):
     boot(page, scenario())
     page.click("[data-triage-action='open'][data-triage-id='late']")
     page.click("#completeTaskBtn")
+    confirm_completion(page, duration=None)
     late = next(t for t in stored(page)["tasks"] if t["id"] == "late")
     assert late["done"] is True
     assert late["day"] == "2026-11-12"

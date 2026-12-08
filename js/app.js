@@ -102,7 +102,7 @@ import {
   planDeadlines,
   usableMinutes,
 } from "./deadline.js";
-import { createIdea, filterIdeas, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
+import { createIdea, filterIdeas, ideaTasks, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 import {
   computeGoalProgress,
   convertIdeaToGoal,
@@ -116,6 +116,12 @@ import {
   sortGoals,
   taskDraftFromGoal,
 } from "./goals.js";
+import {
+  collectUnscheduledPool,
+  evaluateAllGoalsRunway,
+  evaluateGoalRunway,
+  RUNWAY_STATUS,
+} from "./goal-runway.js";
 import {
   applyInPlace,
   clone,
@@ -198,6 +204,18 @@ const dom = {
   moveBestAltBtn: document.getElementById("moveBestAltBtn"),
   moveCustomDate: document.getElementById("moveCustomDate"),
   moveCustomApply: document.getElementById("moveCustomApply"),
+  moveUnscheduleBtn: document.getElementById("moveUnscheduleBtn"),
+  moveEditDetailsBtn: document.getElementById("moveEditDetailsBtn"),
+  weekPoolBtn: document.getElementById("weekPoolBtn"),
+  weekPoolLabel: document.getElementById("weekPoolLabel"),
+  poolDialog: document.getElementById("poolDialog"),
+  poolDialogClose: document.getElementById("poolDialogClose"),
+  poolDialogIntro: document.getElementById("poolDialogIntro"),
+  poolList: document.getElementById("poolList"),
+  poolEmpty: document.getElementById("poolEmpty"),
+  goalsRunwayBanner: document.getElementById("goalsRunwayBanner"),
+  goalRunwayHint: document.getElementById("goalRunwayHint"),
+  goalRunwayHintText: document.getElementById("goalRunwayHintText"),
   dayFocusTaskSelect: document.getElementById("dayFocusTaskSelect"),
   dayFocusSelectNote: document.getElementById("dayFocusSelectNote"),
   syncStatus: document.getElementById("syncStatus"),
@@ -260,6 +278,14 @@ const dom = {
   deleteGoalBtn: document.getElementById("deleteGoalBtn"),
   taskGoal: document.getElementById("taskGoal"),
   taskGoalField: document.getElementById("taskGoalField"),
+  taskIdea: document.getElementById("taskIdea"),
+  taskIdeaField: document.getElementById("taskIdeaField"),
+  taskScheduleWrap: document.getElementById("taskScheduleWrap"),
+  taskScheduleMode: document.getElementById("taskScheduleMode"),
+  taskScheduleHint: document.getElementById("taskScheduleHint"),
+  taskDayDetails: document.getElementById("taskDayDetails"),
+  taskTimingField: document.getElementById("taskTimingField"),
+  taskRepeatField: document.getElementById("taskRepeatField"),
   importIdeaCount: document.getElementById("importIdeaCount"),
   deadlineField: document.getElementById("deadlineField"),
   taskDeadline: document.getElementById("taskDeadline"),
@@ -469,6 +495,21 @@ const dom = {
   deleteTaskLabel: document.getElementById("deleteTaskLabel"),
   duplicateTaskBtn: document.getElementById("duplicateTaskBtn"),
   completeTaskBtn: document.getElementById("completeTaskBtn"),
+  completeTaskDialog: document.getElementById("completeTaskDialog"),
+  completeTaskForm: document.getElementById("completeTaskForm"),
+  completeTaskClose: document.getElementById("completeTaskClose"),
+  completeTaskTitle: document.getElementById("completeTaskTitle"),
+  completeExistingInfo: document.getElementById("completeExistingInfo"),
+  completeDurationLabel: document.getElementById("completeDurationLabel"),
+  completeDurationInput: document.getElementById("completeDurationInput"),
+  completeQuickDurations: document.getElementById("completeQuickDurations"),
+  completeEstimateBtn: document.getElementById("completeEstimateBtn"),
+  completeDurationHint: document.getElementById("completeDurationHint"),
+  completeDateInput: document.getElementById("completeDateInput"),
+  completeNoteInput: document.getElementById("completeNoteInput"),
+  completeTimeError: document.getElementById("completeTimeError"),
+  completeCancelBtn: document.getElementById("completeCancelBtn"),
+  completeConfirmBtn: document.getElementById("completeConfirmBtn"),
   saveTaskBtn: document.getElementById("saveTaskBtn"),
   closeDialogButtons: Array.from(document.querySelectorAll("[data-close-dialog]")),
   importInput: document.getElementById("importInput"),
@@ -502,6 +543,7 @@ const ui = {
   // Ideen-Inbox & Ziele: dialog state, search and filters.
   editingIdeaId: null,
   fromIdeaId: null,
+  fromIdeaTaskId: null,
   ideaQuery: "",
   editingGoalId: null,
   goalFilter: "all",
@@ -536,6 +578,9 @@ const ui = {
   overtimeNotifiedFor: null,
   editingEntryId: null,
   lastDeletedEntry: null,
+  completingTaskId: null,
+  completingEvent: null,
+  completingBusy: false,
 };
 
 const THEME_STORAGE_KEY = "woche.theme.v1";
@@ -1252,7 +1297,9 @@ function renderViewContent(view) {
     renderBoard();
     renderForecast();
     renderRhythm();
+    renderWeekPoolButton();
   }
+  if (dom.poolDialog && dom.poolDialog.open) renderPoolDialog();
   if (view === "review") renderReview();
   if (view === "calendar") renderCalendar();
   if (view === "ideas") renderIdeas();
@@ -1940,7 +1987,7 @@ function calendarTitle(days) {
 
 /** Open single task on a past day. Series occurrences are never "left over": the next one replaces them. */
 function isOverdue(task, todayKey) {
-  return !task.done && !task.seriesId && task.day < todayKey;
+  return Boolean(task && !task.done && !task.seriesId && isISODate(task.day) && task.day < todayKey);
 }
 
 /** Every-day series fill every month cell; the month view folds them into one line. */
@@ -2803,7 +2850,7 @@ function renderDayDeadlines(dayKey, todayKey) {
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-deadline-action="open" data-deadline-id="${id}" aria-label="„${title}“ öffnen" aria-describedby="deadline-meta-${id}"><strong>${title}</strong></button>
-            <small id="deadline-meta-${id}"><span class="deadline-kipp">${escapeHtml(kippText(entry))}</span>${escapeHtml(free)} · geplant ${escapeHtml(formatDayShort(parseISODate(task.day)))}</small>
+            <small id="deadline-meta-${id}"><span class="deadline-kipp">${escapeHtml(kippText(entry))}</span>${escapeHtml(free)}${isISODate(task.day) ? ` · geplant ${escapeHtml(formatDayShort(parseISODate(task.day)))}` : " · ungeplant"}</small>
           </div>
         </div>
         <div class="triage-actions" role="group" aria-label="Aktion für „${title}“">${action}</div>
@@ -2893,16 +2940,22 @@ const TRIAGE_REASONS = {
 };
 
 function snapshotPlacement(tasks) {
-  return tasks.map((task) => ({ id: task.id, day: task.day, deferrals: Number(task.deferrals) || 0 }));
+  return tasks.map((task) => ({
+    id: task.id,
+    day: task.day,
+    time: task.time || null,
+    deferrals: Number(task.deferrals) || 0,
+  }));
 }
 
 /** Undo for moves: only tasks still open and still where we put them go back. */
 function restorePlacement(previous, movedTo = null) {
-  previous.forEach(({ id, day, deferrals }) => {
+  previous.forEach(({ id, day, time = null, deferrals }) => {
     const task = state.tasks.find((item) => item.id === id);
     if (!task || task.done) return;
     if (movedTo && movedTo.get(id) !== task.day) return;
     task.day = day;
+    task.time = day ? time : null;
     task.deferrals = deferrals;
   });
   saveState();
@@ -3158,7 +3211,7 @@ function handleTriageClick(event) {
     const day = button.dataset.triageDay;
     moveLeftover(task, day, `„${task.title}“ auf ${formatDayLong(parseISODate(day))} gelegt.`);
   } else if (action === "done") {
-    setTaskDone(task, true, event);
+    requestTaskCompletion(task, event);
   } else if (action === "drop") {
     letGoTask(task);
   } else if (action === "shrink") {
@@ -3494,6 +3547,10 @@ function updateLiveUI() {
     }
   });
 
+  if (dom.completeTaskDialog && dom.completeTaskDialog.open) {
+    updateCompleteDialogTimerStatus();
+  }
+
   document.title = `${formatClock(seconds)} · ${task.title} — woche.`;
 }
 
@@ -3516,7 +3573,7 @@ function syncOvertime(task, percent) {
       duration: 8000,
       action: () => {
         const current = taskById(task.id);
-        if (current && !current.done) setTaskDone(current, true);
+        if (current && !current.done) requestTaskCompletion(current);
       },
     });
   }
@@ -3532,6 +3589,7 @@ const FIELD_LABELS = {
   time: "Uhrzeit",
   deadline: "Frist",
   goalId: "Ziel",
+  ideaId: "Idee",
   repeat: "Wiederholung",
   done: "Erledigt-Status",
   archived: "Archiv-Status",
@@ -4018,7 +4076,7 @@ function handleRhythmClick(event) {
    Board interactions
    -------------------------------------------------------------------------- */
 
-function setTaskDone(task, done, event) {
+function setTaskDone(task, done, event, options = {}) {
   if (!task) return;
   const currentTask = taskById(task.id);
   if (!currentTask) return;
@@ -4042,18 +4100,219 @@ function setTaskDone(task, done, event) {
   ui.justDoneId = null;
 
   if (done) {
+    const undoSessionIds = Array.isArray(options.undoSessionIds) ? options.undoSessionIds : [];
     celebrateAt(event, task);
     showToast(`„${task.title}“ erledigt.`, {
       label: "Rückgängig",
       duration: 6000,
       action: () => {
+        if (undoSessionIds.length) {
+          const removeSet = new Set(undoSessionIds);
+          state.sessions = state.sessions.filter((entry) => !removeSet.has(entry.id));
+          syncTrackedTime(state);
+        }
         const current = taskById(task.id);
         if (current && current.done) setTaskDone(current, false);
+        else {
+          saveState();
+          renderAll();
+        }
       },
     });
   } else {
     showToast("Aufgabe wieder auf der Liste.");
   }
+}
+
+function setCompleteError(message = "") {
+  if (!dom.completeTimeError) return;
+  dom.completeTimeError.textContent = message;
+  dom.completeTimeError.hidden = !message;
+  if (dom.completeDurationInput) {
+    dom.completeDurationInput.setAttribute("aria-invalid", String(Boolean(message)));
+  }
+}
+
+function renderCompleteExistingSummary(task) {
+  if (!dom.completeExistingInfo || !task) return;
+  const entries = entriesForTask(state.sessions, task.id);
+  const existingSeconds = sumSeconds(entries);
+  const timerRunning = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
+  const timerSeconds = timerRunning
+    ? Math.max(0, Math.floor((Date.now() - state.activeTimer.startedAt) / 1000))
+    : 0;
+
+  if (!existingSeconds && !timerRunning) {
+    dom.completeExistingInfo.hidden = true;
+    dom.completeExistingInfo.innerHTML = "";
+    return;
+  }
+
+  const parts = [];
+  if (existingSeconds > 0) {
+    parts.push(`<span>Bereits erfasst: <strong>${escapeHtml(formatTracked(existingSeconds))}</strong> (${entries.length} ${plural(entries.length, "Buchung", "Buchungen")})</span>`);
+  }
+  if (timerRunning) {
+    const liveLabel = timerSeconds >= 60 ? formatTracked(timerSeconds) : `${timerSeconds} Sek`;
+    parts.push(`<span class="complete-running-timer">Timer läuft: <strong>${escapeHtml(liveLabel)}</strong> (wird beim Abschließen einmalig gebucht)</span>`);
+  }
+  dom.completeExistingInfo.innerHTML = parts.join("");
+  dom.completeExistingInfo.hidden = false;
+}
+
+function updateCompleteDialogTimerStatus() {
+  if (!ui.completingTaskId) return;
+  const task = taskById(ui.completingTaskId);
+  if (task) renderCompleteExistingSummary(task);
+}
+
+function closeCompleteTaskDialog() {
+  if (dom.completeTaskDialog) hideCloseGuard(dom.completeTaskDialog);
+  if (dom.completeTaskDialog && dom.completeTaskDialog.open) dom.completeTaskDialog.close();
+  document.body.classList.remove("modal-open");
+  ui.completingTaskId = null;
+  ui.completingEvent = null;
+  ui.completingBusy = false;
+  setCompleteError("");
+}
+
+function requestTaskCompletion(task, event = null) {
+  if (!task) return;
+  const currentTask = taskById(task.id);
+  if (!currentTask) return;
+  if (currentTask.done) {
+    setTaskDone(currentTask, false, event);
+    return;
+  }
+  if (!dom.completeTaskDialog) {
+    setTaskDone(currentTask, true, event);
+    return;
+  }
+
+  ui.completingTaskId = currentTask.id;
+  ui.completingEvent = event ? {
+    clientX: typeof event.clientX === "number" ? event.clientX : 0,
+    clientY: typeof event.clientY === "number" ? event.clientY : 0,
+  } : null;
+  ui.completingBusy = false;
+
+  dom.completeTaskForm.reset();
+  setCompleteError("");
+  dom.completeTaskTitle.textContent = currentTask.title;
+
+  const existingSeconds = sumSeconds(entriesForTask(state.sessions, currentTask.id));
+  const timerRunning = Boolean(state.activeTimer && state.activeTimer.taskId === currentTask.id);
+  const hasAnyTime = existingSeconds > 0 || timerRunning;
+
+  renderCompleteExistingSummary(currentTask);
+
+  dom.completeDurationLabel.textContent = hasAnyTime
+    ? "Weitere Arbeitszeit hinzufügen (optional)"
+    : "Aufgewendete Arbeitszeit";
+  dom.completeDurationHint.textContent = hasAnyTime
+    ? "Bereits erfasste Zeit wird berücksichtigt. Leer lassen, um ohne weitere Buchung abzuschließen."
+    : "Ohne Zeiterfassung bleibt die Aufgabe offen. Schnellwahl oder z. B. 45 / 1:30 eingeben.";
+  dom.completeConfirmBtn.textContent = hasAnyTime ? "Abschließen" : "Zeit buchen & erledigen";
+
+  const todayKey = isoDate(new Date());
+  dom.completeDateInput.max = todayKey;
+  dom.completeDateInput.value = defaultEntryDate(currentTask);
+  if (dom.completeEstimateBtn) {
+    dom.completeEstimateBtn.textContent = `wie geschätzt (${formatDuration(currentTask.estimate * 60, "short")})`;
+    dom.completeEstimateBtn.dataset.minutes = String(currentTask.estimate);
+  }
+
+  if (!dom.completeTaskDialog.open) dom.completeTaskDialog.showModal();
+  document.body.classList.add("modal-open");
+  dom.completeDurationInput.focus();
+}
+
+function confirmTaskCompletion(event) {
+  event.preventDefault();
+  if (ui.completingBusy) return;
+  const task = ui.completingTaskId ? taskById(ui.completingTaskId) : null;
+  if (!task || task.done) {
+    closeCompleteTaskDialog();
+    return;
+  }
+
+  const now = Date.now();
+  const todayKey = isoDate(new Date(now));
+  const existingSeconds = sumSeconds(entriesForTask(state.sessions, task.id));
+  const timerRunning = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
+  const timerSeconds = timerRunning
+    ? Math.max(0, Math.floor(now / 1000) - Math.floor(state.activeTimer.startedAt / 1000))
+    : 0;
+  const hasRecordedTime = existingSeconds > 0 || timerSeconds > 0;
+  const durationRaw = dom.completeDurationInput.value.trim();
+
+  let additionalSeconds = 0;
+  if (durationRaw) {
+    const parsed = parseDuration(durationRaw);
+    if (parsed === null || parsed < 60) {
+      setCompleteError("Bitte gib eine gültige Dauer von mindestens 1 Minute ein, z. B. 30 oder 1:15.");
+      dom.completeDurationInput.focus();
+      return;
+    }
+    additionalSeconds = parsed;
+  } else if (!hasRecordedTime) {
+    setCompleteError("Bitte erfasse die aufgewendete Arbeitszeit (mind. 1 Minute), bevor du die Aufgabe abschließt.");
+    dom.completeDurationInput.focus();
+    return;
+  }
+
+  const candidateDate = dom.completeDateInput.value || defaultEntryDate(task);
+  const candidateNote = dom.completeNoteInput.value.trim();
+  const plannedTimerEntries = timerRunning
+    ? createTimerEntries({
+      taskId: task.id,
+      startedAt: state.activeTimer.startedAt,
+      endedAt: now,
+      makeId: () => "preview-timer",
+    })
+    : [];
+
+  if (additionalSeconds > 0) {
+    const candidate = {
+      taskId: task.id,
+      date: candidateDate,
+      seconds: additionalSeconds,
+      note: candidateNote,
+    };
+    const error = validateManualEntry(candidate, [...state.sessions, ...plannedTimerEntries], {
+      todayKey,
+      now,
+      timerRunningForTask: false,
+    });
+    if (error) {
+      setCompleteError(error);
+      dom.completeDurationInput.focus();
+      return;
+    }
+  }
+
+  ui.completingBusy = true;
+  const createdSessionIds = [];
+  if (timerRunning) {
+    stopTimer({ silent: true, createdIds: createdSessionIds });
+  }
+  if (additionalSeconds > 0) {
+    const entry = createManualEntry({
+      taskId: task.id,
+      date: candidateDate,
+      seconds: additionalSeconds,
+      note: candidateNote,
+      makeId: () => uid("session"),
+      now,
+    });
+    state.sessions.push(entry);
+    createdSessionIds.push(entry.id);
+    syncTrackedTime(state);
+  }
+
+  const completeEvent = ui.completingEvent;
+  closeCompleteTaskDialog();
+  setTaskDone(task, true, completeEvent, { undoSessionIds: createdSessionIds });
 }
 
 /** Moves ONE occurrence of a series; refuses a day that already has one of the same series. */
@@ -4233,6 +4492,28 @@ function renderMoveDetail(task, evaluation) {
   }
 }
 
+function unscheduleTask(taskId) {
+  const task = taskById(taskId);
+  if (!task || task.done || task.repeat || task.seriesId) return false;
+  if (!task.goalId && !task.ideaId) return false;
+  if (!isISODate(task.day)) return false;
+
+  const previous = snapshotPlacement([task]);
+  const movedTo = new Map([[task.id, null]]);
+  task.day = null;
+  task.time = null;
+  if (state.focusTaskId === task.id) state.focusTaskId = null;
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`„${task.title}“ zurück in den ungeplanten Vorrat gelegt.`, {
+    label: "Rückgängig",
+    duration: 6000,
+    action: () => restorePlacement(previous, movedTo),
+  });
+  return true;
+}
+
 function renderMoveDialog() {
   if (!dom.moveDialog || !dom.moveDialog.open || !ui.movingTaskId) return;
   const task = taskById(ui.movingTaskId);
@@ -4242,18 +4523,21 @@ function renderMoveDialog() {
   }
   const ctx = getPlanningContext();
   const todayKey = ctx.todayKey;
-  const anchor = ui.moveWeekAnchor || parseISODate(task.day);
+  const hasDay = isISODate(task.day);
+  const anchor = ui.moveWeekAnchor || (hasDay ? parseISODate(task.day) : new Date());
   const days = getWeekDays(anchor);
   const dayKeys = days.map(isoDate);
   const weekNumber = `KW ${getISOWeek(days[0])}`;
   const range = formatWeekRange(days[0]);
   const isThisWeek = isCurrentWeekDate(days[0]);
 
-  dom.moveDialogKicker.textContent = task.seriesId ? "Sehendes Umplanen · einzelner Termin" : "Sehendes Umplanen";
+  dom.moveDialogKicker.textContent = task.seriesId
+    ? "Sehendes Umplanen · einzelner Termin"
+    : (hasDay ? "Sehendes Umplanen" : "Sehendes Einplanen");
   dom.moveTaskTitle.textContent = task.title;
   const need = isFixed(task) ? task.estimate : neededMinutes({ ...task, spent: getTaskSeconds(task) }, ctx.calibration);
   const metaParts = [
-    `aktuell ${formatDayShort(parseISODate(task.day))}`,
+    hasDay ? `aktuell ${formatDayShort(parseISODate(task.day))}` : "aktuell ungeplant",
     isFixed(task) ? `fest ${timeRangeLabel(task)}` : `≈ ${formatDuration(need * 60, "short")}`,
   ];
   if (hasDeadline(task)) metaParts.push(`Frist ${formatDayShort(parseISODate(task.deadline))}`);
@@ -4262,16 +4546,25 @@ function renderMoveDialog() {
   dom.moveWeekLabel.textContent = `${weekNumber} · ${range}`;
   dom.moveThisWeekBtn.disabled = isThisWeek;
 
+  if (dom.moveUnscheduleBtn) {
+    dom.moveUnscheduleBtn.hidden = !hasDay || Boolean(task.repeat || task.seriesId) || (!task.goalId && !task.ideaId);
+  }
+
   const evaluations = evaluateWeekTargets(ctx, task, dayKeys);
+  const suggested = !hasDay ? suggestBestAlternative(ctx, { ...task, day: todayKey }, { sourceDay: todayKey }) : null;
   const previewDay = ui.movePreviewDay && evaluations.has(ui.movePreviewDay)
     ? ui.movePreviewDay
-    : (evaluations.has(task.day) ? task.day : (evaluations.has(todayKey) ? todayKey : dayKeys[0]));
+    : (hasDay && evaluations.has(task.day)
+      ? task.day
+      : (suggested && evaluations.has(suggested.day)
+        ? suggested.day
+        : (evaluations.has(todayKey) ? todayKey : dayKeys[0])));
   ui.movePreviewDay = previewDay;
 
   dom.moveWeekGrid.innerHTML = days.map((day, index) => {
     const dayKey = isoDate(day);
     const ev = evaluations.get(dayKey);
-    const isCurrent = dayKey === task.day;
+    const isCurrent = hasDay && dayKey === task.day;
     const isToday = dayKey === todayKey;
     const isActive = dayKey === previewDay;
     const statusText = impactShortLabel(ev);
@@ -4321,13 +4614,15 @@ function previewMoveDay(dayKey, { updateCustom = true } = {}) {
 function openMoveDialog(taskId) {
   const task = taskById(taskId);
   if (!task || task.done || !dom.moveDialog) return;
+  const hasDay = isISODate(task.day);
   ui.movingTaskId = task.id;
-  ui.moveWeekAnchor = parseISODate(task.day);
-  ui.movePreviewDay = task.day;
+  ui.moveWeekAnchor = hasDay ? parseISODate(task.day) : new Date();
+  ui.movePreviewDay = hasDay ? task.day : null;
   if (!dom.moveDialog.open) dom.moveDialog.showModal();
   document.body.classList.add("modal-open");
   renderMoveDialog();
-  const focusTarget = dom.moveWeekGrid.querySelector(`[data-move-day="${task.day}"]`)
+  const focusSelector = ui.movePreviewDay ? `[data-move-day="${ui.movePreviewDay}"]` : "[data-move-day]";
+  const focusTarget = dom.moveWeekGrid.querySelector(focusSelector)
     || dom.moveWeekGrid.querySelector("[data-move-day]");
   if (focusTarget) focusTarget.focus();
 }
@@ -4363,7 +4658,11 @@ function taskDialogDraft() {
 }
 
 function renderTaskDialogImpact() {
-  if (!dom.taskImpactHint || !isISODate(ui.modalDay)) return;
+  if (!dom.taskImpactHint) return;
+  if (!isISODate(ui.modalDay)) {
+    dom.taskImpactHint.hidden = true;
+    return;
+  }
   const draft = taskDialogDraft();
   if (draft.done) {
     dom.taskImpactHint.hidden = true;
@@ -4525,6 +4824,9 @@ function stopTimer(options = {}) {
     });
     elapsed = sumSeconds(entries);
     state.sessions.push(...entries);
+    if (Array.isArray(options.createdIds)) {
+      entries.forEach((entry) => options.createdIds.push(entry.id));
+    }
   }
 
   state.activeTimer = null;
@@ -4602,13 +4904,34 @@ function ideaRowMarkup(idea) {
     ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(idea.category)}${category.label}</span>`
     : "";
   const converted = idea.convertedTo
-    ? `<span class="idea-converted">→ Aufgabe ${idea.convertedTo.day ? `am ${formatDayShort(parseISODate(idea.convertedTo.day))}` : ""}</span>`
+    ? `<span class="idea-converted">→ Aufgabe ${idea.convertedTo.day ? `am ${formatDayShort(parseISODate(idea.convertedTo.day))}` : "(ungeplant)"}</span>`
+    : "";
+  const { open: openLinked, done: doneLinked } = ideaTasks(idea.id, state.tasks || []);
+  const linkedTasks = [...openLinked, ...doneLinked];
+  const linkedMarkup = linkedTasks.length
+    ? `<ul class="idea-tasks-list" aria-label="Aufgaben zu „${title}“">${linkedTasks.map((t) => {
+      const tid = escapeHtml(t.id);
+      const tTitle = escapeHtml(t.title);
+      const dayLabel = isISODate(t.day) ? formatDayShort(parseISODate(t.day)) : "Ungeplant";
+      return `
+        <li class="linked-task-item ${t.done ? "is-done" : ""} ${!t.day ? "is-unscheduled" : ""}">
+          <button type="button" class="linked-task-check" data-idea-complete-task="${tid}" aria-label="${escapeHtml(t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ erledigen`)}" aria-pressed="${t.done}">
+            <span aria-hidden="true">${t.done ? "✓" : "○"}</span>
+          </button>
+          <button type="button" class="linked-task-open ${t.done ? "is-done" : ""}" data-idea-open-task="${tid}">
+            <span class="linked-task-title">${tTitle}</span>
+            <span class="linked-task-day ${!t.day ? "is-unscheduled" : ""}">${escapeHtml(dayLabel)}</span>
+          </button>
+          ${!t.day && !t.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-idea-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+        </li>`;
+    }).join("")}</ul>`
     : "";
   const meta = [chip, converted, `<span>${idea.archived ? "geparkt " : ""}${ideaAge(idea.createdAt)}</span>`].filter(Boolean).join('<span aria-hidden="true">·</span>');
   const actions = idea.archived
     ? `${idea.convertedTo ? "" : `<button type="button" class="triage-btn" data-idea-action="restore" data-idea-id="${id}" aria-label="„${title}“ zurück in die Inbox">Zurückholen</button>`}
        <button type="button" class="triage-btn is-quiet" data-idea-action="delete" data-idea-id="${id}" aria-label="„${title}“ endgültig löschen">Löschen</button>`
-    : `<button type="button" class="triage-btn is-primary" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
+    : `<button type="button" class="triage-btn" data-idea-action="add-task" data-idea-id="${id}" aria-label="Aufgabe zu „${title}“ anlegen">+ Aufgabe</button>
+       <button type="button" class="triage-btn is-primary" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
        <button type="button" class="triage-btn" data-idea-action="to-goal" data-idea-id="${id}" aria-label="„${title}“ in ein Ziel umwandeln">In Ziel umwandeln</button>
        <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
   return `
@@ -4617,6 +4940,7 @@ function ideaRowMarkup(idea) {
         <button type="button" class="idea-open" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ ansehen und bearbeiten" aria-describedby="idea-meta-${id}"><strong>${title}</strong></button>
         ${notes}
         <small class="idea-meta" id="idea-meta-${id}">${meta}</small>
+        ${linkedMarkup}
       </div>
       <div class="idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
     </li>`;
@@ -4778,6 +5102,8 @@ function showCloseGuard(dialog) {
 function closeDialogNow(dialog) {
   hideCloseGuard(dialog);
   if (dialog === dom.taskDialog) closeTaskDialog();
+  else if (dialog === dom.completeTaskDialog) closeCompleteTaskDialog();
+  else if (dialog === dom.poolDialog) closePoolDialog();
   else if (dialog === dom.ideaDialog) closeIdeaDialog();
   else if (dialog === dom.moveDialog) closeMoveDialog();
   else if (dialog === dom.importPreviewDialog) closeImportPreview();
@@ -4856,13 +5182,30 @@ function deleteIdea(ideaId) {
   const index = (state.ideas || []).findIndex((idea) => idea.id === ideaId);
   if (index < 0) return;
   const [removed] = state.ideas.splice(index, 1);
+  const unlinked = [];
+  const fallbackDay = isoDate(new Date());
+  (state.tasks || []).forEach((task) => {
+    if (task.ideaId === ideaId) {
+      unlinked.push({ id: task.id, day: task.day });
+      task.ideaId = null;
+      if (!task.day && !task.goalId) task.day = fallbackDay;
+    }
+  });
   saveState();
   renderAll();
   showToast(`„${removed.title}“ gelöscht.`, {
     label: "Rückgängig",
     action: () => {
       if (ideaById(removed.id)) return;
-      state.ideas.splice(Math.min(index, state.ideas.length), 0, markRestored(removed, Date.now()));
+      const restored = markRestored(removed, Date.now());
+      state.ideas.splice(Math.min(index, state.ideas.length), 0, restored);
+      unlinked.forEach((info) => {
+        const t = state.tasks.find((item) => item.id === info.id);
+        if (t) {
+          t.ideaId = restored.id;
+          t.day = info.day;
+        }
+      });
       saveState();
       renderAll();
     },
@@ -4878,6 +5221,25 @@ function convertIdea(ideaId) {
 }
 
 function handleIdeaListClick(event) {
+  const completeBtn = event.target.closest("[data-idea-complete-task]");
+  if (completeBtn) {
+    const task = taskById(completeBtn.dataset.ideaCompleteTask);
+    if (task) {
+      if (task.done) setTaskDone(task, false, event);
+      else requestTaskCompletion(task, event);
+    }
+    return;
+  }
+  const openTaskBtn = event.target.closest("[data-idea-open-task]");
+  if (openTaskBtn) {
+    openTaskDialog(openTaskBtn.dataset.ideaOpenTask);
+    return;
+  }
+  const scheduleBtn = event.target.closest("[data-idea-schedule-task]");
+  if (scheduleBtn) {
+    openMoveDialog(scheduleBtn.dataset.ideaScheduleTask);
+    return;
+  }
   const button = event.target.closest("[data-idea-action]");
   if (!button) {
     const row = event.target.closest("[data-idea-row]");
@@ -4887,6 +5249,7 @@ function handleIdeaListClick(event) {
   const ideaId = button.dataset.ideaId;
   const action = button.dataset.ideaAction;
   if (action === "edit") openIdeaDialog(ideaId);
+  else if (action === "add-task") openTaskDialog(null, defaultDayForNewTask(), { fromIdeaTask: ideaId });
   else if (action === "convert") convertIdea(ideaId);
   else if (action === "to-goal") convertIdeaToGoalAndOpen(ideaId);
   else if (action === "archive") setIdeaArchived(ideaId, true);
@@ -4987,6 +5350,23 @@ function populateTaskGoalSelect(selectedGoalId = null) {
   dom.taskGoal.value = selectedGoalId && goalById(selectedGoalId) ? selectedGoalId : "";
 }
 
+function populateTaskIdeaSelect(selectedIdeaId = null) {
+  if (!dom.taskIdea) return;
+  const ideas = (state.ideas || []).filter((item) => isPlainIdea(item) && !item.archived);
+  const options = ['<option value="">Keine Idee</option>'];
+  ideas.forEach((idea) => {
+    options.push(`<option value="${escapeHtml(idea.id)}">${escapeHtml(idea.title)}</option>`);
+  });
+  if (selectedIdeaId) {
+    const existing = ideaById(selectedIdeaId);
+    if (existing && isPlainIdea(existing) && existing.archived) {
+      options.push(`<option value="${escapeHtml(existing.id)}">${escapeHtml(existing.title)} (Archiv)</option>`);
+    }
+  }
+  dom.taskIdea.innerHTML = options.join("");
+  dom.taskIdea.value = selectedIdeaId && ideaById(selectedIdeaId) ? selectedIdeaId : "";
+}
+
 /**
  * Idempotently converts an idea into a goal, switches to the Goals view,
  * and offers an undo toast that restores the original idea snapshot.
@@ -5011,6 +5391,14 @@ function convertIdeaToGoalAndOpen(ideaId) {
     return outcome.goal;
   }
   state.ideas[index] = outcome.goal;
+  const migratedTaskIds = [];
+  (state.tasks || []).forEach((task) => {
+    if (task.ideaId === ideaId) {
+      task.ideaId = null;
+      task.goalId = outcome.goal.id;
+      migratedTaskIds.push(task.id);
+    }
+  });
   state.isDemo = false;
   saveState();
   ui.view = "goals";
@@ -5022,6 +5410,13 @@ function convertIdeaToGoalAndOpen(ideaId) {
       const idx = (state.ideas || []).findIndex((item) => item.id === original.id);
       if (idx >= 0) {
         state.ideas[idx] = original;
+        migratedTaskIds.forEach((tid) => {
+          const t = state.tasks.find((item) => item.id === tid);
+          if (t) {
+            t.goalId = null;
+            t.ideaId = original.id;
+          }
+        });
         saveState();
         renderAll();
       }
@@ -5030,7 +5425,60 @@ function convertIdeaToGoalAndOpen(ideaId) {
   return outcome.goal;
 }
 
-function goalCardMarkup(goal) {
+function runwaySummaryMarkup(goal, runway) {
+  if (!runway) return "";
+  const timeParts = [];
+  if (runway.spentMinutes > 0) timeParts.push(`${formatDuration(runway.spentMinutes * 60, "short")} erfasst`);
+  if (runway.remainingMinutes > 0) timeParts.push(`≈ ${formatDuration(runway.remainingMinutes * 60, "short")} offen`);
+  if (runway.unplannedCount > 0) {
+    timeParts.push(`${runway.unplannedCount} ungeplant`);
+  }
+
+  let statusText = "";
+  let tone = "ok";
+  if (runway.status === RUNWAY_STATUS.achieved) {
+    statusText = "Alle Aufgaben erledigt";
+    tone = "ok";
+  } else if (runway.status === RUNWAY_STATUS.past) {
+    statusText = `Zieldatum vorbei (${formatDayShort(parseISODate(runway.targetDate))})`;
+    tone = "over";
+  } else if (runway.status === RUNWAY_STATUS.overrun) {
+    tone = "over";
+    statusText = runway.extrapolated
+      ? `Braucht ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · Luft ~${formatDuration((runway.weeklySlack || 0) * 60, "short")}/Wo`
+      : `Bis ${formatDayShort(parseISODate(runway.targetDate))} fehlen ≈ ${formatDuration(runway.shortfallMinutes * 60, "short")}`;
+  } else if (runway.status === RUNWAY_STATUS.tight) {
+    tone = "tight";
+    statusText = runway.extrapolated
+      ? `Knapp: ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo nötig`
+      : `Knapp bis ${formatDayShort(parseISODate(runway.targetDate))} (${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Reserve)`;
+  } else if (runway.status === RUNWAY_STATUS.onTrack) {
+    tone = "ok";
+    statusText = runway.extrapolated
+      ? `Auf Kurs (≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · über 3 Wo geschätzt)`
+      : `Passt bis ${formatDayShort(parseISODate(runway.targetDate))} (+${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Luft)`;
+  }
+
+  const lineParts = [
+    timeParts.length ? `<span>${escapeHtml(timeParts.join(" · "))}</span>` : "",
+    statusText ? `<span class="goal-runway-status is-${tone}">${escapeHtml(statusText)}</span>` : "",
+  ].filter(Boolean);
+
+  const quickMove = runway.nextCandidate && runway.suggestedMove && (goal.goalStatus || "active") === "active"
+    ? `<button type="button" class="triage-btn goal-runway-pull" data-goal-quick-schedule="${escapeHtml(runway.nextCandidate.id)}" data-target-day="${escapeHtml(runway.suggestedMove.day)}" aria-label="Nächsten Schritt „${escapeHtml(runway.nextCandidate.title)}“ am ${escapeHtml(formatDayLong(parseISODate(runway.suggestedMove.day)))} einplanen">
+        <span>Nächster Schritt → ${escapeHtml(formatDayShort(parseISODate(runway.suggestedMove.day)))}</span>
+      </button>`
+    : "";
+
+  if (!lineParts.length && !quickMove) return "";
+  return `
+    <div class="goal-runway" data-runway-tone="${tone}">
+      <div class="goal-runway-text">${lineParts.join('<span aria-hidden="true"> · </span>')}</div>
+      ${quickMove}
+    </div>`;
+}
+
+function goalCardMarkup(goal, runway = null) {
   const id = escapeHtml(goal.id);
   const title = escapeHtml(goal.title);
   const status = goal.goalStatus || "active";
@@ -5049,18 +5497,31 @@ function goalCardMarkup(goal) {
   const progressText = progress.total === 0
     ? "Noch keine Aufgaben verknüpft"
     : `${progress.done} von ${progress.total} ${plural(progress.total, "Aufgabe", "Aufgaben")} erledigt`;
+  const timePctSuffix = runway && (runway.spentMinutes > 0 || runway.remainingMinutes > 0)
+    ? ` <small class="goal-time-pct">(${runway.timePercent} % Zeit)</small>`
+    : "";
 
   const allLinked = [...open, ...done];
   const tasksMarkup = allLinked.length
-    ? `<ul class="goal-tasks-list" aria-label="Aufgaben zu „${title}“">${allLinked.map((t) => `
-        <li class="goal-task-item">
-          <button type="button" class="goal-task-link ${t.done ? "is-done" : ""}" data-goal-open-task="${escapeHtml(t.id)}">
+    ? `<ul class="goal-tasks-list" aria-label="Aufgaben zu „${title}“">${allLinked.map((t) => {
+      const tid = escapeHtml(t.id);
+      const tTitle = escapeHtml(t.title);
+      const dayLabel = isISODate(t.day) ? formatDayShort(parseISODate(t.day)) : "Ungeplant";
+      return `
+        <li class="goal-task-item ${t.done ? "is-done" : ""} ${!t.day ? "is-unscheduled" : ""}">
+          <button type="button" class="linked-task-check" data-goal-complete-task="${tid}" aria-label="${escapeHtml(t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ erledigen`)}" aria-pressed="${t.done}">
             <span aria-hidden="true">${t.done ? "✓" : "○"}</span>
-            <span class="goal-task-title">${escapeHtml(t.title)}</span>
-            <span class="goal-task-day">${escapeHtml(formatDayShort(parseISODate(t.day)))}</span>
           </button>
-        </li>`).join("")}</ul>`
+          <button type="button" class="goal-task-link ${t.done ? "is-done" : ""}" data-goal-open-task="${tid}">
+            <span class="goal-task-title">${tTitle}</span>
+            <span class="goal-task-day ${!t.day ? "is-unscheduled" : ""}">${escapeHtml(dayLabel)}</span>
+          </button>
+          ${!t.day && !t.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-goal-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+        </li>`;
+    }).join("")}</ul>`
     : "";
+
+  const runwayMarkup = runwaySummaryMarkup(goal, runway);
 
   return `
     <article class="goal-card is-${escapeHtml(status)}" data-goal-card="${id}">
@@ -5075,13 +5536,14 @@ function goalCardMarkup(goal) {
       ${goal.notes ? `<p class="goal-card-notes">${escapeHtml(goal.notes)}</p>` : ""}
       <div class="goal-progress" aria-label="Fortschritt: ${progress.percent} Prozent">
         <div class="goal-progress-row">
-          <span>${progressText}</span>
+          <span>${progressText}${timePctSuffix}</span>
           <strong>${progress.percent} %</strong>
         </div>
         <div class="goal-progress-bar" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
           <div class="goal-progress-fill" style="width:${progress.percent}%"></div>
         </div>
       </div>
+      ${runwayMarkup}
       ${tasksMarkup}
       <div class="goal-card-actions">
         <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
@@ -5093,6 +5555,7 @@ function goalCardMarkup(goal) {
 function renderGoals() {
   if (!dom.goalsView) return;
   const allGoals = goalsFromIdeas(state.ideas || []);
+  const runwayReport = evaluateAllGoalsRunway(state.ideas || [], state.tasks || [], getPlanningContext());
   const filtered = sortGoals(filterGoals(allGoals, { status: ui.goalFilter, query: ui.goalQuery }));
   if (dom.goalSearch && dom.goalSearch.value !== ui.goalQuery) dom.goalSearch.value = ui.goalQuery;
   if (dom.goalSearchClear) dom.goalSearchClear.hidden = !ui.goalQuery.trim();
@@ -5105,11 +5568,22 @@ function renderGoals() {
     });
   }
 
+  if (dom.goalsRunwayBanner) {
+    if (runwayReport.competingOverrunCount > 0) {
+      dom.goalsRunwayBanner.textContent = runwayReport.competingOverrunCount === 1
+        ? "Hinweis zur Ziel-Flugbahn: Ein aktives Ziel überschreitet die verbleibende freie Restzeit bis zu seinem Zieldatum."
+        : `Hinweis zur Ziel-Flugbahn: ${runwayReport.competingOverrunCount} aktive Ziele belegen zusammen mehr Restzeit bis zu ihren Zieldaten, als frei ist.`;
+      dom.goalsRunwayBanner.hidden = false;
+    } else {
+      dom.goalsRunwayBanner.hidden = true;
+    }
+  }
+
   if (dom.goalsCount) {
     dom.goalsCount.textContent = `${filtered.length} ${plural(filtered.length, "Ziel", "Ziele")}`;
   }
   if (dom.goalsList) {
-    dom.goalsList.innerHTML = filtered.map(goalCardMarkup).join("");
+    dom.goalsList.innerHTML = filtered.map((goal) => goalCardMarkup(goal, runwayReport.byGoalId.get(goal.id))).join("");
   }
   if (dom.goalsEmpty) {
     dom.goalsEmpty.hidden = filtered.length > 0;
@@ -5117,6 +5591,105 @@ function renderGoals() {
       ? "Noch keine Ziele angelegt. Wandle eine Idee aus der Inbox in ein Ziel um oder lege oben ein neues Ziel an."
       : "Keine Ziele passend zu diesem Filter gefunden.";
   }
+}
+
+function renderGoalDialogRunway() {
+  if (!dom.goalRunwayHint || !dom.goalRunwayHintText) return;
+  const targetDate = isISODate(dom.goalTargetDate.value) ? dom.goalTargetDate.value : null;
+  const status = dom.goalStatus ? dom.goalStatus.value : "active";
+  if (!targetDate || status !== "active" || !ui.editingGoalId) {
+    dom.goalRunwayHint.hidden = true;
+    return;
+  }
+  const existing = goalById(ui.editingGoalId);
+  if (!existing) {
+    dom.goalRunwayHint.hidden = true;
+    return;
+  }
+  const preview = evaluateGoalRunway({ ...existing, targetDate, goalStatus: status }, state.tasks || [], getPlanningContext());
+  if (!preview || preview.remainingMinutes <= 0) {
+    dom.goalRunwayHint.hidden = true;
+    return;
+  }
+  let tone = "ok";
+  let text;
+  if (preview.status === RUNWAY_STATUS.past) {
+    tone = "over";
+    text = "Das gewählte Zieldatum liegt bereits in der Vergangenheit.";
+  } else if (preview.status === RUNWAY_STATUS.overrun) {
+    tone = "over";
+    text = preview.extrapolated
+      ? `Mit ≈ ${formatDuration(preview.remainingMinutes * 60, "short")} offen bräuchtest du ≈ ${formatDuration(preview.requiredMinutesPerWeek * 60, "short")}/Wo (frei ~${formatDuration((preview.weeklySlack || 0) * 60, "short")}/Wo).`
+      : `Bis ${formatDayShort(parseISODate(targetDate))} fehlen bei der aktuellen Last ≈ ${formatDuration(preview.shortfallMinutes * 60, "short")}.`;
+  } else if (preview.status === RUNWAY_STATUS.tight) {
+    tone = "tight";
+    text = preview.extrapolated
+      ? `Knapp: erfordert ≈ ${formatDuration(preview.requiredMinutesPerWeek * 60, "short")}/Wo bei ≈ ${formatDuration(preview.remainingMinutes * 60, "short")} offen.`
+      : `Passt knapp bis ${formatDayShort(parseISODate(targetDate))} (noch ${formatDuration(Math.max(0, preview.reserveMinutes) * 60, "short")} Luft).`;
+  } else {
+    text = preview.extrapolated
+      ? `Realistisch: ≈ ${formatDuration(preview.requiredMinutesPerWeek * 60, "short")}/Wo bis ${formatDayShort(parseISODate(targetDate))} (≈ ${formatDuration(preview.remainingMinutes * 60, "short")} offen).`
+      : `Passt gut bis ${formatDayShort(parseISODate(targetDate))} (+${formatDuration(Math.max(0, preview.reserveMinutes) * 60, "short")} freie Reserve).`;
+  }
+  dom.goalRunwayHint.dataset.severity = tone;
+  dom.goalRunwayHintText.textContent = text;
+  dom.goalRunwayHint.hidden = false;
+}
+
+function renderWeekPoolButton() {
+  if (!dom.weekPoolBtn || !dom.weekPoolLabel) return;
+  const pool = collectUnscheduledPool(state.tasks || [], state.ideas || [], getPlanningContext());
+  dom.weekPoolBtn.hidden = pool.length === 0;
+  if (pool.length > 0) {
+    dom.weekPoolLabel.textContent = `Aus Vorrat · ${pool.length}`;
+  }
+}
+
+function renderPoolDialog() {
+  if (!dom.poolDialog || !dom.poolList || !dom.poolEmpty) return;
+  const pool = collectUnscheduledPool(state.tasks || [], state.ideas || [], getPlanningContext());
+  dom.poolEmpty.hidden = pool.length > 0;
+  if (dom.poolDialogIntro) {
+    dom.poolDialogIntro.textContent = pool.length
+      ? `${pool.length} ungeplante ${plural(pool.length, "Aufgabe", "Aufgaben")} aus Zielen und Ideen – mit passendem freien Tag aus deinem aktuellen Plan.`
+      : "";
+    dom.poolDialogIntro.hidden = pool.length === 0;
+  }
+  dom.poolList.innerHTML = pool.map((item) => {
+    const t = item.task;
+    const tid = escapeHtml(t.id);
+    const cat = CATEGORIES[t.category] || CATEGORIES.sonstiges;
+    const sug = item.suggestion;
+    const sugLabel = sug ? formatDayShort(parseISODate(sug.day)) : null;
+    const parentLabel = `${item.parentKind === "goal" ? "Ziel" : "Idee"}: ${item.parentTitle}`;
+    return `
+      <li class="pool-item" data-pool-task="${tid}">
+        <span class="triage-dot" style="--cat:${cat.color};--cat-ink:${cat.ink}" aria-hidden="true">${categoryIcon(t.category)}</span>
+        <div class="pool-copy">
+          <strong>${escapeHtml(t.title)}</strong>
+          <small>${escapeHtml(parentLabel)} · ≈ ${escapeHtml(formatDuration(item.needMinutes * 60, "short"))}${item.targetDate ? ` · bis ${escapeHtml(formatDayShort(parseISODate(item.targetDate)))}` : ""}</small>
+        </div>
+        <div class="pool-actions">
+          ${sug ? `<button type="button" class="triage-btn is-primary" data-pool-accept="${tid}" data-target-day="${escapeHtml(sug.day)}">→ ${escapeHtml(sugLabel)}</button>` : ""}
+          <button type="button" class="triage-btn" data-pool-choose="${tid}">Tag wählen</button>
+        </div>
+      </li>`;
+  }).join("");
+}
+
+function openPoolDialog() {
+  if (!dom.poolDialog) return;
+  renderPoolDialog();
+  if (!dom.poolDialog.open) dom.poolDialog.showModal();
+  document.body.classList.add("modal-open");
+  const firstBtn = dom.poolList.querySelector("button") || dom.poolDialogClose;
+  if (firstBtn) firstBtn.focus();
+}
+
+function closePoolDialog() {
+  if (dom.poolDialog) hideCloseGuard(dom.poolDialog);
+  if (dom.poolDialog && dom.poolDialog.open) dom.poolDialog.close();
+  document.body.classList.remove("modal-open");
 }
 
 function openGoalDialog(goalId = null) {
@@ -5135,6 +5708,7 @@ function openGoalDialog(goalId = null) {
   dom.goalTargetDate.value = goal && goal.targetDate ? goal.targetDate : "";
   dom.deleteGoalBtn.hidden = !goal;
   dom.saveGoalBtn.textContent = goal ? "Speichern" : "Ziel anlegen";
+  renderGoalDialogRunway();
   if (!dom.goalDialog.open) dom.goalDialog.showModal();
   document.body.classList.add("modal-open");
   dom.goalTitle.focus();
@@ -5187,11 +5761,13 @@ function deleteGoal(goalId) {
   const goal = goalById(goalId);
   if (!goal) return;
   const snapshot = clone(goal);
-  const unlinkedTaskIds = [];
+  const unlinkedTasks = [];
+  const fallbackDay = isoDate(new Date());
   (state.tasks || []).forEach((task) => {
     if (task.goalId === goalId) {
+      unlinkedTasks.push({ id: task.id, day: task.day });
       task.goalId = null;
-      unlinkedTaskIds.push(task.id);
+      if (!task.day && !task.ideaId) task.day = fallbackDay;
     }
   });
   state.ideas = (state.ideas || []).filter((item) => item.id !== goalId);
@@ -5202,9 +5778,12 @@ function deleteGoal(goalId) {
     action: () => {
       const restored = markRestored(clone(snapshot), Date.now());
       state.ideas.push(restored);
-      unlinkedTaskIds.forEach((tid) => {
-        const t = state.tasks.find((item) => item.id === tid);
-        if (t) t.goalId = restored.id;
+      unlinkedTasks.forEach((info) => {
+        const t = state.tasks.find((item) => item.id === info.id);
+        if (t) {
+          t.goalId = restored.id;
+          t.day = info.day;
+        }
       });
       saveState();
       renderAll();
@@ -5239,6 +5818,27 @@ if (dom.goalSearchClear) {
 }
 if (dom.goalsList) {
   dom.goalsList.addEventListener("click", (event) => {
+    const completeBtn = event.target.closest("[data-goal-complete-task]");
+    if (completeBtn) {
+      const task = taskById(completeBtn.dataset.goalCompleteTask);
+      if (task) {
+        if (task.done) setTaskDone(task, false, event);
+        else requestTaskCompletion(task, event);
+      }
+      return;
+    }
+    const quickScheduleBtn = event.target.closest("[data-goal-quick-schedule]");
+    if (quickScheduleBtn) {
+      const tid = quickScheduleBtn.dataset.goalQuickSchedule;
+      const targetDay = quickScheduleBtn.dataset.targetDay;
+      if (tid && isISODate(targetDay)) moveTask(tid, targetDay);
+      return;
+    }
+    const scheduleBtn = event.target.closest("[data-goal-schedule-task]");
+    if (scheduleBtn) {
+      openMoveDialog(scheduleBtn.dataset.goalScheduleTask);
+      return;
+    }
     const taskBtn = event.target.closest("[data-goal-open-task]");
     if (taskBtn) {
       openTaskDialog(taskBtn.dataset.goalOpenTask);
@@ -5254,6 +5854,13 @@ if (dom.goalsList) {
 }
 if (dom.goalForm) {
   dom.goalForm.addEventListener("submit", saveGoalFromDialog);
+}
+if (dom.goalTargetDate) {
+  dom.goalTargetDate.addEventListener("input", renderGoalDialogRunway);
+  dom.goalTargetDate.addEventListener("change", renderGoalDialogRunway);
+}
+if (dom.goalStatus) {
+  dom.goalStatus.addEventListener("change", renderGoalDialogRunway);
 }
 if (dom.goalTitle) {
   dom.goalTitle.addEventListener("input", () => dom.goalTitle.setCustomValidity(""));
@@ -5333,13 +5940,72 @@ function renderDayOrigin() {
   if (!dom.taskDayOrigin) return;
   const task = ui.editingId ? taskById(ui.editingId) : null;
   const today = isoDate(new Date());
-  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && task.day < today);
+  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
   dom.taskDayOrigin.hidden = !overdue;
   if (!overdue) return;
   const moved = ui.modalDay !== task.day;
   dom.taskDayOrigin.textContent = moved
     ? `Liegen geblieben seit ${formatDayLong(parseISODate(task.day))} – wird auf ${formatDayLong(parseISODate(ui.modalDay))} gelegt.`
     : `Liegen geblieben seit ${formatDayLong(parseISODate(task.day))}. Wähle einen neuen Tag, um sie neu zu planen.`;
+}
+
+function selectedScheduleMode() {
+  if (!dom.taskScheduleMode) return "scheduled";
+  const checked = dom.taskScheduleMode.querySelector("input[name='scheduleMode']:checked");
+  return checked ? checked.value : "scheduled";
+}
+
+function hasTaskParentSelection() {
+  return Boolean((dom.taskGoal && dom.taskGoal.value) || (dom.taskIdea && dom.taskIdea.value) || ui.fromIdeaId);
+}
+
+function syncTaskScheduleControls() {
+  if (!dom.taskScheduleWrap || !dom.taskScheduleMode) return;
+  const canUnschedule = ui.editScope !== "occurrence" && (hasTaskParentSelection() || ui.modalDay === null);
+  dom.taskScheduleWrap.hidden = !canUnschedule;
+  if (!canUnschedule && selectedScheduleMode() === "unscheduled") {
+    const scheduledRadio = dom.taskScheduleMode.querySelector("input[value='scheduled']");
+    if (scheduledRadio) scheduledRadio.checked = true;
+  }
+  const scheduled = selectedScheduleMode() === "scheduled";
+  if (dom.taskDayDetails) dom.taskDayDetails.hidden = !scheduled;
+  if (dom.taskTimingField) dom.taskTimingField.hidden = !scheduled;
+  if (dom.taskRepeatField) dom.taskRepeatField.hidden = !scheduled;
+  if (dom.taskScheduleHint) {
+    dom.taskScheduleHint.hidden = !canUnschedule || scheduled;
+    dom.taskScheduleHint.textContent = "Ungeplant: bleibt beim verknüpften Ziel oder der Idee sichtbar, bis du einen Tag wählst.";
+  }
+  if (!scheduled) {
+    ui.modalDay = null;
+    if (dom.taskRepeat && dom.taskRepeat.value !== "none") {
+      dom.taskRepeat.value = "none";
+      syncRepeatForm();
+      syncDeadlineField();
+    }
+    const flexibleInput = dom.taskTiming && dom.taskTiming.querySelector("input[value='flexible']");
+    if (flexibleInput && !flexibleInput.checked) {
+      flexibleInput.checked = true;
+      syncTiming();
+    }
+    renderTaskDialogImpact();
+  } else {
+    if (!isISODate(ui.modalDay)) {
+      ui.modalDay = defaultDayForNewTask();
+    }
+    renderDayPicker(ui.modalDay);
+    if (dom.taskDayInput) dom.taskDayInput.value = ui.modalDay;
+    renderDayOrigin();
+    renderTaskDialogImpact();
+  }
+}
+
+function setScheduleMode(mode) {
+  if (!dom.taskScheduleMode) return;
+  const target = mode === "unscheduled" ? "unscheduled" : "scheduled";
+  dom.taskScheduleMode.querySelectorAll("input[name='scheduleMode']").forEach((input) => {
+    input.checked = input.value === target;
+  });
+  syncTaskScheduleControls();
 }
 
 function setModalDay(dayKey) {
@@ -5363,12 +6029,20 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   const cloning = Boolean(options.clone && task);
   const series = taskSeries(task);
   const fromIdea = !task && options.fromIdea ? ideaById(options.fromIdea) : null;
+  const fromIdeaTask = !task && options.fromIdeaTask ? ideaById(options.fromIdeaTask) : null;
   const fromGoal = !task && options.fromGoal ? goalById(options.fromGoal) : null;
   ui.fromIdeaId = fromIdea ? fromIdea.id : null;
+  ui.fromIdeaTaskId = fromIdeaTask ? fromIdeaTask.id : null;
   ui.editingId = cloning ? null : (task ? task.id : null);
   ui.cloneMode = cloning;
   ui.editScope = task && task.seriesId && !cloning ? (options.scope || "occurrence") : null;
-  ui.modalDay = day || (cloning || ui.editScope === "occurrence" ? task.day : (series ? series.day : defaultDayForNewTask()));
+  const hasExplicitDay = isISODate(day);
+  const initialDay = hasExplicitDay
+    ? day
+    : (cloning || ui.editScope === "occurrence"
+      ? task.day
+      : (series ? (options.focusDay && !series.day ? defaultDayForNewTask() : series.day) : defaultDayForNewTask()));
+  ui.modalDay = initialDay || null;
   dom.taskForm.reset();
   dom.taskTitle.setCustomValidity("");
   dom.taskTitle.classList.remove("is-invalid");
@@ -5400,14 +6074,21 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.taskEstimateCustom.hidden = dom.taskEstimate.value !== "custom";
   dom.taskEstimateCustom.required = dom.taskEstimate.value === "custom";
   dom.completeTaskBtn.textContent = task && task.done ? "Wieder öffnen" : "Als erledigt markieren";
-  fillRepeatForm(!cloning && series && series.repeat ? series : null, ui.modalDay);
+  fillRepeatForm(!cloning && series && series.repeat ? series : null, ui.modalDay || defaultDayForNewTask());
   populateTaskGoalSelect(fromGoal ? fromGoal.id : (source ? source.goalId : null));
+  populateTaskIdeaSelect(fromIdeaTask ? fromIdeaTask.id : (fromIdea ? fromIdea.id : (source ? source.ideaId : null)));
   if (dom.taskGoalField) dom.taskGoalField.hidden = ui.editScope === "occurrence";
+  if (dom.taskIdeaField) dom.taskIdeaField.hidden = ui.editScope === "occurrence";
   if (fromGoal) {
     const draft = taskDraftFromGoal(fromGoal);
     if (draft.category) dom.taskCategory.value = draft.category;
     if (dom.taskGoal) dom.taskGoal.value = draft.goalId;
     dom.taskDialogKicker.textContent = `Aufgabe zu Ziel: ${fromGoal.title}`;
+  }
+  if (fromIdeaTask) {
+    if (fromIdeaTask.category) dom.taskCategory.value = fromIdeaTask.category;
+    if (dom.taskIdea) dom.taskIdea.value = fromIdeaTask.id;
+    dom.taskDialogKicker.textContent = `Aufgabe zu Idee: ${fromIdeaTask.title}`;
   }
   if (fromIdea) {
     // Everything the idea knows carries over; day, time and priority are chosen now.
@@ -5415,16 +6096,16 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     dom.taskTitle.value = draft.title;
     dom.taskNotes.value = draft.notes;
     if (draft.category) dom.taskCategory.value = draft.category;
+    if (dom.taskIdea) dom.taskIdea.value = draft.ideaId;
     dom.taskDialogKicker.textContent = "Idee planen";
     dom.taskDialogHeading.textContent = "Aus der Idee wird eine Aufgabe";
-    dom.saveTaskBtn.textContent = "Als Aufgabe planen";
+    dom.saveTaskBtn.textContent = "Als Aufgabe speichern";
   }
   fillTiming(options.time !== undefined ? options.time : (source ? source.time : null), task);
   fillDeadline(source && !isSeries && ui.editScope !== "occurrence" ? source : null, cloning);
   renderScope(task);
-  renderDayPicker(ui.modalDay);
+  setScheduleMode(ui.modalDay ? "scheduled" : "unscheduled");
   updateEstimateHint();
-  renderTaskDialogImpact();
   resetTimeEntryForm(task);
   renderTimeLog();
   if (options.logTime && task && !dom.timeEntryDuration.value) {
@@ -5441,6 +6122,8 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     dom.timeLog.scrollIntoView({ block: "nearest" });
     dom.timeEntryDuration.focus();
     dom.timeEntryDuration.select();
+  } else if (options.focusDay && dom.taskDayInput && !dom.taskDayDetails.hidden) {
+    dom.taskDayInput.focus();
   } else if (options.focusEstimate) {
     dom.taskEstimate.focus();
   } else if (options.focusDeadline && !dom.deadlineField.hidden) {
@@ -5883,7 +6566,7 @@ function timeLogTask() {
 /** Work on a past task most likely happened on its day; otherwise today. */
 function defaultEntryDate(task) {
   const today = isoDate(new Date());
-  return task && task.day < today ? task.day : today;
+  return task && isISODate(task.day) && task.day < today ? task.day : today;
 }
 
 function setTimeLogMessage(text, isError = false) {
@@ -6066,7 +6749,7 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "repeat"];
+const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
 const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
@@ -6084,6 +6767,7 @@ function dialogRecordValues(task, scope) {
     time: source.time || null,
     deadline: scope === "occurrence" || rule ? null : (source.deadline || null),
     goalId: scope === "occurrence" ? null : (source.goalId || null),
+    ideaId: scope === "occurrence" ? null : (source.ideaId || null),
     repeat: rule ? stableStringify(rule) : null,
   };
 }
@@ -6091,17 +6775,19 @@ function dialogRecordValues(task, scope) {
 /** The same values as the form holds them right now. */
 function dialogFormValues() {
   const estimate = dom.taskEstimate.value === "custom" ? Number(dom.taskEstimateCustom.value) : Number(dom.taskEstimate.value);
-  const rule = dom.taskRepeat.value !== "none" ? readRepeatForm(ui.modalDay) : null;
+  const scheduled = selectedScheduleMode() === "scheduled";
+  const rule = scheduled && ui.modalDay && dom.taskRepeat.value !== "none" ? readRepeatForm(ui.modalDay) : null;
   return {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
-    day: ui.modalDay,
+    day: scheduled ? ui.modalDay : null,
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate,
-    time: selectedTiming() === "fixed" ? (dom.taskTime.value || null) : null,
+    time: scheduled && selectedTiming() === "fixed" ? (dom.taskTime.value || null) : null,
     deadline: rule ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null),
     goalId: dom.taskGoal && dom.taskGoal.value ? dom.taskGoal.value : null,
+    ideaId: dom.taskIdea && dom.taskIdea.value ? dom.taskIdea.value : null,
     repeat: rule ? stableStringify(repeatRule(rule)) : null,
   };
 }
@@ -6183,7 +6869,7 @@ function reconcileDialog(payload, fields) {
 
 function conflictValueText(field, value) {
   if (value === null || value === undefined || value === "") {
-    return { notes: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
+    return { day: "ungeplant", notes: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
   }
   if (field === "day" || field === "deadline") return formatDayLong(parseISODate(value));
   if (field === "category") return (CATEGORIES[value] || CATEGORIES.sonstiges).label;
@@ -6333,6 +7019,7 @@ function closeTaskDialog() {
   ui.editScope = null;
   ui.cloneMode = false;
   ui.fromIdeaId = null;
+  ui.fromIdeaTaskId = null;
 }
 
 function saveTaskFromForm(event) {
@@ -6369,7 +7056,8 @@ function saveTaskFromForm(event) {
   }
   dom.taskEstimateCustom.setCustomValidity("");
 
-  const fixed = selectedTiming() === "fixed";
+  const scheduled = selectedScheduleMode() === "scheduled";
+  const fixed = scheduled && selectedTiming() === "fixed";
   if (fixed && !isClockTime(dom.taskTime.value)) {
     dom.taskTime.setCustomValidity("Bitte eine Uhrzeit angeben – oder „Flexibel“ wählen.");
     dom.taskTime.reportValidity();
@@ -6378,10 +7066,19 @@ function saveTaskFromForm(event) {
   }
   dom.taskTime.setCustomValidity("");
 
+  const goalId = dom.taskGoal && dom.taskGoal.value && goalById(dom.taskGoal.value) ? dom.taskGoal.value : null;
+  const ideaId = dom.taskIdea && dom.taskIdea.value && ideaById(dom.taskIdea.value) ? dom.taskIdea.value : null;
+  const effectiveDay = scheduled ? (isISODate(ui.modalDay) ? ui.modalDay : defaultDayForNewTask()) : null;
+  if (!effectiveDay && !goalId && !ideaId && !ui.fromIdeaId) {
+    setScheduleMode("scheduled");
+    if (dom.taskDayInput) dom.taskDayInput.focus();
+    return;
+  }
+
   const payload = {
     title,
     notes: dom.taskNotes.value.trim(),
-    day: ui.modalDay,
+    day: effectiveDay,
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate: clamp(estimateValue, 1, 600),
@@ -6394,7 +7091,7 @@ function saveTaskFromForm(event) {
     return;
   }
 
-  if (dom.taskRepeat.value !== "none") {
+  if (scheduled && dom.taskRepeat.value !== "none") {
     const windowStart = dom.repeatWindowStart.value;
     const windowEnd = dom.repeatWindowEnd.value;
     if ((windowStart || windowEnd) && !(isClockTime(windowStart) && isClockTime(windowEnd) && windowStart < windowEnd)) {
@@ -6420,8 +7117,9 @@ function saveTaskFromForm(event) {
   }
   // A deadline belongs to single tasks only; a series has its own rhythm.
   payload.deadline = payload.repeat ? null : (isISODate(dom.taskDeadline.value) ? dom.taskDeadline.value : null);
-  payload.goalId = dom.taskGoal && dom.taskGoal.value && goalById(dom.taskGoal.value) ? dom.taskGoal.value : null;
-  if (payload.deadline && payload.deadline < payload.day) {
+  payload.goalId = goalId;
+  payload.ideaId = ideaId || (ui.fromIdeaId ? ui.fromIdeaId : null);
+  if (payload.deadline && payload.day && payload.deadline < payload.day) {
     dom.taskDeadline.setCustomValidity("Die Frist liegt vor dem geplanten Tag – Frist oder Tag anpassen.");
     dom.taskDeadline.reportValidity();
     dom.taskDeadline.focus();
@@ -6433,7 +7131,7 @@ function saveTaskFromForm(event) {
 
   if (task) {
     const target = taskSeries(taskById(ui.editingId));
-    if (!payload.repeat && !target.repeat && !target.done && payload.day !== target.day) {
+    if (!payload.repeat && !target.repeat && !target.done && payload.day && payload.day !== target.day) {
       // Rescheduling a leftover from the dialog wanders it like the triage does.
       Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
     }
@@ -6448,7 +7146,7 @@ function saveTaskFromForm(event) {
       createdAt: Date.now(),
     };
     state.tasks.push(newTask);
-    if (!state.focusTaskId) {
+    if (!state.focusTaskId && newTask.day) {
       const firstKey = newTask.repeat ? nextOccurrenceKey(newTask, isoDate(new Date())) : null;
       state.focusTaskId = newTask.repeat ? (firstKey ? `${newTask.id}~${firstKey}` : null) : newTask.id;
     }
@@ -6465,10 +7163,12 @@ function saveTaskFromForm(event) {
   closeTaskDialog();
   renderAll();
   showToast(convertedIdea
-    ? `Idee geplant für ${formatDayLong(parseISODate(convertedIdea.convertedTo.day))} – sie liegt jetzt im Archiv.`
+    ? (convertedIdea.convertedTo.day
+      ? `Idee geplant für ${formatDayLong(parseISODate(convertedIdea.convertedTo.day))} – sie liegt jetzt im Archiv.`
+      : "Idee als ungeplante Aufgabe übernommen – sie liegt jetzt im Archiv.")
     : (task
       ? (tookOver ? "Aufgabe aktualisiert. Änderungen aus einem anderen Tab sind erhalten geblieben." : "Aufgabe aktualisiert.")
-      : (wasClone ? "Kopie gespeichert." : "Aufgabe geplant.")));
+      : (wasClone ? "Kopie gespeichert." : (payload.day ? "Aufgabe geplant." : "Ungeplante Aufgabe gespeichert."))));
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
@@ -6673,9 +7373,19 @@ function prepareImport(payload) {
     throw new Error("Der Export enthält keine gültige Ideenliste.");
   }
 
+  const validGoalOrIdeaIds = new Set(
+    (Array.isArray(source.ideas) ? source.ideas : [])
+      .filter((item) => item && typeof item.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.id))
+      .map((item) => item.id),
+  );
+
   const taskIds = new Set();
   for (const task of source.tasks) {
-    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
+    const hasParent = !task?.repeat && (
+      (typeof task?.goalId === "string" && validGoalOrIdeaIds.has(task.goalId))
+      || (typeof task?.ideaId === "string" && validGoalOrIdeaIds.has(task.ideaId))
+    );
+    if (!task || typeof task.title !== "string" || !task.title.trim() || (!isISODate(task.day) && !hasParent)) {
       throw new Error("Mindestens eine Aufgabe hat keinen gültigen Titel oder Tag.");
     }
     if (typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)) {
@@ -6728,12 +7438,14 @@ function prepareImport(payload) {
 
 function openImportPreview(imported) {
   pendingImport = imported;
-  const days = imported.tasks.map((task) => task.day).sort();
+  const days = imported.tasks.map((task) => task.day).filter(isISODate).sort();
   dom.importTaskCount.textContent = String(imported.tasks.length);
   dom.importCompletedCount.textContent = String(imported.tasks.filter((task) => task.done).length);
   dom.importSessionCount.textContent = String(imported.sessions.length);
   if (dom.importIdeaCount) dom.importIdeaCount.textContent = String(imported.ideas.length);
-  dom.importDateRange.textContent = days.length ? `${days[0]} – ${days[days.length - 1]}` : "Keine Aufgaben";
+  dom.importDateRange.textContent = days.length
+    ? `${days[0]} – ${days[days.length - 1]}`
+    : (imported.tasks.length ? "Nur ungeplante Aufgaben" : "Keine Aufgaben");
   dom.importPreviewDialog.showModal();
   document.body.classList.add("modal-open");
   dom.importPreviewCancel.focus();
@@ -6953,7 +7665,7 @@ focusSearchBoxes().forEach((box) => {
 dom.focusToggle.addEventListener("click", toggleTimer);
 dom.focusDoneBtn.addEventListener("click", (event) => {
   const task = getFocusTask();
-  if (task) setTaskDone(task, true, event);
+  if (task) requestTaskCompletion(task, event);
 });
 
 dom.board.addEventListener("click", (event) => {
@@ -6985,7 +7697,10 @@ dom.board.addEventListener("click", (event) => {
   if (checkButton) {
     event.stopPropagation();
     const task = taskById(checkButton.dataset.checkId);
-    if (task) setTaskDone(task, !task.done, event);
+    if (task) {
+      if (task.done) setTaskDone(task, false, event);
+      else requestTaskCompletion(task, event);
+    }
     return;
   }
 
@@ -7104,7 +7819,7 @@ dom.dayFocusToggle.addEventListener("click", () => {
 
 dom.dayFocusDone.addEventListener("click", (event) => {
   const task = getFocusTask();
-  if (task) setTaskDone(task, true, event);
+  if (task) requestTaskCompletion(task, event);
 });
 
 dom.reviewView.addEventListener("click", (event) => {
@@ -7190,7 +7905,7 @@ dom.dayView.addEventListener("click", (event) => {
   const checkButton = event.target.closest("[data-day-check-id]");
   if (checkButton) {
     const task = taskById(checkButton.dataset.dayCheckId);
-    if (task) setTaskDone(task, true, event);
+    if (task) requestTaskCompletion(task, event);
     return;
   }
 
@@ -7440,7 +8155,85 @@ if (dom.moveDialog) {
     closeMoveDialog();
     moveTask(taskId, targetDay);
   });
+  if (dom.moveUnscheduleBtn) {
+    dom.moveUnscheduleBtn.addEventListener("click", () => {
+      if (!ui.movingTaskId) return;
+      const taskId = ui.movingTaskId;
+      closeMoveDialog();
+      unscheduleTask(taskId);
+    });
+  }
+  if (dom.moveEditDetailsBtn) {
+    dom.moveEditDetailsBtn.addEventListener("click", () => {
+      if (!ui.movingTaskId) return;
+      const taskId = ui.movingTaskId;
+      closeMoveDialog();
+      openTaskDialog(taskId);
+    });
+  }
 }
+if (dom.weekPoolBtn) {
+  dom.weekPoolBtn.addEventListener("click", openPoolDialog);
+}
+if (dom.poolDialogClose) {
+  dom.poolDialogClose.addEventListener("click", closePoolDialog);
+}
+if (dom.poolDialog) {
+  dom.poolDialog.addEventListener("click", (event) => {
+    if (event.target === dom.poolDialog) {
+      closePoolDialog();
+      return;
+    }
+    const accept = event.target.closest("[data-pool-accept]");
+    if (accept) {
+      const tid = accept.dataset.poolAccept;
+      const targetDay = accept.dataset.targetDay;
+      if (tid && isISODate(targetDay)) moveTask(tid, targetDay);
+      return;
+    }
+    const choose = event.target.closest("[data-pool-choose]");
+    if (choose) {
+      const tid = choose.dataset.poolChoose;
+      closePoolDialog();
+      openMoveDialog(tid);
+    }
+  });
+  dom.poolDialog.addEventListener("close", () => {
+    document.body.classList.remove("modal-open");
+  });
+}
+
+(function initGoalsHorizonFigure() {
+  const stage = document.getElementById("goalsHorizonStage");
+  if (!stage) return;
+  const planes = Array.from(stage.querySelectorAll(".hl-plane"));
+  if (!planes.length) return;
+  const motionOk = () => !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const restHeights = [3, 1.5, 0];
+
+  const applyPose = (activeIdx, tiltX = 0) => {
+    planes.forEach((plane, idx) => {
+      const active = idx === activeIdx;
+      plane.classList.toggle("is-active", active);
+      const lift = active ? -5 : restHeights[idx] || 0;
+      const shift = Math.round((idx - 1) * tiltX * 3);
+      plane.style.transform = motionOk() ? `translate(${shift}px, ${lift}px)` : "";
+    });
+  };
+
+  applyPose(2, 0);
+  stage.addEventListener("pointermove", (event) => {
+    if (!motionOk()) return;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.height || !rect.width) return;
+    const ny = Math.max(0, Math.min(0.999, (event.clientY - rect.top) / rect.height));
+    const nx = ((event.clientX - rect.left) / rect.width) - 0.5;
+    // Fixed rest bands (Hairline Rule 01: never hit-test moving layers)
+    const activeIdx = ny > 0.62 ? 0 : (ny > 0.36 ? 1 : 2);
+    applyPose(activeIdx, nx);
+  });
+  stage.addEventListener("pointerleave", () => applyPose(2, 0));
+}());
 
 if (dom.taskImpactAltBtn) {
   dom.taskImpactAltBtn.addEventListener("click", () => {
@@ -7455,6 +8248,15 @@ dom.taskTitle.addEventListener("input", () => {
 });
 
 dom.taskForm.addEventListener("submit", saveTaskFromForm);
+if (dom.taskScheduleMode) {
+  dom.taskScheduleMode.addEventListener("change", syncTaskScheduleControls);
+}
+if (dom.taskGoal) {
+  dom.taskGoal.addEventListener("change", syncTaskScheduleControls);
+}
+if (dom.taskIdea) {
+  dom.taskIdea.addEventListener("change", syncTaskScheduleControls);
+}
 dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
 dom.taskRepeat.addEventListener("change", () => {
   syncRepeatForm();
@@ -7545,8 +8347,43 @@ dom.completeTaskBtn.addEventListener("click", () => {
   if (!task) return;
   const done = !task.done;
   closeTaskDialog();
-  setTaskDone(task, done);
+  if (done) requestTaskCompletion(task);
+  else setTaskDone(task, false);
 });
+if (dom.completeTaskForm) {
+  dom.completeTaskForm.addEventListener("submit", confirmTaskCompletion);
+}
+if (dom.completeQuickDurations) {
+  dom.completeQuickDurations.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-complete-duration]");
+    if (!btn) return;
+    const raw = btn.dataset.completeDuration === "estimate" ? btn.dataset.minutes : btn.dataset.completeDuration;
+    dom.completeDurationInput.value = String(raw || "");
+    setCompleteError("");
+    dom.completeDurationInput.focus();
+  });
+}
+if (dom.completeDurationInput) {
+  dom.completeDurationInput.addEventListener("input", () => setCompleteError(""));
+}
+if (dom.completeCancelBtn) {
+  dom.completeCancelBtn.addEventListener("click", closeCompleteTaskDialog);
+}
+if (dom.completeTaskClose) {
+  dom.completeTaskClose.addEventListener("click", closeCompleteTaskDialog);
+}
+if (dom.completeTaskDialog) {
+  dom.completeTaskDialog.addEventListener("click", (event) => {
+    if (event.target === dom.completeTaskDialog) closeCompleteTaskDialog();
+  });
+  dom.completeTaskDialog.addEventListener("close", () => {
+    document.body.classList.remove("modal-open");
+    ui.completingTaskId = null;
+    ui.completingEvent = null;
+    ui.completingBusy = false;
+    setCompleteError("");
+  });
+}
 dom.closeDialogButtons.forEach((button) => button.addEventListener("click", closeTaskDialog));
 
 dom.dayPicker.addEventListener("click", (event) => {
@@ -7689,12 +8526,22 @@ document.addEventListener("keydown", (event) => {
     && (target.matches("input, textarea, select") || target.isContentEditable)
     && !target.closest("dialog:not([open])");
 
-  if (dom.taskDialog.open || dom.importPreviewDialog.open || dom.ideaDialog.open || (dom.moveDialog && dom.moveDialog.open) || isTyping) return;
+  if (dom.taskDialog.open
+    || (dom.completeTaskDialog && dom.completeTaskDialog.open)
+    || (dom.poolDialog && dom.poolDialog.open)
+    || dom.importPreviewDialog.open
+    || dom.ideaDialog.open
+    || (dom.goalDialog && dom.goalDialog.open)
+    || (dom.moveDialog && dom.moveDialog.open)
+    || isTyping) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
 
   if (event.key.toLowerCase() === "n") {
     event.preventDefault();
     openTaskDialog();
+  } else if (event.key.toLowerCase() === "u" && ui.view === "week" && dom.weekPoolBtn && !dom.weekPoolBtn.hidden) {
+    event.preventDefault();
+    openPoolDialog();
   } else if (event.key.toLowerCase() === "m" && (ui.view === "day" || ui.view === "week")) {
     const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
     const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;
@@ -7727,7 +8574,7 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "s") {
     event.preventDefault();
     focusQuickEntry();
-  } else if (["1", "2", "3", "4", "5"].includes(event.key)) {
+  } else if (["1", "2", "3", "4", "5", "6"].includes(event.key)) {
     event.preventDefault();
     switchView(VIEW_ORDER[Number(event.key) - 1]);
   }
@@ -7827,6 +8674,7 @@ function handleDayChange(todayKey, previousKey) {
   const anchor = followAnchor(ui.anchor, previousKey, ui.view, new Date());
   if (anchor) ui.anchor = anchor;
   dom.timeEntryDate.max = todayKey;
+  if (dom.completeDateInput) dom.completeDateInput.max = todayKey;
   dom.dayPicker.querySelectorAll("[data-modal-day]").forEach((button) => {
     button.classList.toggle("is-today", button.dataset.modalDay === todayKey);
   });
@@ -7919,6 +8767,7 @@ Object.assign(window, {
   syncSharedNow,
   sharedSync,
   setTaskDone,
+  requestTaskCompletion,
   openTaskDialog,
   parseISODate,
   renderAll,
@@ -7942,6 +8791,7 @@ Object.assign(window, {
   closeMoveDialog,
   parseIdeaText,
   filterIdeas,
+  ideaTasks,
   addIdea,
   convertIdeaToGoal,
   convertIdeaToGoalAndOpen,
@@ -7953,6 +8803,12 @@ Object.assign(window, {
   createGoal,
   openGoalDialog,
   deleteGoal,
+  RUNWAY_STATUS,
+  evaluateGoalRunway,
+  evaluateAllGoalsRunway,
+  collectUnscheduledPool,
+  unscheduleTask,
+  openPoolDialog,
   pickGapSuggestion,
   startTimer,
   getFocusTask,

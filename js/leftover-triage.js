@@ -24,7 +24,7 @@ export function collectLeftovers(tasks, todayKey, lookbackDays = LEFTOVER_LOOKBA
   const earliest = isoDate(addDays(parseISODate(todayKey), -lookbackDays));
   return tasks
     .filter((task) => task && !task.repeat && !task.seriesId && !task.done
-      && task.day < todayKey && task.day >= earliest)
+      && isISODate(task.day) && task.day < todayKey && task.day >= earliest)
     .sort((a, b) => a.day.localeCompare(b.day) || (a.createdAt || 0) - (b.createdAt || 0));
 }
 
@@ -141,7 +141,8 @@ export function planLeftovers(leftovers, { todayKey, openByDay = {}, calibration
  */
 export function applyDeferral(task, targetDay, todayKey) {
   const deferrals = Math.max(0, Math.round(Number(task.deferrals) || 0));
-  const wanders = task.day < todayKey && targetDay >= todayKey && targetDay !== task.day;
+  const wanders = isISODate(task.day) && isISODate(targetDay)
+    && task.day < todayKey && targetDay >= todayKey && targetDay !== task.day;
   return { day: targetDay, deferrals: wanders ? Math.min(MAX_DEFERRALS, deferrals + 1) : deferrals };
 }
 
