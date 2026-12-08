@@ -19,26 +19,26 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
-- **Ziel-Flugbahn & Sehendes Vorrats-Einplanen:** Zeitgewichteter Ziel-Fortschritt, EDF-Kapazitätsprüfung gegen freie Restzeit und Vorrats-Dialog (`#poolDialog` / Taste `U`) zum konfliktfreien Einplanen ungeplanter Ziel- und Ideenaufgaben sowie Zurücklegen über den Verschiebe-Dialog.
-- **Pflicht-Zeiterfassung beim Abschließen:** Abschließen einer Aufgabe erfragt oder bestätigt zuerst die tatsächlich aufgewendete Arbeitszeit (`#completeTaskDialog`), auch ohne zuvor gestarteten Timer, ohne Doppelbuchung bereits erfasster Zeiten und mit Abbruch- sowie Rückgängig-Schutz.
-- **Optionale Aufgabenplanung in Zielen & Ideen:** Aufgaben innerhalb von Zielen und Ideen lassen sich wahlweise sofort einplanen, ungeplant (`day: null`) parken und später bei erhaltener Verknüpfung sichtbar bearbeiten, erledigen oder einplanen.
+- **Ziel-Flugbahn & Sehendes Vorrats-Einplanen** (#58, [`b330f60`]): Zeitgewichteter Ziel-Fortschritt, EDF-Kapazitätsprüfung gegen freie Restzeit und Vorrats-Dialog (`#poolDialog` / Taste `U`) zum konfliktfreien Einplanen ungeplanter Ziel- und Ideenaufgaben sowie Zurücklegen über den Verschiebe-Dialog.
+- **Pflicht-Zeiterfassung beim Abschließen** (#58, [`b330f60`]): Abschließen einer Aufgabe erfragt oder bestätigt zuerst die tatsächlich aufgewendete Arbeitszeit (`#completeTaskDialog`), auch ohne zuvor gestarteten Timer, ohne Doppelbuchung bereits erfasster Zeiten und mit Abbruch- sowie Rückgängig-Schutz.
+- **Optionale Aufgabenplanung in Zielen & Ideen** (#58, [`b330f60`]): Aufgaben innerhalb von Zielen und Ideen lassen sich wahlweise sofort einplanen, ungeplant (`day: null`) parken und später bei erhaltener Verknüpfung sichtbar bearbeiten, erledigen oder einplanen.
 - **Ziele aus Ideen** (#48, [`a8e9640`]): Ziele mit Status, verknüpften Aufgaben und automatisch abgeleitetem Fortschritt.
 - **21-Tage-Prognose** (#48, [`e4a850c`]): Erkennt Überlastungswellen und schlägt konfliktfreie Aufgaben zum Vorziehen vor; Änderungen lassen sich rückgängig machen.
 - **Wiederkehr-Erinnerungen** (#40, [`41f7fd1`]): Einzelaufgaben werden anhand ihres bisherigen Rhythmus rechtzeitig erneut vorgeschlagen.
 
 ### Changed
 - **Versionierung nach Übernahmetag** (#43, [`fa95128`]): Tagesabschlüsse pflegen Version und Changelog; Releases verwenden die Paketversion.
-- **Abhängigkeiten aktualisiert** (#48, [`6b89949`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9; Dev-Abhängigkeiten cross-spawn 7.1.2 (#49) und minimatch 11.0.10 (#50); Dependabot-Updates für `android-actions/setup-android` v4, `eslint` ^10.16.0, `@tauri-apps/cli` ^2.13.0 und `playwright` ≥ 1.65.3 übernommen.
+- **Abhängigkeiten aktualisiert** (#48, [`6b89949`]; #58, [`b330f60`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9; Dev-Abhängigkeiten cross-spawn 7.1.2 (#49) und minimatch 11.0.10 (#50); Dependabot-Updates für `android-actions/setup-android` v4, `eslint` ^10.16.0, `@tauri-apps/cli` ^2.13.0 und `playwright` ≥ 1.65.3 übernommen.
 - **Remote-Qualitätsprüfungen begrenzt** (#48, [`4904f72`]): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
 - **CI-Tests stabilisiert** (#48, [`4904f72`]): vermeiden Portkonflikte; lokale Schnellprüfung, vollständige Suite im Quality-Workflow.
 
 ### Improved
-- **Bedienoberfläche & Ziele-Kopf:** Besserer Dark-Mode-Kontrast auf Lime-Schaltflächen (`--on-accent`), sofort sichtbare Fokusringe ohne Übergangsflimmern, überlaufssichere Dialoge, bereinigter Brand-Link sowie eine zeigerreaktive isometrische Linien-Grafik in der Ziele-Ansicht (`prefers-reduced-motion`-konform).
+- **Bedienoberfläche & Ziele-Kopf** (#58, [`b330f60`]): Besserer Dark-Mode-Kontrast auf Lime-Schaltflächen (`--on-accent`), sofort sichtbare Fokusringe ohne Übergangsflimmern, überlaufssichere Dialoge, bereinigter Brand-Link sowie eine zeigerreaktive isometrische Linien-Grafik in der Ziele-Ansicht (`prefers-reduced-motion`-konform).
 - **Bedienoberfläche** (#41, [`158d38a`]): besserer Kontrast, weniger Überlauf und größere Touch-Flächen.
 - **Leistung** (#39, [`83d4907`]): Große Planungen zeichnen nur die sichtbare Ansicht. Details im [Performance-Bericht](docs/developer/performance-report.md).
 
 ### Fixed
-- **Import ungeplanter Aufgaben & Ziffernkürzel `6`:** `prepareImport` akzeptiert ungeplante Aufgaben (`day: null`) mit gültiger Ziel- oder Ideen-Verknüpfung; Taste `6` wechselt direkt in die Ziele-Ansicht.
+- **Import ungeplanter Aufgaben & Ziffernkürzel `6`** (#58, [`b330f60`]): `prepareImport` akzeptiert ungeplante Aufgaben (`day: null`) mit gültiger Ziel- oder Ideen-Verknüpfung; Taste `6` wechselt direkt in die Ziele-Ansicht.
 - **PowerShell-Serverstart unter PowerShell-7-Umgebung:** `serve.ps1` berechnet seinen Build-Fingerprint direkt über `.NET` statt `Get-FileHash`, sodass der Start aus `pwsh`-Elternprozessen (wie GitHub Actions) nicht mehr an fremden `PSModulePath`-Einträgen scheitert; `wait_health` bricht bei vorzeitigem Prozessende sofort ab.
 - **Fokus-Suche** (#39, [`83d4907`]): Die Tagesansicht aktualisiert die Treffer beim Tageswechsel.
 - **Start nach Updates** (#42, [`ede1276`]): Veraltete lokale Server werden ersetzt; bei Ladefehlern zeigt `woche.` eine Abhilfe.
