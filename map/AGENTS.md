@@ -12,3 +12,5 @@ Namensgleichheit: **Ziel = Idee mit `kind:"goal"`**, keine eigene Collection; **
 | Wie läuft der gemeinsame Sync? | [Synchronisieren](processes/synchronisieren.md) |
 | Was trifft eine Änderung? | [Impact-Index](effects/CONTEXT.md) |
 | Andere Bereiche | `agent.md` im Repository-Root und `docs/developer/system-map.md` |
+
+Bei Feature-Discovery-Runden gefundene futuristische Ideen künftig grob (**Titel + 1–2 Sätze**) in `docs/feature-ideas.md` festhalten, damit Folgerunden sie kennen und bessere Ideen oder Kombinationen daraus entwickeln können.

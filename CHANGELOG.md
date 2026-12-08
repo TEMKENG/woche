@@ -46,6 +46,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Audit-Prüfung** (#41, [`158d38a`]): Das Audit-Skript läuft wieder und meldet keine axe-core-Verstöße.
 
 ### Documentation
+- **Feature-Discovery-Regel für Agenten** (#58): Alle in einer Runde gefundenen futuristischen Ideen künftig grob (Titel + 1–2 Sätze) in `docs/feature-ideas.md` festhalten, damit Folgerunden darauf aufbauen können.
 - **System Map für Agenten:** Belegte Kernkarten, Änderungswege und Bereichsverträge erleichtern die sichere Orientierung im Repository; ein Test erkennt veraltete Links, Indizes und Quellzitate.
 - **Dokumentationswebsite und Repository-Karte** (#48, [`d9e87c7`]): MkDocs mit Ziel-Anleitung und generierten Code-Referenzen.
 
