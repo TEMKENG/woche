@@ -49,4 +49,4 @@ Sobald eine Idee reif zum Planen ist:
 
 Mit **+ Aufgabe** legst du einen Schritt zur Idee an. **Ungeplant lassen** ist vorausgewählt: Der Schritt bleibt hier sichtbar, ohne Kalenderzeit oder Tagesauslastung zu beanspruchen. **Für einen Tag einplanen** aktiviert ausdrücklich die Tageswahl. Bestehende geplante Aufgaben behalten beim Bearbeiten ihren Tag.
 
-**Aufgabentitel kopieren** kopiert sämtliche verknüpften Aufgabentitel, auch erledigte, jeweils in eine eigene Zeile. Bei gesperrter Zwischenablage kannst du den markierten Text im Ersatzdialog selbst kopieren.
+**Aufgabentitel kopieren** kopiert alle gerade sichtbaren Aufgabentitel, auch erledigte, jeweils in eine eigene Zeile. Ist der Aufgabenfilter aktiv, landen nur die Treffer in der Zwischenablage. Über **Kopieren** im Kopf einer Gruppe (Eingeplant, Noch ohne Tag, Erledigt) kopierst du nur diese Gruppe. Bei gesperrter Zwischenablage kannst du den markierten Text im Ersatzdialog selbst kopieren.

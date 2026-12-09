@@ -28,6 +28,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Fixed
 - **Markierter Text im Dunkelmodus lesbar:** Textauswahl nutzt in beiden Themes ein eigenes Farbpaar mit ausreichendem Kontrast, auch in Eingabefeldern.
 - **Rückgängig über offenen Dialogen:** Die Rückgängig-Meldung bleibt auch über geöffneten Dialogen (z. B. dem Zielcockpit) sichtbar und bedienbar.
+- **Titelkopie folgt Filter und Gruppen:** „Aufgabentitel kopieren“ übernimmt nur die gerade sichtbaren Aufgaben, also bei aktivem Aufgabenfilter nur die Treffer. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat zusätzlich eine eigene Schaltfläche „Kopieren“.
+- **Erledigte Aufgaben im Rückblick anklickbar:** Ein Klick auf eine erledigte Aufgabe öffnet sie wieder im Aufgabendialog, etwa um die Beschreibung nachzulesen.
 - **Pre-Commit-Hook unter Linux:** Versionierter Hook `.githooks/pre-commit` mit LF-Zeilenenden und Ausführungsrecht, abgesichert durch `.gitattributes`; Aktivierung per `git config core.hooksPath .githooks`. `serve.ps1` liefert JS-Module jetzt auch unter Linux-PowerShell aus.
 
 ---

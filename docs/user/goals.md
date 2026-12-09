@@ -50,7 +50,7 @@ Alle Aufgaben behalten ihre Zielverknüpfung. Erst mit einem bewusst gewählten 
 
 Das gewählte Ziel gliedert Aufgaben in **Eingeplant**, **Noch ohne Tag** und **Erledigt**, jeweils mit Anzahl. Ab acht Aufgaben erscheint ein **Aufgabenfilter**, der die Listen sofort auf passende Titel eingrenzt. Aufgaben mit offenem Vorgänger tragen den Hinweis **wartet**. Die Gruppen lassen sich unabhängig ein- und ausklappen; erledigte Aufgaben sind zunächst zugeklappt. Lange Gruppen scrollen innerhalb der Karte, während Zielname und Fortschritt darüber sichtbar bleiben. Die gewählte Gruppendarstellung bleibt während der Sitzung bei Aktualisierungen erhalten.
 
-Mit **Aufgabentitel kopieren** übernimmst du alle zugehörigen Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
+Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Bei aktivem Aufgabenfilter werden nur die Treffer kopiert. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat im Kopf eine eigene Schaltfläche **Kopieren** für genau diese Aufgaben. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
 
 ## 4. Fortschritt & sicheres Löschen
 

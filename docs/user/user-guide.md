@@ -74,7 +74,7 @@ flowchart LR
 ### 5. Freitagabend oder Sonntag: Zurückblicken
 
 1. Öffne den **Rückblick** (`4`).
-2. Schau dir an, was du geschafft hast: Erledigungsquote, Fokuszeit pro Tag (geplant gegen erfasst), deinen stärksten Tag, die Verteilung nach Kategorien und alle Fokussessions.
+2. Schau dir an, was du geschafft hast: Erledigungsquote, Fokuszeit pro Tag (geplant gegen erfasst), deinen stärksten Tag, die Verteilung nach Kategorien und alle Fokussessions. Ein Klick auf eine erledigte Aufgabe öffnet sie mit Beschreibung und Details.
 3. Mit `←` und `→` kannst du auch frühere Wochen ansehen.
 
 ---

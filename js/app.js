@@ -3442,10 +3442,10 @@ function renderReview() {
       return `
         <div class="completed-item">
           <span class="completed-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
-          <div class="completed-body">
+          <button type="button" class="completed-body completed-open" data-completed-open="${escapeHtml(task.id)}" title="Aufgabe ansehen">
             <strong>${escapeHtml(task.title)}</strong>
             <span>${escapeHtml(category.label)} · ${formatDayShort(parseISODate(task.day))}</span>
-          </div>
+          </button>
           ${seconds > 0
     ? `<span class="completed-time">${formatDuration(seconds, "short")}</span>`
     : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}" title="Tatsächlich aufgewendete Zeit eintragen">Zeit eintragen</button>`}
@@ -4990,7 +4990,7 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
     return other && !other.done;
   });
   return `
-    <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-task-title="${escapeHtml(fold(task.title))}">
+    <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-row-task="${tid}" data-task-title="${escapeHtml(fold(task.title))}">
       <button type="button" class="linked-task-check" data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
@@ -5013,7 +5013,7 @@ function parentTaskGroupsMarkup(parent, groups, prefix) {
     const groupId = `${parent.id}:${key}`;
     const expanded = goalTaskGroups.has(groupId) ? goalTaskGroups.get(groupId) : key !== "done";
     return `<details class="goal-task-group" data-task-group="${escapeHtml(groupId)}" ${expanded ? "open" : ""}>
-      <summary>${label}<span class="task-group-count">${items.length}</span></summary>
+      <summary><span class="task-group-label">${label}</span><span class="task-group-count">${items.length}</span><button type="button" class="task-group-copy" data-copy-group="${escapeHtml(groupId)}" title="Titel dieser Gruppe kopieren" aria-label="Titel der Gruppe „${label}“ kopieren"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Kopieren</button></summary>
       <ul class="goal-tasks-list" aria-label="${label} – ${title}">${items.map((task) => parentTaskRowMarkup(task, prefix, todayKey)).join("")}</ul>
     </details>`;
   }).join("");
@@ -6658,17 +6658,29 @@ document.getElementById("categoryManagerList").addEventListener("click", (event)
   }
 });
 
-document.addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-copy-titles]");
-  if (!button) return;
-  const parent = ideaById(button.dataset.copyTitles);
-  if (!parent) return;
-  const linked = isGoal(parent) ? goalTasks(parent.id, state.tasks) : ideaTasks(parent.id, state.tasks);
-  const text = [...linked.open, ...linked.done].map((task) => task.title.replace(/[\r\n]+/g, " ")).join("\n");
+/**
+ * Titles of the rows the user can currently see: the task filter hides rows,
+ * so a filtered list copies only its matches. `scope` is the whole detail or
+ * one task group ("Eingeplant", "Noch ohne Tag", "Erledigt").
+ */
+function visibleTaskTitles(scope) {
+  return [...scope.querySelectorAll("[data-row-task]")]
+    .filter((row) => !row.hidden)
+    .map((row) => taskById(row.dataset.rowTask))
+    .filter(Boolean)
+    .map((task) => task.title.replace(/[\r\n]+/g, " "));
+}
+
+async function copyTitles(titles, label) {
+  const text = titles.join("\n");
+  if (!titles.length) {
+    showToast("Keine sichtbaren Aufgaben zum Kopieren.");
+    return;
+  }
   try {
     if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
     await navigator.clipboard.writeText(text);
-    showToast(`${linked.all.length} Aufgabentitel kopiert.`);
+    showToast(`${titles.length} ${plural(titles.length, "Aufgabentitel", "Aufgabentitel")} kopiert${label ? ` (${label})` : ""}.`);
   } catch (error) {
     // Native webviews and denied browser permissions still allow a manual copy.
     const dialog = document.getElementById("copyTitlesDialog");
@@ -6678,6 +6690,27 @@ document.addEventListener("click", async (event) => {
     output.focus();
     output.select();
   }
+}
+
+document.addEventListener("click", (event) => {
+  const groupButton = event.target.closest("[data-copy-group]");
+  if (groupButton) {
+    // The button sits in <summary>: copying must not fold the group.
+    event.preventDefault();
+    event.stopPropagation();
+    const group = groupButton.closest("[data-task-group]");
+    if (!group) return;
+    const label = group.querySelector(".task-group-label")?.textContent || "";
+    const filtered = Boolean(group.closest(".atlas-card")?.querySelector("[data-parent-task-filter]")?.value.trim());
+    copyTitles(visibleTaskTitles(group), filtered ? `${label}, gefiltert` : label);
+    return;
+  }
+  const button = event.target.closest("[data-copy-titles]");
+  if (!button) return;
+  const card = button.closest(".atlas-card");
+  if (!card) return;
+  const filtered = Boolean(card.querySelector("[data-parent-task-filter]")?.value.trim());
+  copyTitles(visibleTaskTitles(card), filtered ? "gefiltert" : "");
 });
 
 function populateCategorySelect() {
@@ -8622,6 +8655,11 @@ dom.reviewView.addEventListener("click", (event) => {
   const sessionItem = event.target.closest("[data-session-task-id]");
   if (sessionItem) {
     openTaskDialog(sessionItem.dataset.sessionTaskId);
+    return;
+  }
+  const completedItem = event.target.closest("[data-completed-open]");
+  if (completedItem) {
+    openTaskDialog(completedItem.dataset.completedOpen);
     return;
   }
   const reopenButton = event.target.closest("[data-reopen-id]");

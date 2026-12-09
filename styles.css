@@ -10965,3 +10965,32 @@ select option { color: var(--ink); background: var(--surface-strong); }
   margin: 0;
   overflow: visible;
 }
+
+/* Copy one task group (respects the task filter). */
+.goal-task-group summary { display: flex; align-items: center; gap: 8px; }
+.goal-task-group summary .task-group-count { margin-left: 0; }
+.task-group-copy {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
+  padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  color: var(--ink-soft); background: var(--surface); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+}
+.task-group-copy .icon { width: 13px; height: 13px; }
+.task-group-copy:hover { color: var(--ink); border-color: var(--ink-soft); }
+.task-group-copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Completed tasks in the review open the task again. */
+button.completed-open {
+  display: block; min-width: 0; flex: 1; padding: 0; border: 0; color: inherit;
+  background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 4px;
+}
+button.completed-open:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+button.completed-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.goal-task-group summary { list-style: none; }
+.goal-task-group summary::-webkit-details-marker { display: none; }
+.goal-task-group summary::before {
+  content: ""; width: 7px; height: 7px; flex: none; margin-right: 2px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.15s ease;
+}
+.goal-task-group[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .goal-task-group summary::before { transition: none; } }
