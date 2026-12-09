@@ -18,6 +18,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+
+- **Hinweis auf neue Versionen in der App:** Ist der Desktop-Updater nicht aktiv (Android, unsignierte Builds), fragt `woche.` beim Start die neueste GitHub-Version ab und zeigt bei Bedarf einen Hinweis mit **„Herunterladen“**, der die Release-Seite öffnet (`js/release-check.js`, `tauri-plugin-opener` mit Freigabe nur für `github.com/TEMKENG/woche`, CSP erlaubt `api.github.com`). Im Browser und offline passiert nichts. Geräte mit 0.1.1 oder älter bekommen den Hinweis noch nicht.
+
 ### Changed
 
 - **Kleinere Quelldateien für schnellere und günstigere Agentenarbeit:** Der Controller `js/app.js` (408 KB) und `styles.css` (215 KB) liegen jetzt in 35 bzw. 32 thematischen Teilen unter `src/app/` und `src/styles/`; `npm run build` verkettet sie unverändert zu den bisherigen Dateien, Pre-Commit-Hook und Quality-Workflow prüfen die Übereinstimmung. Das Laufzeitverhalten ist byteidentisch.

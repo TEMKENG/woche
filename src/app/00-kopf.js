@@ -1,3 +1,4 @@
+import { findNewerRelease } from "./release-check.js";
 import {
   MONTHS,
   MONTHS_SHORT,

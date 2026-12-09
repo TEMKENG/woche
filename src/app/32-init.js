@@ -171,6 +171,32 @@ async function checkForDesktopUpdate() {
   }
 }
 
+// Fallback for every app device (Android, unsigned desktop builds): ask GitHub
+// for the newest release and point to its download page.
+async function checkForReleaseNotice() {
+  const tauri = window.__TAURI__;
+  if (!tauri || typeof tauri.app?.getVersion !== "function") return;
+  try {
+    const release = await findNewerRelease(await tauri.app.getVersion());
+    if (!release) return;
+    showToast(`Version ${release.version} von woche. ist verfügbar.`, {
+      label: "Herunterladen",
+      action: async () => {
+        try {
+          if (typeof tauri.opener?.openUrl === "function") await tauri.opener.openUrl(release.url);
+          else window.open(release.url, "_blank", "noopener");
+        } catch (err) {
+          showToast("Release-Seite konnte nicht geöffnet werden.");
+        }
+      },
+    });
+  } catch (error) {
+    // Offline or GitHub not reachable — stay silent.
+  }
+}
+
 if (typeof window !== "undefined" && window.__TAURI__?.updater) {
   window.setTimeout(checkForDesktopUpdate, 4000);
+} else if (typeof window !== "undefined" && window.__TAURI__) {
+  window.setTimeout(checkForReleaseNotice, 4000);
 }

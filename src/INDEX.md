@@ -6,7 +6,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Enthält |
 |---|---|---|
-| `00-kopf.js` | 168 | – |
+| `00-kopf.js` | 169 | – |
 | `01-zustand-speicher-kern.js` | 630 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 244 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
@@ -40,7 +40,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `31a-events-fokus-dialoge.js` | 476 | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 366 | – |
 | `31c-events-tastatur-sync-tag.js` | 283 | applyDeviceState, syncLiveTicker, handleDayChange |
-| `32-init.js` | 176 | checkForDesktopUpdate |
+| `32-init.js` | 202 | checkForDesktopUpdate, checkForReleaseNotice |
 
 ## src/styles/ → styles.css
 
