@@ -5,6 +5,8 @@ description: Eine Fach-, UI- oder Bugfix-Änderung im woche.-Repository mit mini
 
 # Änderung in woche. umsetzen
 
+Bereichsverträge nach ICM-Muster (Inputs/Process/Outputs/Check): `src/CONTEXT.md`, `scripts/CONTEXT.md`, `docs/CONTEXT.md`; Sync-Grenzen und Impact-Index in `map/AGENTS.md`. Nur den Vertrag des betroffenen Bereichs lesen.
+
 1. `git status -sb`; Branch aus `develop` anlegen (`feat/…`, `fix/…`, `refactor/…`, `docs/…`).
 2. `agent.md` lesen (nur diese Datei), im Aufgaben-Router die Zeile zur Aufgabe wählen.
 3. Ort finden: `grep -n "<Funktion|Klasse|id>" src/INDEX.md src/app/*.js src/styles/*.css js/*.js`. Dann nur den gefundenen Bereich lesen (z. B. 80 Zeilen um den Treffer). Nie `js/app.js` oder `styles.css` öffnen – generiert.

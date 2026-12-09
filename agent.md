@@ -28,6 +28,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `src/styles/NN-*.css` → `styles.css` | Designsystem in 32 Teilen (Tokens in `01-basis-und-tokens.css`, Responsive in `10-responsive.css`); `styles.css` ist generiert. |
 | `js/boot-check.js` | Klassischer Boot-/Modullade-Check vor ES-Modul `js/app.js`. |
 | `src/app/NN-*.js` → `js/app.js` | Controller in 35 Teilen (Imports `00-kopf.js`, Zustand/Speichern `01`, Shared-Sync `02`, Views `04`–`17`, Dialoge `25`–`29`, Events `31a`–`31c`, Init/`window`-Testexporte `32`). `js/app.js` ist eine reine Verkettung, generiert mit `npm run build`. |
+| `src/CONTEXT.md` | ICM-Bereichsvertrag für die Quellteile (Inputs/Process/Outputs/Check). |
 | `src/INDEX.md` | Generierter Symbolindex: Funktion bzw. CSS-Abschnitt → Teil-Datei. |
 | `scripts/build-bundles.mjs`, `scripts/affected-tests.mjs` | Bündel bauen/prüfen (`--check` in Hook und CI); betroffene Tests zu einer Änderung vorschlagen. |
 | `js/state-model.js` | Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
