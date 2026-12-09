@@ -21,7 +21,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Added
 
 - **Hinweis auf neue Versionen in der App:** Ist der Desktop-Updater nicht aktiv (Android, unsignierte Builds), fragt `woche.` beim Start die neueste GitHub-Version ab und zeigt bei Bedarf einen Hinweis mit **„Herunterladen“**, der die Release-Seite öffnet (`js/release-check.js`, `tauri-plugin-opener` mit Freigabe nur für `github.com/TEMKENG/woche`, CSP erlaubt `api.github.com`). Im Browser und offline passiert nichts. Geräte mit 0.1.1 oder älter bekommen den Hinweis noch nicht.
-- **Android-Update direkt aus der App:** Auf Android lädt **„Update laden“** im Versionshinweis die neue `.apk` direkt aus dem Release, statt nur die Release-Seite zu öffnen. Android fragt dann einmal „Aktualisieren?“, die App wird drüberinstalliert und die Daten bleiben erhalten. Voraussetzung ist ein fester Android-Keystore in den GitHub-Secrets; ohne ihn warnt der Release-Workflow jetzt sichtbar, weil die APK dann mit einem Einmal-Schlüssel signiert wird und sich nicht drüberinstallieren lässt.
+- **Android-Update direkt aus der App:** Auf Android lädt **„Update laden“** im Versionshinweis die neue `.apk` direkt aus dem Release, statt nur die Release-Seite zu öffnen. Android fragt dann einmal „Aktualisieren?“, die App wird drüberinstalliert und die Daten bleiben erhalten. Voraussetzung ist ein fester Android-Keystore in den GitHub-Secrets, den `scripts/android-keystore-einrichten.ps1` einmalig anlegt und hinterlegt; ohne ihn warnt der Release-Workflow jetzt sichtbar, weil die APK dann mit einem Einmal-Schlüssel signiert wird und sich nicht drüberinstallieren lässt.
 
 ### Changed
 

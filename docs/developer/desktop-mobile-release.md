@@ -84,6 +84,11 @@ Sobald beide gesetzt sind, signiert `release.yml` automatisch alle Desktop-Bundl
 Ohne festen Keystore signiert CI die APK bei jedem Release mit einem neuen Einmal-Schlüssel und gibt eine Warnung aus. Android lehnt das Drüberinstallieren dann ab, man müsste die Vorversion deinstallieren und verliert dabei die App-Daten. Mit einem festen Keystore installiert Android neue APKs über die bestehende App, die Daten bleiben erhalten. Der In-App-Hinweis „Update laden“ (`js/release-check.js`) lädt die APK dafür direkt aus dem Release.
 
 Zwei Bedingungen gelten für jedes Update: dieselbe Signatur und ein höherer `versionCode`. Den `versionCode` leitet Tauri aus der Version in `package.json` ab (`Major·1 000 000 + Minor·1 000 + Patch`); er steigt also mit jeder Tagesversion. Den Keystore und seine Passwörter sicher außerhalb des Repos aufbewahren: Geht er verloren, lässt sich keine installierte App mehr aktualisieren.
+Am einfachsten erledigt das ein Skript: Es legt den Keystore außerhalb des Repos an (`%USERPROFILE%\.woche-signing\`), fragt das Passwort ab und setzt die vier Secrets per `gh`:
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsndroid-keystore-einrichten.ps1
+```
+Von Hand geht es so:
 ```bash
 keytool -genkeypair -v -keystore woche-android.keystore -alias woche \
   -keyalg RSA -keysize 2048 -validity 10000
