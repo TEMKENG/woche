@@ -9674,21 +9674,28 @@ async function checkForDesktopUpdate() {
 }
 
 // Fallback for every app device (Android, unsigned desktop builds): ask GitHub
-// for the newest release and point to its download page.
+// for the newest release and point to its download page (Android: the APK).
 async function checkForReleaseNotice() {
   const tauri = window.__TAURI__;
   if (!tauri || typeof tauri.app?.getVersion !== "function") return;
   try {
     const release = await findNewerRelease(await tauri.app.getVersion());
     if (!release) return;
+    // Android: load the APK directly. Signed with the same key it installs over
+    // the existing app (data stays); Android asks once to confirm the update.
+    const isAndroid = /Android/i.test(navigator.userAgent || "");
+    const target = isAndroid && release.apkUrl ? release.apkUrl : release.url;
     showToast(`Version ${release.version} von woche. ist verfügbar.`, {
-      label: "Herunterladen",
+      label: isAndroid && release.apkUrl ? "Update laden" : "Herunterladen",
       action: async () => {
         try {
-          if (typeof tauri.opener?.openUrl === "function") await tauri.opener.openUrl(release.url);
-          else window.open(release.url, "_blank", "noopener");
+          if (typeof tauri.opener?.openUrl === "function") await tauri.opener.openUrl(target);
+          else window.open(target, "_blank", "noopener");
+          if (target === release.apkUrl) {
+            showToast("Nach dem Download die APK öffnen und „Aktualisieren“ bestätigen. Deine Daten bleiben erhalten.");
+          }
         } catch (err) {
-          showToast("Release-Seite konnte nicht geöffnet werden.");
+          showToast("Download konnte nicht geöffnet werden.");
         }
       },
     });
