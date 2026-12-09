@@ -1,0 +1,4 @@
+# Shell scripts and Git hooks must keep LF line endings, otherwise
+# "/bin/sh^M: bad interpreter" breaks them on Linux and in Git Bash.
+.githooks/* text eol=lf
+*.sh text eol=lf
