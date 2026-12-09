@@ -552,7 +552,7 @@ try {
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
       # Application code lives in js/; only these files are served from there.
-      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "goals.js", "goal-runway.js", "goal-dashboard.js", "goal-dashboard-view.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "bow-wave.js", "rhythm-memory.js", "boot-check.js")
+      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "goals.js", "goal-runway.js", "goal-dashboard.js", "goal-dashboard-view.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "bow-wave.js", "rhythm-memory.js", "boot-check.js", "release-check.js")
       $allowedStaticFiles = @("index.html", "styles.css", "favicon.svg", "woche.ico") + @($allowedModules | ForEach-Object { Join-Path "js" $_ })
       if ($relativePath -notin $allowedStaticFiles) {
         $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")

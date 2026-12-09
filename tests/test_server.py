@@ -110,7 +110,7 @@ def test_internal_files_not_served(server):
     assert get("/package.json")[0] == 404
 
 
-BROWSER_MODULES = ["app", "date-utils", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search", "plan-impact", "rhythm-memory", "boot-check", "bow-wave", "goals", "goal-runway", "goal-dashboard", "goal-dashboard-view"]
+BROWSER_MODULES = ["app", "date-utils", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search", "plan-impact", "rhythm-memory", "boot-check", "bow-wave", "goals", "goal-runway", "goal-dashboard", "goal-dashboard-view", "release-check"]
 
 
 @pytest.mark.parametrize("name", BROWSER_MODULES)

@@ -14,7 +14,7 @@
   - **Linux:** `~/.local/share/woche/state.json`
   - **Android:** App-privates Datenverzeichnis (`app_data_dir()/state.json`)
 - **Nahtlose Brücke:** `js/shared-store.js` erkennt automatisch `window.__TAURI__.core.invoke` und nutzt in der Tauri-App die nativen Rust-Commands (`state_pull`, `state_push`, `list_backups`, `read_backup`). Im Browser bleibt der bisherige HTTP-Betrieb über `serve.ps1` unverändert aktiv.
-- **Auto-Updater (Desktop):** Beim Start prüft `js/app.js` nach 4 Sekunden leise auf neue GitHub Releases (`latest.json`) und zeigt bei Bedarf einen unaufdringlichen Toast mit **„Aktualisieren“**-Button.
+- **Auto-Updater (Desktop):** Beim Start prüft `js/app.js` nach 4 Sekunden leise auf neue GitHub Releases (`latest.json`) und zeigt bei Bedarf einen unaufdringlichen Toast mit **„Aktualisieren“**-Button. Ohne aktiven Updater (Android, unsignierte Builds) fragt `js/release-check.js` stattdessen die GitHub-API nach dem neuesten Release und bietet **„Herunterladen“** mit Link zur Release-Seite an.
 
 ---
 
