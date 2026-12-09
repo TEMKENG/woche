@@ -1,0 +1,309 @@
+/* --------------------------------------------------------------------------
+   Wochenblatt: shared components, states and micro-interactions
+   -------------------------------------------------------------------------- */
+
+/* Rubric tabs: the active view is underlined like a newspaper section */
+.view-tab::after {
+  position: absolute;
+  right: var(--space-3);
+  bottom: -1px;
+  left: var(--space-3);
+  height: 2px;
+  border-radius: 2px;
+  content: "";
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.view-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+/* Lesebändchen: a lime ribbon hangs from today's column */
+.day-col.is-today::before {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  right: var(--space-3);
+  width: 12px;
+  height: 34px;
+  content: "";
+  background: var(--lime);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  pointer-events: none;
+}
+
+.board > .day-col:first-child {
+  border-left: 0;
+}
+
+/* Card actions that previously had no styling */
+.task-clone {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  background: transparent;
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+
+.task-clone .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.task-card:hover .task-clone,
+.task-card:focus-within .task-clone,
+.task-clone:focus-visible {
+  opacity: 1;
+}
+
+.task-clone:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.task-priority + .task-clone {
+  margin-left: 0;
+}
+
+.completed-reopen {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+
+.completed-reopen:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.completed-reopen .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* Review panels now use h2 (correct heading order) */
+.panel-head h2 {
+  margin-top: 5px;
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* Keyboard focus mirrors hover so cards never feel inert */
+.task-card:focus-visible,
+.day-task:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-color: var(--ink);
+}
+
+.focus-select-wrap:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* Entrance stagger plays once on boot, never on re-render */
+body.is-booted .task-card,
+body.is-booted .view {
+  animation: none;
+}
+
+/* Check: the tick is drawn, the card exhales */
+.task-check:active,
+.day-task-check:active {
+  transform: scale(0.86);
+}
+
+body.is-booted .task-card.is-just-done {
+  animation: settle var(--dur-slow) var(--ease-out) both;
+}
+
+.task-card.is-just-done .task-check .icon path {
+  stroke-dasharray: 24;
+  animation: drawTick var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes drawTick {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes settle {
+  0% { background: color-mix(in srgb, var(--lime) 45%, transparent); }
+  100% { background: transparent; }
+}
+
+/* Drag & drop: the card that just landed glows once */
+body.is-booted .task-card.is-just-moved {
+  animation: land var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes land {
+  0% {
+    box-shadow: 0 0 0 3px var(--lime);
+    transform: scale(0.97);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: none;
+  }
+}
+
+/* Focus timer: continuous bar, clear signal when the estimate is reached */
+.focus-track span {
+  transition: background var(--dur-base) var(--ease-std);
+}
+
+.focus-panel.is-overtime .focus-track span {
+  background: var(--orange);
+}
+
+.focus-panel.is-overtime .focus-clock {
+  color: #ffb39c;
+}
+
+.focus-panel.is-overtime {
+  animation: overtimePulse 900ms var(--ease-out) 1;
+}
+
+@keyframes overtimePulse {
+  0% { box-shadow: 0 0 0 0 rgba(232, 108, 75, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(232, 108, 75, 0); }
+}
+
+.task-actual.is-live::before {
+  animation: none;
+}
+
+/* Toast: the undo window is visible as a draining line */
+.toast.has-action::after {
+  position: absolute;
+  right: 22px;
+  bottom: 5px;
+  left: 22px;
+  height: 2px;
+  border-radius: 2px;
+  content: "";
+  background: var(--lime);
+  transform-origin: left;
+  animation: drain var(--toast-duration, 6000ms) linear both;
+}
+
+.toast:hover::after {
+  animation-play-state: paused;
+}
+
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* Week, day and view changes slide in the direction of time (never blocks input) */
+body .view.is-entering-next {
+  animation: slideInNext var(--dur-base) var(--ease-out) both;
+}
+
+body .view.is-entering-prev {
+  animation: slideInPrev var(--dur-base) var(--ease-out) both;
+}
+
+@keyframes slideInNext {
+  from { opacity: 0.35; transform: translateX(18px); }
+}
+
+@keyframes slideInPrev {
+  from { opacity: 0.35; transform: translateX(-18px); }
+}
+
+/* Theme switch in the data menu */
+.menu-theme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 0 var(--space-1) var(--space-1);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+}
+
+.menu-theme button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: transparent;
+}
+
+.menu-theme button[aria-checked="true"] {
+  color: var(--ink);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Category ink is tuned for paper; at night use the brighter pigment */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .task-cat,
+  :root:not([data-theme="light"]) .day-category-name,
+  :root:not([data-theme="light"]) .category-row-head {
+    color: color-mix(in srgb, var(--cat, var(--muted)) 70%, var(--ink));
+  }
+}
+
+:root[data-theme="dark"] .task-cat,
+:root[data-theme="dark"] .day-category-name,
+:root[data-theme="dark"] .category-row-head {
+  color: color-mix(in srgb, var(--cat, var(--muted)) 70%, var(--ink));
+}
+
+/* Touch: every control reaches a comfortable target */
+@media (pointer: coarse) {
+  .btn,
+  .icon-btn,
+  .today-btn,
+  .week-arrow,
+  .menu-item {
+    min-height: 44px;
+  }
+
+  .icon-btn,
+  .week-arrow {
+    min-width: 44px;
+  }
+
+  .task-check,
+  .task-clone,
+  .day-add {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .task-clone,
+  .day-add {
+    opacity: 1;
+  }
+}
+

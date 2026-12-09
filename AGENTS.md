@@ -1,13 +1,15 @@
 # Hinweise für alle Coding-Agenten
 
-Gilt für dieses gesamte Repository. Die [ICM-System-Map](map/AGENTS.md) führt zu belegten Kernkarten und dem Impact-Index.
+Gilt für das ganze Repository. Ziel: gleiche Arbeit mit möglichst wenig gelesenem Kontext.
 
-1. **Zuerst [`agent.md`](agent.md) lesen.** Sie ist die kompakte Repository-Landkarte. Nicht routinemäßig alle Quellen, Abhängigkeiten, generierten Dateien oder Binärassets erneut einlesen.
-2. Git-Status/Branch und Aktualität seit der letzten Pflege prüfen; anschließend nur auftragsrelevante Quellen und direkte Schnittstellen lesen. Bei Widersprüchen gilt der Code, die Landkarte korrigieren. Eine ausdrücklich verlangte neue Tiefenprüfung nicht als durch diese Zusammenfassung erledigt behaupten.
-3. **Bei jeder Änderung an Code, Markup/Inhalten, Styles, Konfiguration, Build, Workflows oder Tests `agent.md` im selben Änderungssatz inhaltlich aktualisieren.** Betroffene Zuständigkeiten, Datenflüsse, Verträge und Prüfbefehle nachführen; bei unveränderter Architektur mindestens „Letzte Pflege“ knapp erneuern. Kein Code-Commit ohne diese Pflege.
-4. **`CHANGELOG.md` bei jeder Projektänderung im selben Änderungssatz pflegen.** Einen knappen deutschen Eintrag unter `## [Unreleased]` ergänzen, sobald sich Produktverhalten, Oberfläche, Daten, Sicherheit, Leistung, Tests, Abhängigkeiten, Build/CI oder Entwicklerdokumentation ändern. Ergebnis und Nutzen nennen, keine Implementierungs- oder Testfalllisten. PR-/Commit-Verweise nach den Regeln in `CHANGELOG.md` ergänzen; keine Version oder Release-Überschrift manuell vorziehen.
-5. Die projektspezifischen Sicherheits-, Daten- und Prüfregeln in `agent.md` sowie vorhandene Contributor-Regeln beachten. Bestehende Nutzeränderungen nicht überschreiben, zurücksetzen oder ungefragt mitcommitten. Auf einem eigenen Arbeitsbranch arbeiten; kein Commit/Push/Merge/Deployment ohne Auftrag.
-6. Dokumentation knapp und aktuell halten, kein wachsendes Sitzungsprotokoll. Detailwissen nur in `agent.md` bzw. verlinkten Fachdokumenten pflegen, nicht hier duplizieren. Ausgeführte und nicht ausgeführte Prüfungen ehrlich benennen.
-7. **Gefundene futuristische Features künftig grob dokumentieren.** In jeder Feature-Discovery-Runde entdeckte futuristische Ideen (inkl. zurückgestellter und verworfener Kandidaten) in [docs/feature-ideas.md](docs/feature-ideas.md) jeweils mit **Titel + 1–2 Sätzen** festhalten, damit Agenten in der nächsten Runde sie kennen und gezielt bessere Ideen oder Kombinationen daraus erfinden können.
+1. **Nur [`agent.md`](agent.md) lesen**, dann über dessen Aufgaben-Router nur die genannten Dateien. Nicht `js/app.js`, `styles.css`, `CHANGELOG.md`, `docs/developer/code-reference/`, `package-lock.json`, Screenshots oder `node_modules` ganz einlesen.
+2. **`js/app.js` und `styles.css` sind generiert.** Bearbeitet werden die Teile in `src/app/` und `src/styles/` (Symbolindex: [`src/INDEX.md`](src/INDEX.md)), danach `npm run build`. Große Dateien nur bereichsweise lesen (`grep -n`, dann gezielter Zeilenbereich).
+3. **Gezielt prüfen:** `npm run test:affected` nennt die betroffenen pytest-Dateien; Ausgabe kurz halten (`-q -x`, bei Fehlern nur den Fehlerblock zeigen). Die volle Suite nur bei Kernänderungen an Zustand/Sync oder wenn ausdrücklich verlangt; die CI läuft sie ohnehin.
+4. **`CHANGELOG.md`:** bei jeder Projektänderung einen knappen deutschen Eintrag unter `## [Unreleased]` (Ergebnis und Nutzen, keine Testfalllisten). Nur den Kopf bis zur ersten Version lesen: `sed -n '1,/^## \[0/p' CHANGELOG.md`.
+5. **`agent.md` nachführen, wenn sich Struktur, Zuständigkeiten, Verträge oder Prüfbefehle ändern**; reine Fach-/UI-Änderungen brauchen dort keinen Eintrag. Kein Sitzungsprotokoll in `agent.md` – Verlauf steht in Git und im Changelog.
+6. Eigener Branch aus `develop`, Conventional Commits, Autor ist die Git-Identität der Nutzerin bzw. des Nutzers, **nie ein KI-Name oder Co-Authored-By-Trailer**. Kein Commit/Push/Merge/Release ohne Auftrag. Fremde Änderungen nicht überschreiben oder mitcommitten.
+7. Feature-Discovery: gefundene futuristische Ideen mit Titel + 1–2 Sätzen in [docs/feature-ideas.md](docs/feature-ideas.md) anhängen (nur das Ende der Datei lesen).
 
-**Besonders wichtig:** Gemeinsames Dokument und Geräte-Timer trennen, Tombstones/ETag-Merge/Schema-v1-Kompatibilität bewahren. Tests niemals gegen die echte Nutzer-`state.json` ausführen; Browser- und Tauri-Store müssen kompatibel bleiben.
+**Besonders wichtig:** Gemeinsames Dokument und Geräte-Timer trennen, Tombstones/ETag-Merge/Schema-v1-Kompatibilität bewahren. Tests nie gegen die echte Nutzer-`state.json`. Details: [docs/developer/vertraege.md](docs/developer/vertraege.md).
+
+Wiederkehrende Abläufe als Skills: `.claude/skills/` (Änderung umsetzen, Tagesabschluss, Arbeiten zwischen Cloud und Gerät).

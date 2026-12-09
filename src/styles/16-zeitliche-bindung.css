@@ -1,0 +1,88 @@
+/* --------------------------------------------------------------------------
+   Zeitliche Bindung: fixed commitments vs. flexible tasks
+   Time = position and a dark clock pill; priority = "!" mark; category = colour.
+   -------------------------------------------------------------------------- */
+
+.task-time {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 5px;
+  border-radius: 5px;
+  color: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 0.08em;
+  background: var(--ink);
+}
+
+.time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  color: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  background: var(--ink);
+}
+
+.time-chip .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.timing-field {
+  min-width: 0;
+  margin: 0 0 15px;
+  padding: 0;
+  border: 0;
+}
+
+.timing-field legend {
+  margin-bottom: 7px;
+}
+
+.timing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.timing-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.timing-time input {
+  width: 112px;
+  height: 36px;
+  padding: 0 9px;
+}
+
+.timing-hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.segmented input:disabled + span {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qe-chip.is-time {
+  color: var(--surface);
+  background: var(--ink);
+}
+

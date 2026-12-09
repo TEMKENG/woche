@@ -2,10 +2,10 @@
 
 ## Inputs
 - Working (this run): `./` (nur das betroffene Werkzeug).
-- Reference (every run): `../AGENTS.md`
-- Reference (every run): `../agent.md`
-- Reference (every run): `../package.json`
-- Reference (every run): `../docs/developer/extending-and-workflow.md`
+- Reference (nur bei Bedarf): `../AGENTS.md`
+- Reference (nur bei Bedarf): `../agent.md`
+- Reference (nur bei Bedarf): `../package.json`
+- Reference (nur bei Bedarf): `../docs/developer/extending-and-workflow.md`
 
 Nicht alle generierten Ausgaben oder Abhängigkeiten einlesen.
 

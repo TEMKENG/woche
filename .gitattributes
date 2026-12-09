@@ -2,3 +2,10 @@
 # "/bin/sh^M: bad interpreter" breaks them on Linux and in Git Bash.
 .githooks/* text eol=lf
 *.sh text eol=lf
+
+# Generated from src/app/ and src/styles/ (npm run build). -diff keeps git diff
+# and agent output short; edit the parts, never the bundles. On a merge conflict
+# in a bundle: resolve the parts, then run npm run build.
+js/app.js -diff linguist-generated=true
+styles.css -diff linguist-generated=true
+src/INDEX.md linguist-generated=true

@@ -18,7 +18,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-Noch nichts übernommen.
+### Changed
+
+- **Kleinere Quelldateien für schnellere und günstigere Agentenarbeit:** Der Controller `js/app.js` (408 KB) und `styles.css` (215 KB) liegen jetzt in 35 bzw. 32 thematischen Teilen unter `src/app/` und `src/styles/`; `npm run build` verkettet sie unverändert zu den bisherigen Dateien, Pre-Commit-Hook und Quality-Workflow prüfen die Übereinstimmung. Das Laufzeitverhalten ist byteidentisch.
+
+### Documentation
+
+- **Kompakte Agentenregeln:** `AGENTS.md` und `agent.md` mit Aufgaben-Router, Symbolindex `src/INDEX.md`, gezielter Testauswahl (`npm run test:affected`) und drei Skills unter `.claude/skills/` (Änderung, Tagesabschluss, Cloud/Gerät); Detailverträge in `docs/developer/vertraege.md`, Sitzungsprotokoll aus `agent.md` entfernt.
 
 ---
 
