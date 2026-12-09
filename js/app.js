@@ -139,6 +139,14 @@ import {
 } from "./sync-merge.js";
 import { createSharedStore } from "./shared-store.js";
 import {
+  buildDashboardModel,
+  DEPENDENCY_LIMIT,
+  dependencyChain,
+  normalizeDependsOn,
+  wouldCreateCycle,
+} from "./goal-dashboard.js";
+import { dashboardMarkup, HISTORY_TYPES } from "./goal-dashboard-view.js";
+import {
   explainRhythm,
   normalizeDismissals,
   RHYTHM_TEXT,
@@ -265,6 +273,15 @@ const dom = {
   goalSearchClear: document.getElementById("goalSearchClear"),
   goalsCount: document.getElementById("goalsCount"),
   goalsList: document.getElementById("goalsList"),
+  goalsIndex: document.getElementById("goalsIndex"),
+  goalsAtlas: document.getElementById("goalsAtlas"),
+  goalsStats: document.getElementById("goalsStats"),
+  goalSort: document.getElementById("goalSort"),
+  ideasAtlas: document.getElementById("ideasAtlas"),
+  ideasStats: document.getElementById("ideasStats"),
+  ideaDetail: document.getElementById("ideaDetail"),
+  dashboardDialog: document.getElementById("dashboardDialog"),
+  dashboardBody: document.getElementById("dashboardBody"),
   goalsEmpty: document.getElementById("goalsEmpty"),
   goalDialog: document.getElementById("goalDialog"),
   goalForm: document.getElementById("goalForm"),
@@ -549,6 +566,12 @@ const ui = {
   editingGoalId: null,
   goalFilter: "all",
   goalQuery: "",
+  goalSort: "status",
+  // Zielatlas/Ideenatlas: selected record, narrow-screen detail mode, task filter.
+  selectedGoalId: null,
+  selectedIdeaId: null,
+  atlasDetail: { goals: false, ideas: false },
+  parentTaskFilter: null,
   // Kipppunkte and shared planning context, computed once per renderAll.
   deadlines: new Map(),
   planContext: null,
@@ -1331,6 +1354,7 @@ function renderAll(options = {}) {
     });
     renderIdeasTabCount();
     renderGoalsTabCount();
+    renderDashboard();
     updateDocumentTitle();
     syncLiveTicker();
   } finally {
@@ -3640,6 +3664,32 @@ function reportMergeConflicts(conflicts) {
   showToast(`Gleichzeitig an anderer Stelle geändert (${fields}): Die neuere Fassung gilt.`, { duration: 8000 });
 }
 
+/**
+ * The toast is a manual popover: showing it again moves it into the top layer
+ * above any open modal (e.g. the Zielcockpit), so "Rückgängig" stays clickable.
+ */
+function raiseToast() {
+  // A modal dialog makes everything outside it inert, top layer included:
+  // the toast therefore moves into the topmost open dialog while one is open.
+  const host = topOpenDialog() || document.body;
+  if (dom.toast.parentElement !== host) host.appendChild(dom.toast);
+  if (typeof dom.toast.showPopover !== "function") return;
+  try {
+    if (dom.toast.matches(":popover-open")) dom.toast.hidePopover();
+    dom.toast.showPopover();
+  } catch {
+    // Older webviews without popover support keep the plain fixed toast.
+  }
+}
+
+// When the dialog that hosts the toast closes, the toast returns to the page.
+document.addEventListener("close", (event) => {
+  if (!dom.toast || !(event.target instanceof HTMLDialogElement) || !event.target.contains(dom.toast)) return;
+  const visible = dom.toast.classList.contains("is-visible");
+  (topOpenDialog() || document.body).appendChild(dom.toast);
+  if (visible) raiseToast();
+}, true);
+
 function showToast(message, options = {}) {
   if (!dom.toast) return;
   window.clearTimeout(toastTimer);
@@ -3668,6 +3718,7 @@ function showToast(message, options = {}) {
   dom.toast.classList.remove("has-action");
   void dom.toast.offsetWidth;
   dom.toast.classList.toggle("has-action", Boolean(options.action));
+  raiseToast();
   dom.toast.classList.add("is-visible");
   toastTimer = window.setTimeout(() => {
     dom.toast.classList.remove("is-visible");
@@ -4897,56 +4948,216 @@ function ideaAge(createdAt) {
   return weeks < 9 ? `vor ${weeks} Wochen` : `seit ${formatDayShort(new Date(createdAt))}`;
 }
 
-function ideaRowMarkup(idea) {
+/* ---- Shared atlas pieces (goals and ideas) ------------------------------- */
+
+const ATLAS_MOSAIC_LIMIT = 240;
+
+function parentTaskStatus(task, todayKey) {
+  if (task.done) return "done";
+  if (!task.day) return "unplanned";
+  return task.day < todayKey ? "overdue" : "planned";
+}
+
+/** One square per task, ordered like a progress bar: done, overdue, planned, without day. */
+function taskMosaicMarkup(tasks) {
+  if (!tasks.length) return "";
+  const todayKey = isoDate(new Date());
+  const rank = { done: 0, overdue: 1, planned: 2, unplanned: 3 };
+  const labels = { done: "erledigt", overdue: "überfällig", planned: "eingeplant", unplanned: "ohne Tag" };
+  const cells = tasks.map((task) => ({ task, status: parentTaskStatus(task, todayKey) }))
+    .sort((a, b) => rank[a.status] - rank[b.status]);
+  const counts = cells.reduce((acc, cell) => ({ ...acc, [cell.status]: (acc[cell.status] || 0) + 1 }), {});
+  const summary = Object.keys(rank).filter((key) => counts[key]).map((key) => `${counts[key]} ${labels[key]}`).join(", ");
+  const shown = cells.slice(0, ATLAS_MOSAIC_LIMIT);
+  return `
+    <div class="task-mosaic" role="img" aria-label="Aufgabenmosaik: ${escapeHtml(summary)}">
+      ${shown.map(({ task, status }) => `<span class="mosaic-cell is-${status}" data-mosaic-task="${escapeHtml(task.id)}" title="${escapeHtml(`${task.title} · ${labels[status]}`)}"></span>`).join("")}
+      ${cells.length > shown.length ? `<span class="mosaic-more">+${cells.length - shown.length}</span>` : ""}
+    </div>
+    <ul class="mosaic-legend" aria-hidden="true">
+      ${Object.keys(rank).filter((key) => counts[key]).map((key) => `<li><i class="is-${key}"></i>${counts[key]} ${labels[key]}</li>`).join("")}
+    </ul>`;
+}
+
+/** Task row used in goal and idea details (`prefix` = "goal" | "idea" keeps the data attributes). */
+function parentTaskRowMarkup(task, prefix, todayKey) {
+  const tid = escapeHtml(task.id);
+  const tTitle = escapeHtml(task.title);
+  const status = parentTaskStatus(task, todayKey);
+  const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
+  const waiting = !task.done && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
+    const other = taskById(id);
+    return other && !other.done;
+  });
+  return `
+    <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-task-title="${escapeHtml(fold(task.title))}">
+      <button type="button" class="linked-task-check" data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
+        <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
+      </button>
+      <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
+        <span class="goal-task-title linked-task-title">${tTitle}</span>
+        ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
+        <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
+      </button>
+      ${!task.day && !task.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+    </li>`;
+}
+
+const goalTaskGroups = new Map();
+
+/** Grouped, collapsible task lists; the open state of each group survives re-renders. */
+function parentTaskGroupsMarkup(parent, groups, prefix) {
+  const todayKey = isoDate(new Date());
+  const title = escapeHtml(parent.title);
+  return groups.filter(([, , items]) => items.length).map(([key, label, items]) => {
+    const groupId = `${parent.id}:${key}`;
+    const expanded = goalTaskGroups.has(groupId) ? goalTaskGroups.get(groupId) : key !== "done";
+    return `<details class="goal-task-group" data-task-group="${escapeHtml(groupId)}" ${expanded ? "open" : ""}>
+      <summary>${label}<span class="task-group-count">${items.length}</span></summary>
+      <ul class="goal-tasks-list" aria-label="${label} – ${title}">${items.map((task) => parentTaskRowMarkup(task, prefix, todayKey)).join("")}</ul>
+    </details>`;
+  }).join("");
+}
+
+function rememberTaskGroups(container) {
+  if (!container) return;
+  // Native toggle events are queued: read live state before replacing nodes,
+  // even when a refresh immediately follows the user's click.
+  container.querySelectorAll("[data-task-group]").forEach((group) => {
+    goalTaskGroups.set(group.dataset.taskGroup, group.open);
+  });
+}
+
+function taskFilterMarkup(parentId, count) {
+  if (count < 8) return "";
+  const value = ui.parentTaskFilter && ui.parentTaskFilter.id === parentId ? ui.parentTaskFilter.query : "";
+  return `
+    <div class="ideas-search atlas-task-filter" role="search">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" data-parent-task-filter="${escapeHtml(parentId)}" value="${escapeHtml(value)}" placeholder="${count} Aufgaben filtern …" aria-label="Aufgaben dieses Eintrags filtern" autocomplete="off" spellcheck="false">
+    </div>`;
+}
+
+function applyParentTaskFilter(container) {
+  if (!container) return;
+  const input = container.querySelector("[data-parent-task-filter]");
+  if (!input) return;
+  const words = fold(input.value).split(/\s+/).filter(Boolean);
+  container.querySelectorAll("[data-task-title]").forEach((row) => {
+    row.hidden = words.length > 0 && !words.every((word) => row.dataset.taskTitle.includes(word));
+  });
+  if (words.length) container.querySelectorAll(".goal-task-group").forEach((group) => { group.open = true; });
+}
+
+function statsMarkup(items) {
+  return items.map(([label, value, hint]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</dd></div>`).join("");
+}
+
+/** Narrow screens show either the index or the detail; wide screens always both. */
+function setAtlasDetail(atlas, showDetail) {
+  if (atlas) atlas.classList.toggle("is-detail", Boolean(showDetail));
+}
+
+function focusAtlasDetail(container) {
+  if (!container) return;
+  const narrow = window.matchMedia("(max-width: 900px)").matches;
+  if (narrow) container.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+}
+
+/** Arrow keys move through an atlas index like a list box. */
+function handleAtlasKeys(event, selector) {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const rows = Array.from(event.currentTarget.querySelectorAll(selector));
+  const index = rows.indexOf(document.activeElement);
+  if (index < 0) return;
+  event.preventDefault();
+  const next = rows[Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)))];
+  if (next) {
+    next.focus();
+    next.click();
+    next.focus();
+  }
+}
+
+/* ---- Ideas atlas --------------------------------------------------------- */
+
+function ideaMetaParts(idea) {
   const category = idea.category ? CATEGORIES[idea.category] : null;
-  const title = escapeHtml(idea.title);
-  const id = escapeHtml(idea.id);
-  const notes = idea.notes ? `<p class="idea-notes">${escapeHtml(idea.notes.length > 160 ? `${idea.notes.slice(0, 157)}…` : idea.notes)}</p>` : "";
   const chip = category
     ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(idea.category)}${escapeHtml(category.label)}</span>`
     : "";
   const converted = idea.convertedTo
     ? `<span class="idea-converted">→ Aufgabe ${idea.convertedTo.day ? `am ${formatDayShort(parseISODate(idea.convertedTo.day))}` : "(ungeplant)"}</span>`
     : "";
+  return [chip, converted, `<span>${idea.archived ? "geparkt " : ""}${ideaAge(idea.createdAt)}</span>`].filter(Boolean);
+}
+
+function ideaRowMarkup(idea) {
+  const title = escapeHtml(idea.title);
+  const id = escapeHtml(idea.id);
+  const selected = ui.selectedIdeaId === idea.id;
+  const category = idea.category ? CATEGORIES[idea.category] : null;
   const { open: openLinked, done: doneLinked } = ideaTasks(idea.id, state.tasks || []);
-  const linkedTasks = [...openLinked, ...doneLinked];
-  const linkedMarkup = linkedTasks.length
-    ? `<ul class="idea-tasks-list" aria-label="Aufgaben zu „${title}“">${linkedTasks.map((t) => {
-      const tid = escapeHtml(t.id);
-      const tTitle = escapeHtml(t.title);
-      const dayLabel = isISODate(t.day) ? formatDayShort(parseISODate(t.day)) : "Ungeplant";
-      return `
-        <li class="linked-task-item ${t.done ? "is-done" : ""} ${!t.day ? "is-unscheduled" : ""}">
-          <button type="button" class="linked-task-check" data-idea-complete-task="${tid}" aria-label="${escapeHtml(t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ erledigen`)}" aria-pressed="${t.done}">
-            <span aria-hidden="true">${t.done ? "✓" : "○"}</span>
-          </button>
-          <button type="button" class="linked-task-open ${t.done ? "is-done" : ""}" data-idea-open-task="${tid}">
-            <span class="linked-task-title">${tTitle}</span>
-            <span class="linked-task-day ${!t.day ? "is-unscheduled" : ""}">${escapeHtml(dayLabel)}</span>
-          </button>
-          ${!t.day && !t.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-idea-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
-        </li>`;
-    }).join("")}</ul>`
+  const total = openLinked.length + doneLinked.length;
+  const percent = total ? Math.round((doneLinked.length / total) * 100) : 0;
+  const side = total
+    ? `<span class="atlas-row-side" aria-label="${doneLinked.length} von ${total} Aufgaben erledigt"><span class="atlas-ring is-small" style="--p:${percent}" aria-hidden="true"></span><small>${doneLinked.length}/${total}</small></span>`
     : "";
-  const meta = [chip, converted, `<span>${idea.archived ? "geparkt " : ""}${ideaAge(idea.createdAt)}</span>`].filter(Boolean).join('<span aria-hidden="true">·</span>');
-  const actions = idea.archived
-    ? `${idea.convertedTo ? "" : `<button type="button" class="triage-btn" data-idea-action="restore" data-idea-id="${id}" aria-label="„${title}“ zurück in die Inbox">Zurückholen</button>`}
-       <button type="button" class="triage-btn is-quiet" data-idea-action="delete" data-idea-id="${id}" aria-label="„${title}“ endgültig löschen">Löschen</button>`
-    : `<button type="button" class="triage-btn" data-idea-action="add-task" data-idea-id="${id}" aria-label="Aufgabe zu „${title}“ anlegen">+ Aufgabe</button>
-       <button type="button" class="triage-btn is-primary" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
-       <button type="button" class="triage-btn" data-idea-action="to-goal" data-idea-id="${id}" aria-label="„${title}“ in ein Ziel umwandeln">In Ziel umwandeln</button>
-       <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
   return `
-    <li class="idea-row ${idea.archived ? "is-archived" : ""}" data-idea-row="${id}">
-      <div class="idea-copy">
-        <button type="button" class="idea-open" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ ansehen und bearbeiten" aria-describedby="idea-meta-${id}"><strong>${title}</strong></button>
-        ${notes}
-        <small class="idea-meta" id="idea-meta-${id}">${meta}</small>
-        ${linkedMarkup}
-        ${linkedTasks.length ? `<button type="button" class="triage-btn copy-titles" data-copy-titles="${id}">Aufgabentitel kopieren</button>` : ""}
-      </div>
-      <div class="idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
+    <li class="idea-row atlas-item ${idea.archived ? "is-archived" : ""} ${selected ? "is-selected" : ""}" data-idea-row="${id}">
+      <button type="button" class="atlas-row idea-open" data-idea-select="${id}" aria-current="${selected ? "true" : "false"}" aria-describedby="idea-meta-${id}">
+        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${categoryIcon(idea.category || "sonstiges")}</span>
+        <span class="atlas-row-main">
+          <strong>${title}</strong>
+          <small class="idea-meta" id="idea-meta-${id}">${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</small>
+        </span>
+        ${side}
+      </button>
     </li>`;
+}
+
+function ideaDetailMarkup(idea) {
+  const title = escapeHtml(idea.title);
+  const id = escapeHtml(idea.id);
+  const { open: openLinked, done: doneLinked } = ideaTasks(idea.id, state.tasks || []);
+  const linked = [...openLinked, ...doneLinked];
+  const actions = idea.archived
+    ? `${idea.convertedTo ? "" : `<button type="button" class="triage-btn is-primary" data-idea-action="restore" data-idea-id="${id}" aria-label="„${title}“ zurück in die Inbox">Zurückholen</button>`}
+       <button type="button" class="triage-btn" data-idea-action="edit" data-idea-id="${id}">Ansehen</button>
+       ${linked.length ? `<button type="button" class="triage-btn" data-idea-action="dashboard" data-idea-id="${id}"><svg class="icon" aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</button>` : ""}
+       <button type="button" class="triage-btn is-quiet" data-idea-action="delete" data-idea-id="${id}" aria-label="„${title}“ endgültig löschen">Löschen</button>`
+    : `<button type="button" class="triage-btn is-primary" data-idea-action="add-task" data-idea-id="${id}" aria-label="Aufgabe zu „${title}“ anlegen">+ Aufgabe</button>
+       <button type="button" class="triage-btn" data-idea-action="convert" data-idea-id="${id}" aria-label="„${title}“ als Aufgabe planen">Zur Aufgabe</button>
+       <button type="button" class="triage-btn" data-idea-action="to-goal" data-idea-id="${id}" aria-label="„${title}“ in ein Ziel umwandeln">In Ziel umwandeln</button>
+       <button type="button" class="triage-btn" data-idea-action="dashboard" data-idea-id="${id}"><svg class="icon" aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</button>
+       <button type="button" class="triage-btn" data-idea-action="edit" data-idea-id="${id}">Bearbeiten</button>
+       <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
+  const groups = [
+    ["open", "Offen", openLinked],
+    ["done", "Erledigt", doneLinked],
+  ];
+  const percent = linked.length ? Math.round((doneLinked.length / linked.length) * 100) : 0;
+  return `
+    <article class="atlas-card idea-detail ${idea.archived ? "is-archived" : ""}" data-idea-detail="${id}">
+      <button type="button" class="atlas-back" data-atlas-back="ideas"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ideen</button>
+      <header class="atlas-card-head">
+        <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
+        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${title}</button></h2>
+        ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
+      </header>
+      <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
+      ${linked.length ? `
+        <section class="atlas-progress" aria-label="Fortschritt: ${percent} Prozent">
+          <div class="goal-progress-row"><span>${doneLinked.length} von ${linked.length} ${plural(linked.length, "Aufgabe", "Aufgaben")} erledigt</span><strong>${percent} %</strong></div>
+          ${taskMosaicMarkup(linked)}
+        </section>
+        <div class="atlas-task-tools">
+          ${taskFilterMarkup(idea.id, linked.length)}
+          <button type="button" class="triage-btn copy-titles" data-copy-titles="${id}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Aufgabentitel kopieren</button>
+        </div>
+        ${parentTaskGroupsMarkup(idea, groups, "idea")}`
+    : `<p class="atlas-empty-tasks">${idea.archived ? "Keine verknüpften Aufgaben." : "Noch keine Aufgaben. Mit <strong>+ Aufgabe</strong> legst du Schritte an, die ungeplant bleiben, bis du ihnen einen Tag gibst."}</p>`}
+    </article>`;
 }
 
 function renderIdeas() {
@@ -4954,8 +5165,9 @@ function renderIdeas() {
   const ideas = state.ideas || [];
   const query = ui.ideaQuery.trim();
   const { open, archived } = partitionIdeas(filterIdeas(ideas, query));
-  const totalOpen = ideas.filter((idea) => isPlainIdea(idea) && !idea.archived).length;
-  const totalArchived = ideas.filter((idea) => isPlainIdea(idea) && idea.archived).length;
+  const plain = ideas.filter((idea) => isPlainIdea(idea));
+  const totalOpen = plain.filter((idea) => !idea.archived).length;
+  const totalArchived = plain.filter((idea) => idea.archived).length;
 
   if (dom.ideaSearch.value !== ui.ideaQuery) dom.ideaSearch.value = ui.ideaQuery;
   dom.ideaSearchClear.hidden = !query;
@@ -4963,6 +5175,22 @@ function renderIdeas() {
     ? `${open.length + archived.length} ${plural(open.length + archived.length, "Treffer", "Treffer")} zu „${query}“`
     : `${totalOpen} ${plural(totalOpen, "Idee", "Ideen")} geparkt`;
 
+  const visible = [...open, ...archived];
+  if (!visible.some((idea) => idea.id === ui.selectedIdeaId)) {
+    ui.selectedIdeaId = open.length ? open[0].id : null;
+  }
+  const selected = ui.selectedIdeaId ? ideaById(ui.selectedIdeaId) : null;
+
+  if (dom.ideasStats) {
+    const withTasks = plain.filter((idea) => !idea.archived && (state.tasks || []).some((task) => task.ideaId === idea.id)).length;
+    dom.ideasStats.innerHTML = statsMarkup([
+      ["Inbox", totalOpen],
+      ["Mit Aufgaben", withTasks],
+      ["Archiv", totalArchived],
+    ]);
+  }
+
+  rememberTaskGroups(dom.ideaDetail);
   dom.ideasList.innerHTML = open.map(ideaRowMarkup).join("");
   dom.ideasEmpty.hidden = open.length > 0;
   dom.ideasEmpty.textContent = query
@@ -4973,6 +5201,15 @@ function renderIdeas() {
   dom.ideasArchiveCount.textContent = String(query ? archived.length : totalArchived);
   dom.ideasArchiveList.innerHTML = archived.map(ideaRowMarkup).join("");
   if (query && archived.length && !open.length) dom.ideasArchive.open = true;
+  if (selected && selected.archived) dom.ideasArchive.open = true;
+
+  if (dom.ideaDetail) {
+    dom.ideaDetail.innerHTML = selected
+      ? ideaDetailMarkup(selected)
+      : '<div class="atlas-placeholder"><p>Wähle links eine Idee, um ihre Aufgaben und Aktionen zu sehen.</p></div>';
+    applyParentTaskFilter(dom.ideaDetail);
+  }
+  setAtlasDetail(dom.ideasAtlas, ui.atlasDetail.ideas && selected);
 }
 
 /** Adds a parked idea (with undo) and returns it. */
@@ -5110,6 +5347,7 @@ function closeDialogNow(dialog) {
   else if (dialog === dom.ideaDialog) closeIdeaDialog();
   else if (dialog === dom.moveDialog) closeMoveDialog();
   else if (dialog === dom.importPreviewDialog) closeImportPreview();
+  else if (dialog === dom.dashboardDialog) closeDashboard();
   else if (dialog.open) dialog.close();
   // The browser moves focus out of a closed dialog only at its next render;
   // until then the next key (e.g. "I") would land in a hidden field.
@@ -5167,6 +5405,9 @@ function setIdeaArchived(ideaId, archived) {
   if (!idea) return;
   idea.archived = archived;
   idea.updatedAt = Date.now();
+  // Archiving moves on to the next idea in the inbox; restoring keeps it in view.
+  if (archived && ui.selectedIdeaId === ideaId) ui.selectedIdeaId = null;
+  if (!archived) ui.selectedIdeaId = ideaId;
   saveState();
   renderAll();
   showToast(archived ? `„${idea.title}“ archiviert.` : `„${idea.title}“ ist zurück in der Inbox.`, {
@@ -5223,7 +5464,29 @@ function convertIdea(ideaId) {
   openTaskDialog(null, isoDate(new Date()), { fromIdea: idea.id });
 }
 
+function selectIdea(ideaId) {
+  ui.selectedIdeaId = ideaId;
+  ui.atlasDetail.ideas = true;
+  renderIdeas();
+  focusAtlasDetail(dom.ideaDetail);
+}
+
 function handleIdeaListClick(event) {
+  const selectBtn = event.target.closest("[data-idea-select]");
+  if (selectBtn) {
+    selectIdea(selectBtn.dataset.ideaSelect);
+    return;
+  }
+  if (event.target.closest("[data-atlas-back]")) {
+    ui.atlasDetail.ideas = false;
+    renderIdeas();
+    return;
+  }
+  const mosaic = event.target.closest("[data-mosaic-task]");
+  if (mosaic) {
+    openTaskDialog(mosaic.dataset.mosaicTask);
+    return;
+  }
   const completeBtn = event.target.closest("[data-idea-complete-task]");
   if (completeBtn) {
     const task = taskById(completeBtn.dataset.ideaCompleteTask);
@@ -5244,17 +5507,14 @@ function handleIdeaListClick(event) {
     return;
   }
   const button = event.target.closest("[data-idea-action]");
-  if (!button) {
-    const row = event.target.closest("[data-idea-row]");
-    if (row && !event.target.closest("button, a, .idea-actions")) openIdeaDialog(row.dataset.ideaRow);
-    return;
-  }
+  if (!button) return;
   const ideaId = button.dataset.ideaId;
   const action = button.dataset.ideaAction;
   if (action === "edit") openIdeaDialog(ideaId);
   else if (action === "add-task") openTaskDialog(null, defaultDayForNewTask(), { fromIdeaTask: ideaId });
   else if (action === "convert") convertIdea(ideaId);
   else if (action === "to-goal") convertIdeaToGoalAndOpen(ideaId);
+  else if (action === "dashboard") openDashboard(ideaId);
   else if (action === "archive") setIdeaArchived(ideaId, true);
   else if (action === "restore") setIdeaArchived(ideaId, false);
   else if (action === "delete") deleteIdea(ideaId);
@@ -5283,6 +5543,8 @@ dom.ideaSearchClear.addEventListener("click", () => {
 });
 dom.ideasList.addEventListener("click", handleIdeaListClick);
 dom.ideasArchiveList.addEventListener("click", handleIdeaListClick);
+if (dom.ideaDetail) dom.ideaDetail.addEventListener("click", handleIdeaListClick);
+[dom.ideasList, dom.ideasArchiveList].forEach((list) => list.addEventListener("keydown", (event) => handleAtlasKeys(event, "[data-idea-select]")));
 dom.ideaForm.addEventListener("submit", saveIdeaFromDialog);
 dom.ideaTitle.addEventListener("input", () => dom.ideaTitle.setCustomValidity(""));
 dom.ideaDialog.querySelectorAll("[data-close-idea]").forEach((button) => button.addEventListener("click", closeIdeaDialog));
@@ -5388,12 +5650,14 @@ function convertIdeaToGoalAndOpen(ideaId) {
     return null;
   }
   if (outcome.alreadyGoal) {
+    ui.selectedGoalId = outcome.goal.id;
     ui.view = "goals";
     applyView("goals");
     showToast(`„${outcome.goal.title}“ ist bereits ein Ziel.`);
     return outcome.goal;
   }
   state.ideas[index] = outcome.goal;
+  ui.selectedGoalId = outcome.goal.id;
   const migratedTaskIds = [];
   (state.tasks || []).forEach((task) => {
     if (task.ideaId === ideaId) {
@@ -5428,6 +5692,37 @@ function convertIdeaToGoalAndOpen(ideaId) {
   return outcome.goal;
 }
 
+function runwayStatus(runway) {
+  if (!runway) return { text: "", tone: "ok" };
+  if (runway.status === RUNWAY_STATUS.achieved) return { text: "Alle Aufgaben erledigt", tone: "ok" };
+  if (runway.status === RUNWAY_STATUS.past) return { text: `Zieldatum vorbei (${formatDayShort(parseISODate(runway.targetDate))})`, tone: "over" };
+  if (runway.status === RUNWAY_STATUS.overrun) {
+    return {
+      tone: "over",
+      text: runway.extrapolated
+        ? `Braucht ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · Luft ~${formatDuration((runway.weeklySlack || 0) * 60, "short")}/Wo`
+        : `Bis ${formatDayShort(parseISODate(runway.targetDate))} fehlen ≈ ${formatDuration(runway.shortfallMinutes * 60, "short")}`,
+    };
+  }
+  if (runway.status === RUNWAY_STATUS.tight) {
+    return {
+      tone: "tight",
+      text: runway.extrapolated
+        ? `Knapp: ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo nötig`
+        : `Knapp bis ${formatDayShort(parseISODate(runway.targetDate))} (${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Reserve)`,
+    };
+  }
+  if (runway.status === RUNWAY_STATUS.onTrack) {
+    return {
+      tone: "ok",
+      text: runway.extrapolated
+        ? `Auf Kurs (≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · über 3 Wo geschätzt)`
+        : `Passt bis ${formatDayShort(parseISODate(runway.targetDate))} (+${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Luft)`,
+    };
+  }
+  return { text: "", tone: "ok" };
+}
+
 function runwaySummaryMarkup(goal, runway) {
   if (!runway) return "";
   const timeParts = [];
@@ -5436,32 +5731,7 @@ function runwaySummaryMarkup(goal, runway) {
   if (runway.unplannedCount > 0) {
     timeParts.push(`${runway.unplannedCount} ungeplant`);
   }
-
-  let statusText = "";
-  let tone = "ok";
-  if (runway.status === RUNWAY_STATUS.achieved) {
-    statusText = "Alle Aufgaben erledigt";
-    tone = "ok";
-  } else if (runway.status === RUNWAY_STATUS.past) {
-    statusText = `Zieldatum vorbei (${formatDayShort(parseISODate(runway.targetDate))})`;
-    tone = "over";
-  } else if (runway.status === RUNWAY_STATUS.overrun) {
-    tone = "over";
-    statusText = runway.extrapolated
-      ? `Braucht ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · Luft ~${formatDuration((runway.weeklySlack || 0) * 60, "short")}/Wo`
-      : `Bis ${formatDayShort(parseISODate(runway.targetDate))} fehlen ≈ ${formatDuration(runway.shortfallMinutes * 60, "short")}`;
-  } else if (runway.status === RUNWAY_STATUS.tight) {
-    tone = "tight";
-    statusText = runway.extrapolated
-      ? `Knapp: ≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo nötig`
-      : `Knapp bis ${formatDayShort(parseISODate(runway.targetDate))} (${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Reserve)`;
-  } else if (runway.status === RUNWAY_STATUS.onTrack) {
-    tone = "ok";
-    statusText = runway.extrapolated
-      ? `Auf Kurs (≈ ${formatDuration(runway.requiredMinutesPerWeek * 60, "short")}/Wo · über 3 Wo geschätzt)`
-      : `Passt bis ${formatDayShort(parseISODate(runway.targetDate))} (+${formatDuration(Math.max(0, runway.reserveMinutes) * 60, "short")} Luft)`;
-  }
-
+  const { text: statusText, tone } = runwayStatus(runway);
   const lineParts = [
     timeParts.length ? `<span>${escapeHtml(timeParts.join(" · "))}</span>` : "",
     statusText ? `<span class="goal-runway-status is-${tone}">${escapeHtml(statusText)}</span>` : "",
@@ -5481,7 +5751,40 @@ function runwaySummaryMarkup(goal, runway) {
     </div>`;
 }
 
-const goalTaskGroups = new Map();
+const GOAL_SORTS = {
+  progress: (a, b) => a.progress.percent - b.progress.percent || b.progress.open - a.progress.open,
+  open: (a, b) => b.progress.open - a.progress.open || a.goal.title.localeCompare(b.goal.title, "de"),
+  recent: (a, b) => (b.goal.updatedAt || 0) - (a.goal.updatedAt || 0),
+  title: (a, b) => a.goal.title.localeCompare(b.goal.title, "de"),
+};
+
+function goalRowMarkup(entry, runway) {
+  const { goal, progress } = entry;
+  const id = escapeHtml(goal.id);
+  const status = goal.goalStatus || "active";
+  const selected = ui.selectedGoalId === goal.id;
+  const category = goal.category ? CATEGORIES[goal.category] : null;
+  const flag = runway && (runway.status === RUNWAY_STATUS.overrun || runway.status === RUNWAY_STATUS.past)
+    ? '<span class="atlas-flag is-over" title="Zeitplan reicht nicht">!</span>'
+    : (runway && runway.status === RUNWAY_STATUS.tight ? '<span class="atlas-flag is-tight" title="Zeitplan knapp">~</span>' : "");
+  const meta = [
+    `<span class="atlas-status is-${escapeHtml(status)}">${escapeHtml(GOAL_STATUSES[status] || "Aktiv")}</span>`,
+    category ? `<span>${escapeHtml(category.label)}</span>` : "",
+    progress.total ? `<span>${progress.open} offen</span>` : "<span>keine Aufgaben</span>",
+    goal.targetDate ? `<span>bis ${escapeHtml(formatDayShort(parseISODate(goal.targetDate)))}</span>` : "",
+  ].filter(Boolean).join('<span aria-hidden="true">·</span>');
+  return `
+    <li class="atlas-item goal-row is-${escapeHtml(status)} ${selected ? "is-selected" : ""}">
+      <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
+        <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
+        <span class="atlas-row-main">
+          <strong>${escapeHtml(goal.title)}</strong>
+          <small>${meta}</small>
+        </span>
+        <span class="atlas-row-pct">${flag}${progress.total ? `${progress.percent}%` : "–"}</span>
+      </button>
+    </li>`;
+}
 
 function goalCardMarkup(goal, runway = null) {
   const id = escapeHtml(goal.id);
@@ -5507,65 +5810,44 @@ function goalCardMarkup(goal, runway = null) {
     : "";
 
   const allLinked = [...open, ...done];
-  const taskRows = (items) => items.map((t) => {
-      const tid = escapeHtml(t.id);
-      const tTitle = escapeHtml(t.title);
-      const dayLabel = isISODate(t.day) ? formatDayShort(parseISODate(t.day)) : "Ungeplant";
-      return `
-        <li class="goal-task-item ${t.done ? "is-done" : ""} ${!t.day ? "is-unscheduled" : ""}">
-          <button type="button" class="linked-task-check" data-goal-complete-task="${tid}" aria-label="${escapeHtml(t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ erledigen`)}" aria-pressed="${t.done}">
-            <span aria-hidden="true">${t.done ? "✓" : "○"}</span>
-          </button>
-          <button type="button" class="goal-task-link ${t.done ? "is-done" : ""}" data-goal-open-task="${tid}">
-            <span class="goal-task-title">${tTitle}</span>
-            <span class="goal-task-day ${!t.day ? "is-unscheduled" : ""}">${escapeHtml(dayLabel)}</span>
-          </button>
-          ${!t.day && !t.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-goal-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
-        </li>`;
-    }).join("");
   const groups = [
     ["planned", "Eingeplant", open.filter((t) => t.day)],
     ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
     ["done", "Erledigt", done],
   ];
-  const tasksMarkup = groups.filter(([, , items]) => items.length).map(([key, label, items]) => {
-    const groupId = `${goal.id}:${key}`;
-    const expanded = goalTaskGroups.has(groupId) ? goalTaskGroups.get(groupId) : key !== "done";
-    return `<details class="goal-task-group" data-task-group="${escapeHtml(groupId)}" ${expanded ? "open" : ""}>
-      <summary>${label}<span class="task-group-count">${items.length}</span></summary>
-      <ul class="goal-tasks-list" aria-label="${label} – ${title}">${taskRows(items)}</ul>
-    </details>`;
-  }).join("");
-
-  const runwayMarkup = runwaySummaryMarkup(goal, runway);
 
   return `
-    <article class="goal-card is-${escapeHtml(status)}" data-goal-card="${id}">
-      <div class="goal-card-head">
+    <article class="atlas-card goal-card is-${escapeHtml(status)}" data-goal-card="${id}">
+      <button type="button" class="atlas-back" data-atlas-back="goals"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ziele</button>
+      <header class="atlas-card-head goal-card-head">
         <div class="goal-card-meta">
           <span class="goal-status-pill is-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
           ${catChip}
           ${targetChip}
         </div>
+        <h2 class="atlas-title goal-card-title">${title}</h2>
+        ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
+      </header>
+      <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
+        <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
+        <button type="button" class="triage-btn" data-goal-action="dashboard" data-goal-id="${id}"><svg class="icon" aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</button>
+        <button type="button" class="triage-btn" data-goal-action="edit" data-goal-id="${id}">Bearbeiten</button>
       </div>
-      <h2 class="goal-card-title">${title}</h2>
-      ${goal.notes ? `<p class="goal-card-notes">${escapeHtml(goal.notes)}</p>` : ""}
-      <div class="goal-progress" aria-label="Fortschritt: ${progress.percent} Prozent">
+      <section class="atlas-progress goal-progress" aria-label="Fortschritt: ${progress.percent} Prozent">
         <div class="goal-progress-row">
           <span>${progressText}${timePctSuffix}</span>
           <strong>${progress.percent} %</strong>
         </div>
-        <div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
-          <div class="goal-progress-fill" style="width:${progress.percent}%"></div>
+        ${allLinked.length ? taskMosaicMarkup(allLinked) : `<div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div class="goal-progress-fill" style="width:0%"></div></div>`}
+      </section>
+      ${runwaySummaryMarkup(goal, runway)}
+      ${allLinked.length ? `
+        <div class="atlas-task-tools">
+          ${taskFilterMarkup(goal.id, allLinked.length)}
+          <button type="button" class="triage-btn copy-titles" data-copy-titles="${id}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Aufgabentitel kopieren</button>
         </div>
-      </div>
-      ${runwayMarkup}
-      ${tasksMarkup}
-      <div class="goal-card-actions">
-        <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
-        ${allLinked.length ? `<button type="button" class="triage-btn" data-copy-titles="${id}">Aufgabentitel kopieren</button>` : ""}
-        <button type="button" class="triage-btn" data-goal-action="edit" data-goal-id="${id}">Bearbeiten</button>
-      </div>
+        ${parentTaskGroupsMarkup(goal, groups, "goal")}`
+    : '<p class="atlas-empty-tasks">Noch keine Aufgaben. Mit <strong>+ Aufgabe</strong> legst du Schritte an, die ungeplant bleiben, bis du ihnen einen Tag gibst.</p>'}
     </article>`;
 }
 
@@ -5574,15 +5856,38 @@ function renderGoals() {
   const allGoals = goalsFromIdeas(state.ideas || []);
   const runwayReport = evaluateAllGoalsRunway(state.ideas || [], state.tasks || [], getPlanningContext());
   const filtered = sortGoals(filterGoals(allGoals, { status: ui.goalFilter, query: ui.goalQuery }));
+  const entries = filtered.map((goal) => ({ goal, progress: computeGoalProgress(goal.id, state.tasks || []) }));
+  if (GOAL_SORTS[ui.goalSort]) entries.sort(GOAL_SORTS[ui.goalSort]);
   if (dom.goalSearch && dom.goalSearch.value !== ui.goalQuery) dom.goalSearch.value = ui.goalQuery;
   if (dom.goalSearchClear) dom.goalSearchClear.hidden = !ui.goalQuery.trim();
+  if (dom.goalSort && dom.goalSort.value !== ui.goalSort) dom.goalSort.value = ui.goalSort;
 
   if (dom.goalsStatusFilter) {
+    const counts = { all: allGoals.length };
+    allGoals.forEach((goal) => {
+      const key = goal.goalStatus || "active";
+      counts[key] = (counts[key] || 0) + 1;
+    });
     dom.goalsStatusFilter.querySelectorAll("[data-goal-filter]").forEach((btn) => {
       const active = btn.dataset.goalFilter === ui.goalFilter;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
+      const count = btn.querySelector("[data-goal-filter-count]");
+      if (count) count.textContent = String(counts[btn.dataset.goalFilter] || 0);
     });
+  }
+
+  if (dom.goalsStats) {
+    const activeGoals = allGoals.filter((goal) => (goal.goalStatus || "active") === "active");
+    const activeIds = new Set(activeGoals.map((goal) => goal.id));
+    const activeTasks = (state.tasks || []).filter((task) => activeIds.has(task.goalId));
+    const doneTasks = activeTasks.filter((task) => task.done).length;
+    const unplanned = activeTasks.filter((task) => !task.done && !task.day).length;
+    dom.goalsStats.innerHTML = statsMarkup([
+      ["Aktive Ziele", activeGoals.length],
+      ["Offene Aufgaben", activeTasks.length - doneTasks, unplanned ? `${unplanned} ohne Tag` : ""],
+      ["Erledigt", activeTasks.length ? `${Math.round((doneTasks / activeTasks.length) * 100)} %` : "–", "der aktiven Ziele"],
+    ]);
   }
 
   if (dom.goalsRunwayBanner) {
@@ -5599,13 +5904,28 @@ function renderGoals() {
   if (dom.goalsCount) {
     dom.goalsCount.textContent = `${filtered.length} ${plural(filtered.length, "Ziel", "Ziele")}`;
   }
+  if (!entries.some((entry) => entry.goal.id === ui.selectedGoalId)) {
+    ui.selectedGoalId = entries.length ? entries[0].goal.id : null;
+  }
+  if (dom.goalsIndex) {
+    const grouped = (!ui.goalSort || ui.goalSort === "status") && ui.goalFilter === "all";
+    let lastStatus = null;
+    dom.goalsIndex.innerHTML = entries.map((entry) => {
+      const status = entry.goal.goalStatus || "active";
+      const heading = grouped && status !== lastStatus
+        ? `<li class="atlas-group" role="presentation">${escapeHtml(GOAL_STATUSES[status] || "Aktiv")}</li>`
+        : "";
+      lastStatus = status;
+      return heading + goalRowMarkup(entry, runwayReport.byGoalId.get(entry.goal.id));
+    }).join("");
+  }
   if (dom.goalsList) {
-    // Native toggle events are queued: read live state before replacing nodes,
-    // even when a refresh immediately follows the user's click.
-    dom.goalsList.querySelectorAll("[data-task-group]").forEach((group) => {
-      goalTaskGroups.set(group.dataset.taskGroup, group.open);
-    });
-    dom.goalsList.innerHTML = filtered.map((goal) => goalCardMarkup(goal, runwayReport.byGoalId.get(goal.id))).join("");
+    rememberTaskGroups(dom.goalsList);
+    const selected = ui.selectedGoalId ? goalById(ui.selectedGoalId) : null;
+    dom.goalsList.innerHTML = selected
+      ? goalCardMarkup(selected, runwayReport.byGoalId.get(selected.id))
+      : "";
+    applyParentTaskFilter(dom.goalsList);
   }
   if (dom.goalsEmpty) {
     dom.goalsEmpty.hidden = filtered.length > 0;
@@ -5613,6 +5933,17 @@ function renderGoals() {
       ? "Noch keine Ziele angelegt. Wandle eine Idee aus der Inbox in ein Ziel um oder lege oben ein neues Ziel an."
       : "Keine Ziele passend zu diesem Filter gefunden.";
   }
+  if (dom.goalsAtlas) {
+    dom.goalsAtlas.classList.toggle("is-empty", filtered.length === 0);
+    setAtlasDetail(dom.goalsAtlas, ui.atlasDetail.goals && ui.selectedGoalId);
+  }
+}
+
+function selectGoal(goalId) {
+  ui.selectedGoalId = goalId;
+  ui.atlasDetail.goals = true;
+  renderGoals();
+  focusAtlasDetail(dom.goalsList);
 }
 
 function renderGoalDialogRunway() {
@@ -5770,6 +6101,7 @@ function saveGoalFromDialog(event) {
     if (created) {
       state.ideas = state.ideas || [];
       state.ideas.push(created);
+      ui.selectedGoalId = created.id;
     }
   }
   state.isDemo = false;
@@ -5838,8 +6170,31 @@ if (dom.goalSearchClear) {
     dom.goalSearch.focus();
   });
 }
+if (dom.goalsIndex) {
+  dom.goalsIndex.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-goal-select]");
+    if (row) selectGoal(row.dataset.goalSelect);
+  });
+  dom.goalsIndex.addEventListener("keydown", (event) => handleAtlasKeys(event, "[data-goal-select]"));
+}
+if (dom.goalSort) {
+  dom.goalSort.addEventListener("change", () => {
+    ui.goalSort = dom.goalSort.value;
+    renderGoals();
+  });
+}
 if (dom.goalsList) {
   dom.goalsList.addEventListener("click", (event) => {
+    if (event.target.closest("[data-atlas-back]")) {
+      ui.atlasDetail.goals = false;
+      renderGoals();
+      return;
+    }
+    const mosaic = event.target.closest("[data-mosaic-task]");
+    if (mosaic) {
+      openTaskDialog(mosaic.dataset.mosaicTask);
+      return;
+    }
     const completeBtn = event.target.closest("[data-goal-complete-task]");
     if (completeBtn) {
       const task = taskById(completeBtn.dataset.goalCompleteTask);
@@ -5871,6 +6226,7 @@ if (dom.goalsList) {
     const gid = actionBtn.dataset.goalId;
     const action = actionBtn.dataset.goalAction;
     if (action === "edit") openGoalDialog(gid);
+    else if (action === "dashboard") openDashboard(gid);
     else if (action === "add-task") openTaskDialog(null, defaultDayForNewTask(), { fromGoal: gid });
   });
 }
@@ -5907,10 +6263,310 @@ document.addEventListener("click", (event) => {
   event.stopPropagation();
   const gid = chip.dataset.openGoal;
   ui.goalFilter = "all";
+  ui.goalQuery = "";
+  ui.selectedGoalId = gid;
+  ui.atlasDetail.goals = true;
+  if (dom.dashboardDialog && dom.dashboardDialog.open) closeDashboard();
   ui.view = "goals";
   applyView("goals");
+  renderGoals();
   const card = dom.goalsList && dom.goalsList.querySelector(`[data-goal-card="${CSS.escape(gid)}"]`);
   if (card) card.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
+});
+
+/* --------------------------------------------------------------------------
+   Zielcockpit: optional dashboard for one goal or idea. The model is pure
+   (goal-dashboard.js), the markup too (goal-dashboard-view.js); here only the
+   dialog, a few interactions and the one mutation it offers: dependencies.
+   -------------------------------------------------------------------------- */
+
+const dashboardUi = {
+  parentId: null,
+  selected: null,
+  historyTypes: new Set(HISTORY_TYPES),
+  historyAll: false,
+  filter: "",
+};
+
+function openDashboard(parentId) {
+  const parent = ideaById(parentId);
+  if (!parent || !dom.dashboardDialog) return;
+  if (dashboardUi.parentId !== parentId) {
+    dashboardUi.selected = null;
+    dashboardUi.historyAll = false;
+    dashboardUi.filter = "";
+    dashboardUi.historyTypes = new Set(HISTORY_TYPES);
+  }
+  dashboardUi.parentId = parentId;
+  if (!dom.dashboardDialog.open) dom.dashboardDialog.showModal();
+  document.body.classList.add("modal-open");
+  dom.dashboardBody.scrollTop = 0;
+  renderDashboard();
+  const heading = document.getElementById("dashboardHeading");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+function closeDashboard() {
+  if (dom.dashboardDialog && dom.dashboardDialog.open) dom.dashboardDialog.close();
+  document.body.classList.remove("modal-open");
+}
+
+function renderDashboard() {
+  if (!dom.dashboardDialog || !dom.dashboardDialog.open) return;
+  const parent = ideaById(dashboardUi.parentId);
+  if (!parent) {
+    closeDashboard();
+    return;
+  }
+  const now = Date.now();
+  const model = buildDashboardModel({
+    parent,
+    tasks: state.tasks || [],
+    sessions: state.sessions || [],
+    todayKey: isoDate(new Date(now)),
+    now,
+  });
+  if (dashboardUi.selected && !model.items.some((item) => item.task.id === dashboardUi.selected)) dashboardUi.selected = null;
+  let runwayText = "";
+  if (isGoal(parent)) {
+    const runway = evaluateAllGoalsRunway(state.ideas || [], state.tasks || [], getPlanningContext()).byGoalId.get(parent.id);
+    const status = runwayStatus(runway);
+    if (status.text) runwayText = `Ziel-Flugbahn: ${status.text}.`;
+  }
+  const scroll = dom.dashboardBody.scrollTop;
+  const graphScroll = dom.dashboardBody.querySelector("[data-dash-graph]");
+  const graphLeft = graphScroll ? graphScroll.scrollLeft : 0;
+  const graphTop = graphScroll ? graphScroll.scrollTop : 0;
+  dom.dashboardBody.innerHTML = dashboardMarkup(model, {
+    allTasks: state.tasks || [],
+    selectedId: dashboardUi.selected,
+    historyTypes: dashboardUi.historyTypes,
+    historyAll: dashboardUi.historyAll,
+    runwayText,
+  });
+  dom.dashboardBody.scrollTop = scroll;
+  const newGraph = dom.dashboardBody.querySelector("[data-dash-graph]");
+  if (newGraph) {
+    newGraph.scrollLeft = graphLeft;
+    newGraph.scrollTop = graphTop;
+  }
+  const filter = dom.dashboardBody.querySelector("[data-dash-filter]");
+  if (filter) {
+    filter.value = dashboardUi.filter;
+    applyDashboardFilter();
+  }
+  highlightDashboardChain(dashboardUi.selected);
+  return newGraph;
+}
+
+/** Brings the selected node into the visible part of a large graph. */
+function revealDashboardNode(id) {
+  const scroller = dom.dashboardBody.querySelector("[data-dash-graph]");
+  const node = id && scroller ? scroller.querySelector(`[data-dash-node="${CSS.escape(id)}"]`) : null;
+  if (!node) return;
+  const box = node.getBBox();
+  const svg = scroller.querySelector("svg");
+  const scale = svg.getBoundingClientRect().width / Number(svg.getAttribute("width"));
+  const matrix = node.transform.baseVal.consolidate();
+  const x = (matrix ? matrix.matrix.e : 0) * scale;
+  const y = (matrix ? matrix.matrix.f : 0) * scale;
+  scroller.scrollTo({ left: Math.max(0, x - (scroller.clientWidth - box.width) / 2), top: Math.max(0, y - (scroller.clientHeight - box.height) / 2), behavior: "auto" });
+}
+
+function applyDashboardFilter() {
+  const words = fold(dashboardUi.filter).split(/\s+/).filter(Boolean);
+  dom.dashboardBody.querySelectorAll("[data-dash-search]").forEach((card) => {
+    card.hidden = words.length > 0 && !words.every((word) => fold(card.dataset.dashSearch).includes(word));
+  });
+}
+
+/** Marks the whole chain (all prerequisites and all dependents) of the selected node. */
+function highlightDashboardChain(id) {
+  const svg = dom.dashboardBody.querySelector(".dash-graph");
+  if (!svg) return;
+  svg.classList.toggle("has-selection", Boolean(id));
+  if (!id) return;
+  const edges = Array.from(svg.querySelectorAll("[data-edge-from]")).map((edge) => ({ from: edge.dataset.edgeFrom, to: edge.dataset.edgeTo }));
+  const { up, down } = dependencyChain({ edges }, id);
+  svg.querySelectorAll("[data-dash-node]").forEach((node) => {
+    const nid = node.dataset.dashNode;
+    node.classList.toggle("is-upstream", up.has(nid));
+    node.classList.toggle("is-downstream", down.has(nid));
+  });
+  svg.querySelectorAll("[data-edge-from]").forEach((edge) => {
+    const inChain = (edge.dataset.edgeTo === id || up.has(edge.dataset.edgeTo)) && (up.has(edge.dataset.edgeFrom))
+      || (edge.dataset.edgeFrom === id || down.has(edge.dataset.edgeFrom)) && down.has(edge.dataset.edgeTo);
+    edge.classList.toggle("is-chain", Boolean(inChain));
+  });
+}
+
+function setTaskDependencies(taskId, ids, message) {
+  const task = (state.tasks || []).find((item) => item.id === taskId);
+  if (!task) return;
+  const before = Array.isArray(task.dependsOn) ? task.dependsOn.slice() : [];
+  task.dependsOn = normalizeDependsOn(ids, taskId) || [];
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(message, {
+    label: "Rückgängig",
+    action: () => {
+      const current = (state.tasks || []).find((item) => item.id === taskId);
+      if (!current) return;
+      current.dependsOn = before;
+      saveState();
+      renderAll();
+    },
+  });
+}
+
+function addTaskDependency(taskId, prerequisiteId) {
+  const task = taskById(taskId);
+  const prerequisite = taskById(prerequisiteId);
+  if (!task || !prerequisite) return;
+  if (wouldCreateCycle(state.tasks || [], taskId, prerequisiteId)) {
+    showToast("Diese Verbindung würde einen Kreis bilden und wurde nicht angelegt.");
+    return;
+  }
+  const current = Array.isArray(task.dependsOn) ? task.dependsOn : [];
+  if (current.includes(prerequisiteId)) return;
+  if (current.length >= DEPENDENCY_LIMIT) {
+    showToast(`Eine Aufgabe kann auf höchstens ${DEPENDENCY_LIMIT} andere aufbauen.`);
+    return;
+  }
+  dashboardUi.selected = taskId;
+  setTaskDependencies(taskId, [...current, prerequisiteId], `„${task.title}“ baut jetzt auf „${prerequisite.title}“ auf.`);
+}
+
+function updateDashboardCursor(chart, event) {
+  const points = JSON.parse(chart.dataset.points || "[]");
+  if (!points.length) return;
+  const rect = chart.getBoundingClientRect();
+  const total = Number(chart.dataset.total);
+  const left = Number(chart.dataset.left);
+  const width = Number(chart.dataset.width);
+  const x = ((event.clientX - rect.left) / rect.width) * total;
+  const ratio = Math.max(0, Math.min(1, (x - left) / width));
+  const index = points.length === 1 ? 0 : Math.round(ratio * (points.length - 1));
+  const [day, created, done] = points[index];
+  const cursorX = left + (points.length === 1 ? width : (index / (points.length - 1)) * width);
+  const cursor = chart.querySelector("[data-dash-cursor]");
+  cursor.setAttribute("x1", cursorX);
+  cursor.setAttribute("x2", cursorX);
+  cursor.hidden = false;
+  const tooltip = chart.querySelector("[data-dash-tooltip]");
+  const open = created - done;
+  const percent = created ? Math.round((done / created) * 100) : 0;
+  tooltip.innerHTML = `<strong>${escapeHtml(formatDayShort(parseISODate(day)))}</strong>
+    <span>${created} angelegt · ${done} erledigt</span><span>${open} offen · ${percent} %</span>`;
+  tooltip.hidden = false;
+  const px = (cursorX / total) * rect.width;
+  tooltip.style.left = `${Math.min(Math.max(px, 70), rect.width - 70)}px`;
+}
+
+function handleDashboardClick(event) {
+  const anchor = event.target.closest(".dash-nav a");
+  if (anchor) {
+    event.preventDefault();
+    const target = dom.dashboardBody.querySelector(anchor.getAttribute("href"));
+    if (target) target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+    return;
+  }
+  const openTask = event.target.closest("[data-dash-open-task]");
+  if (openTask) {
+    openTaskDialog(openTask.dataset.dashOpenTask);
+    return;
+  }
+  const select = event.target.closest("[data-dash-select]");
+  if (select) {
+    dashboardUi.selected = select.dataset.dashSelect || null;
+    renderDashboard();
+    revealDashboardNode(dashboardUi.selected);
+    if (dashboardUi.selected && !select.closest("#dashGraph")) {
+      const graph = dom.dashboardBody.querySelector("#dashGraph");
+      if (graph) graph.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+    }
+    return;
+  }
+  const node = event.target.closest("[data-dash-node]");
+  if (node) {
+    const id = node.dataset.dashNode;
+    dashboardUi.selected = dashboardUi.selected === id ? null : id;
+    renderDashboard();
+    return;
+  }
+  const remove = event.target.closest("[data-dash-remove-dep]");
+  if (remove) {
+    const task = taskById(remove.dataset.dashRemoveDep);
+    const prerequisite = taskById(remove.dataset.dep);
+    if (!task) return;
+    setTaskDependencies(task.id, (task.dependsOn || []).filter((id) => id !== remove.dataset.dep),
+      `Verbindung zu „${prerequisite ? prerequisite.title : "Vorgänger"}“ entfernt.`);
+    return;
+  }
+  const type = event.target.closest("[data-dash-history-type]");
+  if (type) {
+    const key = type.dataset.dashHistoryType;
+    if (dashboardUi.historyTypes.has(key)) dashboardUi.historyTypes.delete(key);
+    else dashboardUi.historyTypes.add(key);
+    renderDashboard();
+    return;
+  }
+  if (event.target.closest("[data-dash-history-all]")) {
+    dashboardUi.historyAll = true;
+    renderDashboard();
+  }
+}
+
+if (dom.dashboardDialog) {
+  dom.dashboardBody.addEventListener("click", handleDashboardClick);
+  dom.dashboardBody.addEventListener("keydown", (event) => {
+    const node = event.target.closest("[data-dash-node]");
+    if (node && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  });
+  dom.dashboardBody.addEventListener("submit", (event) => {
+    const form = event.target;
+    event.preventDefault();
+    if (form.matches("[data-dash-add-dep]")) {
+      const prerequisite = form.elements.prerequisite.value;
+      if (prerequisite) addTaskDependency(form.dataset.dashAddDep, prerequisite);
+    } else if (form.matches("[data-dash-link-form]")) {
+      const taskId = form.elements.task.value;
+      const prerequisite = form.elements.prerequisite.value;
+      if (taskId && prerequisite) addTaskDependency(taskId, prerequisite);
+    }
+  });
+  dom.dashboardBody.addEventListener("input", (event) => {
+    if (!event.target.matches("[data-dash-filter]")) return;
+    dashboardUi.filter = event.target.value;
+    applyDashboardFilter();
+  });
+  dom.dashboardBody.addEventListener("pointermove", (event) => {
+    const chart = event.target.closest("[data-dash-chart]");
+    if (chart) updateDashboardCursor(chart, event);
+  });
+  dom.dashboardBody.addEventListener("pointerout", (event) => {
+    const chart = event.target.closest("[data-dash-chart]");
+    if (!chart || (event.relatedTarget && chart.contains(event.relatedTarget))) return;
+    chart.querySelectorAll("[data-dash-tooltip], [data-dash-cursor]").forEach((el) => { el.hidden = true; });
+  });
+  dom.dashboardDialog.querySelectorAll("[data-close-dashboard]").forEach((button) => button.addEventListener("click", closeDashboard));
+  dom.dashboardDialog.addEventListener("close", () => {
+    if (!topOpenDialog()) document.body.classList.remove("modal-open");
+  });
+}
+
+document.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-parent-task-filter]");
+  if (!input) return;
+  ui.parentTaskFilter = { id: input.dataset.parentTaskFilter, query: input.value };
+  applyParentTaskFilter(input.closest(".atlas-detail"));
 });
 
 /* --------------------------------------------------------------------------
@@ -8338,38 +8994,6 @@ if (dom.poolDialog) {
   });
 }
 
-(function initGoalsHorizonFigure() {
-  const stage = document.getElementById("goalsHorizonStage");
-  if (!stage) return;
-  const planes = Array.from(stage.querySelectorAll(".hl-plane"));
-  if (!planes.length) return;
-  const motionOk = () => !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const restHeights = [3, 1.5, 0];
-
-  const applyPose = (activeIdx, tiltX = 0) => {
-    planes.forEach((plane, idx) => {
-      const active = idx === activeIdx;
-      plane.classList.toggle("is-active", active);
-      const lift = active ? -5 : restHeights[idx] || 0;
-      const shift = Math.round((idx - 1) * tiltX * 3);
-      plane.style.transform = motionOk() ? `translate(${shift}px, ${lift}px)` : "";
-    });
-  };
-
-  applyPose(2, 0);
-  stage.addEventListener("pointermove", (event) => {
-    if (!motionOk()) return;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.height || !rect.width) return;
-    const ny = Math.max(0, Math.min(0.999, (event.clientY - rect.top) / rect.height));
-    const nx = ((event.clientX - rect.left) / rect.width) - 0.5;
-    // Fixed rest bands (Hairline Rule 01: never hit-test moving layers)
-    const activeIdx = ny > 0.62 ? 0 : (ny > 0.36 ? 1 : 2);
-    applyPose(activeIdx, nx);
-  });
-  stage.addEventListener("pointerleave", () => applyPose(2, 0));
-}());
-
 if (dom.taskImpactAltBtn) {
   dom.taskImpactAltBtn.addEventListener("click", () => {
     const altDay = dom.taskImpactAltBtn.dataset.altDay;
@@ -8866,6 +9490,13 @@ Object.defineProperties(window, {
   dom: { configurable: true, get: () => dom },
 });
 Object.assign(window, {
+  openDashboard,
+  closeDashboard,
+  addTaskDependency,
+  setTaskDependencies,
+  selectGoal,
+  selectIdea,
+  dashboardUi,
   dayWatcher,
   followAnchor,
   applyDeferral,

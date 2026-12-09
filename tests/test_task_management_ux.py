@@ -143,6 +143,8 @@ def test_planning_cards_keep_labels_inside_at_all_sizes(page, width, theme):
     open_app(page, sample())
     page.evaluate('(theme) => document.documentElement.dataset.theme = theme', theme)
     show_view(page, 'goals')
+    # Narrow screens show the goal index first; choosing a goal opens its detail.
+    page.click('[data-goal-select="g1"]')
     page.click('[data-goal-action="add-task"]')
     issues = page.locator('#taskScheduleMode label').evaluate_all('''labels => labels.flatMap(label => {
       const box = label.getBoundingClientRect(), radio = label.querySelector('input').getBoundingClientRect();
@@ -167,6 +169,14 @@ def test_contrast_across_views_and_new_dialogs(page, theme):
         assert contrast() == [], (theme, view)
     page.click('[data-goal-action="add-task"]')
     assert contrast() == [], (theme, 'task-dialog')
+    page.keyboard.press('Escape')
+    page.click('[data-goal-action="dashboard"]')
+    page.wait_for_selector('#dashboardDialog[open]')
+    assert contrast() == [], (theme, 'cockpit')
+    page.keyboard.press('Escape')
+    show_view(page, 'ideas')
+    page.click('[data-idea-action="dashboard"]')
+    assert contrast() == [], (theme, 'idea-cockpit')
     page.keyboard.press('Escape')
     manager(page)
     assert contrast() == [], (theme, 'categories')
