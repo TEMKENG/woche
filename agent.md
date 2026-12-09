@@ -113,6 +113,8 @@ Bei **jeder Code-, Markup-, Style-, Config-, Build- oder Teständerung `agent.md
 
 ## Letzte Pflege
 
+2026-12-09 (Clipboard-Test): `test_copy_uses_real_browser_clipboard` vereinheitlicht CRLF aus der Windows-Zwischenablage vor dem Vergleich, damit die Quality checks auf `windows-latest` den kopierten Inhalt statt der Zeilenenden prüfen.
+
 2026-12-09 (Tagesabschluss ergänzt): Zweite Übernahme desselben Tages (#61) in den bestehenden Abschnitt `0.1.1 – 2026-12-09` eingeordnet statt einer zweiten Version, gemäß „eine Version pro Übernahmetag“; `changelog:day` kennt dafür keinen Modus, daher Unreleased von Hand in den Tagesabschnitt verschoben, Übernahme-Commits (#60, #61) eingetragen und Links mit `npm run changelog:day -- --links-only` ergänzt. Version bleibt `0.1.1`; kein Merge, Git-Tag oder Release.
 
 2026-12-09 (Zielatlas/Zielcockpit): Ziele- und Ideen-Ansicht als Atlas (Index + Detail, Sortierung, Statuszähler, Aufgabenmosaik, Aufgabenfilter, schmale Breite mit Zurück); optionales Zielcockpit `#dashboardDialog` mit `js/goal-dashboard{,-view}.js` (in `serve.ps1` und `BROWSER_MODULES` registriert); neues Taskfeld `dependsOn`; Textauswahl-Tokens für den Dunkelmodus; Toast als Top-Layer-Popover; versionierter Pre-Commit-Hook. Tests: `tests/test_goal_dashboard.py` (Ziele mit 0/1/30/150/600 Aufgaben, Historienquellen, Graph/Zyklen, Merge, Atlas, Auswahlkontrast, Hook) und angepasste Ideen-/Planungstests. Keine Version vorgezogen; Tagesabschluss erst am Übernahmetag mit `npm run changelog:day`.
