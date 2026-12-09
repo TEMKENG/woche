@@ -18,7 +18,17 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-Noch nichts übernommen.
+### Added
+- **Zielcockpit für Ziele und Ideen:** Optionales Dashboard mit Lagebild (Fortschrittsringe, Aufgabenverteilung, Kennzahlen, Erkenntnisse, „Als Nächstes möglich“), Verlaufskurve und Wochenrhythmus, interaktivem Abhängigkeitsgraphen, Aufgabenboard und filterbarer Historie. Historische Aussagen stammen ausschließlich aus gespeicherten Zeitpunkten, Zeitbuchungen und Änderungsstempeln; fehlende Daten werden als Lücke benannt, nie ergänzt.
+- **Abhängigkeiten zwischen Aufgaben:** Aufgaben können festhalten, auf welchen anderen sie aufbauen (optionales Feld `dependsOn`, synchronisiert wie andere Felder, Kreise werden verhindert, Rückgängig möglich).
+
+### Changed
+- **Ziele und Ideen als Atlas:** Kompakter, sortier- und filterbarer Index mit Fortschrittsringen und Statusgruppen links, das gewählte Ziel bzw. die gewählte Idee mit Aufgabenmosaik, Aufgabenfilter und gruppierten Listen rechts. Bleibt auch bei hunderten Zielen oder Ideen übersichtlich; auf schmalen Bildschirmen wechseln Index und Detail. Die isometrische Kopfgrafik der Ziele entfällt zugunsten von Kennzahlen.
+
+### Fixed
+- **Markierter Text im Dunkelmodus lesbar:** Textauswahl nutzt in beiden Themes ein eigenes Farbpaar mit ausreichendem Kontrast, auch in Eingabefeldern.
+- **Rückgängig über offenen Dialogen:** Die Rückgängig-Meldung bleibt auch über geöffneten Dialogen (z. B. dem Zielcockpit) sichtbar und bedienbar.
+- **Pre-Commit-Hook unter Linux:** Versionierter Hook `.githooks/pre-commit` mit LF-Zeilenenden und Ausführungsrecht, abgesichert durch `.gitattributes`; Aktivierung per `git config core.hooksPath .githooks`. `serve.ps1` liefert JS-Module jetzt auch unter Linux-PowerShell aus.
 
 ---
 

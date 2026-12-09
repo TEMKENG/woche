@@ -32,13 +32,15 @@ Ideen erscheinen **nicht** im Fokusmodus, blockieren **keine** Kalenderzeit und 
 ### 3. Verwalten, durchsuchen und archivieren
 
 - **Suchen:** Durchsuche deine Ideen nach Titel, Notiz oder Kategorie (`#kategorie`, Umlaute und Groß-/Kleinschreibung sind egal).
-- **Bearbeiten:** Klicke auf eine beliebige Zeile, um Titel, Notiz oder Kategorie anzupassen.
-- **Archivieren & Löschen:** Nicht mehr aktuelle Ideen kannst du archivieren (sie bleiben unten im aufklappbaren **Archiv** erhalten und lassen sich zurückholen) oder löschen – jeweils mit **Rückgängig**.
+- **Ideenatlas:** Links steht eine kompakte Zeile pro Idee (Kategorie, Alter, erledigte/alle Aufgaben). Ein Klick zeigt rechts die Idee mit Notiz, Aktionen, Aufgabenmosaik und Aufgaben. Auf schmalen Bildschirmen wechseln Liste und Detail.
+- **Bearbeiten:** Wähle die Idee und klicke auf ihren Titel, ihre Notiz oder **Bearbeiten**, um Titel, Notiz oder Kategorie anzupassen.
+- **Cockpit:** Auch für Ideen mit Aufgaben gibt es das [Zielcockpit](goal-cockpit.md) mit Verlauf, Abhängigkeiten und Historie.
+- **Archivieren & Löschen:** Nicht mehr aktuelle Ideen kannst du archivieren (sie bleiben unten im aufklappbaren **Archiv** erhalten und lassen sich zurückholen; danach springt die Auswahl zur nächsten Idee) oder löschen – jeweils mit **Rückgängig**.
 
 ### 4. Aus einer Idee wird eine Aufgabe
 
 Sobald eine Idee reif zum Planen ist:
-1. Klicke auf **Zur Aufgabe** (direkt an der Idee oder im Ideen-Dialog).
+1. Wähle die Idee und klicke auf **Zur Aufgabe** (oder im Ideen-Dialog).
 2. Der normale Aufgabendialog öffnet sich – Titel, Notiz und Kategorie sind bereits übernommen.
 3. Wähle jetzt Tag, Dauer, Priorität und optional Uhrzeit oder Frist und speichere.
 4. Erst wenn du wirklich speicherst, wandert die Idee ins Archiv und merkt sich dort *„→ Aufgabe am …“*. Wenn du abbrichst, bleibt die Idee einfach geparkt.

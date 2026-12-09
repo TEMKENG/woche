@@ -79,7 +79,7 @@ Der Workflow [`.github/workflows/quality.yml`](https://github.com/TEMKENG/woche/
 5. `Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit`
 6. `python -m pytest tests -q`
 
-Für eine schnelle lokale Vorprüfung eignen sich `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`. Die vollständige Suite bleibt im Quality-Workflow. `gh act workflow_dispatch -W .github/workflows/quality.yml` kann mit Docker zusätzlich verwendet werden, bildet den Windows-Runner aber nicht immer exakt ab.
+Für eine schnelle lokale Vorprüfung eignen sich `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`. Der versionierte Hook `.githooks/pre-commit` führt genau diese Schritte vor jedem Commit aus (`actionlint` nur, wenn installiert; `python3` oder `python`). Einmal pro Klon aktivieren: `git config core.hooksPath .githooks`. `.gitattributes` hält den Hook auf LF, das Ausführungsrecht steht im Git-Index (`100755`), daher läuft er unter Linux, macOS und Git Bash gleich. Unter Linux startet die Suite den Server mit PowerShell 7 (`pwsh`), wenn `powershell.exe` darauf verweist; mit `WOCHE_BROWSER=chrome` oder `chromium` statt Edge. Die vollständige Suite bleibt im Quality-Workflow. `gh act workflow_dispatch -W .github/workflows/quality.yml` kann mit Docker zusätzlich verwendet werden, bildet den Windows-Runner aber nicht immer exakt ab.
 
 Dependabot ([`.github/dependabot.yml`](https://github.com/TEMKENG/woche/blob/develop/.github/dependabot.yml)) hält GitHub Actions, npm- und pip-Abhängigkeiten automatisch aktuell.
 

@@ -26,6 +26,7 @@ Die meisten To-do-Listen kennen nur „offen“ und „erledigt“. Sie wissen n
 | [Alltag mit `woche.`](user-guide.md) | Wie alles zusammenhängt und typischer Wochenablauf Schritt für Schritt |
 | [Planung, Kalender & Assistenten](planning-and-calendar.md) | Tag, Woche, Kalender, Kategorien, Serien, Schnellzeile, Weichenstellung, Wochen-Wetter, Lückenlotse, Kipppunkt, Sehendes Umplanen und Rückblick |
 | [Fokusmodus & Suche](focus-mode.md) | Fokussiert an heutigen Aufgaben arbeiten, Aufgaben durchsuchen und nach Kategorien (`#Gebe`) filtern |
+| [Zielcockpit](goal-cockpit.md) | Fortschritt, Verlauf, Abhängigkeiten und Historie eines Ziels oder einer Idee |
 | [Ideen-Inbox](ideas-inbox.md) | Gedanken ohne Termin parken (`I`), verwalten und später in Aufgaben verwandeln |
 | [Zeiterfassung](time-tracking.md) | Fokus-Timer, Zeit manuell nachtragen und korrigieren, automatischer Tageswechsel |
 | [Daten, Backup & mehrere Browser](data-backup-and-restore.md) | Export, Import, Zusammenführen, automatische Sicherungen und Nutzung in Chrome, Edge und Firefox |

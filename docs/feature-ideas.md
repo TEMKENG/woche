@@ -607,6 +607,17 @@ Fünf spezialisierte Subagents (`fd-product-strategist`, `fd-innovation-research
 
 ---
 
+## Runde 6 (2026-12-09): Zielatlas & Zielcockpit
+
+Umgesetzt: **Zielatlas** (kompakter Index + Detail statt Kartenraster) und **Zielcockpit** (Lagebild, Verlauf, Abhängigkeitsgraph, Aufgabenboard, Historie, nur aus echten Daten). In dieser Runde gefundene, nicht umgesetzte Ideen:
+
+- **Kritischer Pfad im Abhängigkeitsgraphen** (zurückgestellt): Die längste Kette offener Aufgaben samt Schätzungen hervorheben und mit dem Zieldatum vergleichen; braucht verlässliche Dauern je Aufgabe.
+- **Änderungsjournal pro Aufgabe** (zurückgestellt): Ein optionales, synchronisiertes Ereignisprotokoll würde die Historie lückenlos machen; heute speichert `meta` nur den letzten Stempel je Feld. Größerer Eingriff in Sync und Speichergröße.
+- **Zeitreise-Regler im Cockpit** (empfohlen): Ein Schieberegler zeigt Mosaik und Graph an einem früheren Tag, abgeleitet aus `createdAt`/`completedAt`; ehrliche Grenze: Planungsstände früherer Tage sind nicht gespeichert.
+- **Abhängigkeiten aus dem Aufgabendialog** (empfohlen): Vorgänger direkt beim Anlegen wählen; vorerst bewusst nur im Cockpit, um den Dialog nicht zu überladen.
+- **Ziel-Konstellation über alle Ziele** (verworfen): Alle Ziele als Sternbild nach Fortschritt und Zieldatum; hübsch, aber weniger lesbar als der sortierbare Index.
+- **Automatische Abhängigkeitsvorschläge aus Titeln** (verworfen): Würde Zusammenhänge erraten statt sie festzuhalten und widerspricht der Regel, keine Daten zu erfinden.
+
 ## Neue Ideen eintragen
 
 Neue Ideen bitte im selben Format ergänzen:
