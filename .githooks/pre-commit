@@ -33,6 +33,7 @@ else
   echo "Hinweis: actionlint nicht installiert, Workflow-Prüfung übersprungen."
 fi
 
+node scripts/build-bundles.mjs --check
 npm run lint
 npm run secret-scan
 "$PYTHON" -m pytest tests/test_server.py -q

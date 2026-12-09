@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Ziel-Flugbahn & Sehendes Vorrats-Einplanen
+   ========================================================================== */
+
+.week-pool-btn {
+  gap: var(--space-2);
+}
+
+.goals-runway-banner {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.goal-runway {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--bg-deep);
+  font-size: var(--fs-xs);
+}
+
+.goal-runway-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-soft);
+}
+
+.goal-runway-status {
+  font-weight: 600;
+}
+
+.goal-runway-status.is-ok {
+  color: var(--green);
+}
+
+.goal-runway-status.is-tight {
+  color: var(--sand);
+}
+
+.goal-runway-status.is-over {
+  color: var(--danger);
+}
+
+.goal-runway-pull {
+  flex: none;
+  font-size: var(--fs-xs);
+}
+
+.goal-time-pct {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-runway-hint {
+  margin-top: var(--space-3);
+}
+
+.move-extra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.pool-dialog-card {
+  max-width: 560px;
+}
+
+.pool-dialog-intro {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.pool-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.pool-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.pool-copy {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.pool-copy strong {
+  font-size: var(--fs-md);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.pool-copy small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.pool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pool-empty {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+@media (pointer: coarse) {
+  .goal-runway-pull,
+  .pool-actions .triage-btn,
+  .move-extra-actions .btn {
+    min-height: 44px;
+  }
+}
+
+/* Explicit planning: a safe default, not an ambiguous two-word switch. */
+.schedule-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.schedule-options label { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.schedule-options label:has(:checked) { border-color: var(--accent-ink); background: color-mix(in srgb, var(--lime) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+.schedule-options input { flex: none; margin-top: 4px; accent-color: var(--accent-ink); }
+.schedule-options strong { display: block; color: var(--ink); font-size: var(--fs-md); }
+.schedule-options small { display: block; margin-top: 5px; color: var(--muted); line-height: 1.5; font-size: var(--fs-xs); }
+.schedule-options label:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Dense goals: keep orientation and progress outside the independently scrollable groups. */
+.goal-task-group { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: clip; }
+.goal-task-group summary { padding: 12px 14px; font-size: var(--fs-sm); font-weight: 650; color: var(--ink); background: var(--bg); cursor: pointer; }
+.task-group-count { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); color: var(--ink-soft); background: var(--surface-strong); font-variant-numeric: tabular-nums; }
+.goal-task-group .goal-tasks-list { max-height: 360px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; margin: 0; padding: 4px 12px; }
+.goal-task-group .goal-task-item { padding-block: 9px; }
+.goal-task-group .goal-task-link { min-width: 0; }
+.goal-task-title { overflow-wrap: anywhere; }
+.goal-task-group .goal-task-day { white-space: nowrap; }
+.copy-titles { margin-top: 10px; }
+.category-manager-card { max-width: 760px; }
+.category-manager-intro { color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+.category-create { display: flex; gap: 12px; align-items: end; padding-bottom: 20px; border-bottom: 1px solid var(--line-strong); }
+.category-create .field { flex: 1; margin: 0; }
+.category-manager-list { padding: 0; margin: 12px 0; list-style: none; }
+.category-manager-row { display: flex; align-items: end; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.category-manager-row .field { flex: 1; min-width: 0; margin: 0; }
+.category-manager-row .triage-btn { min-height: 40px; }
+@media (max-width: 620px) {
+  .schedule-options { grid-template-columns: 1fr; }
+  .category-manager-row { flex-wrap: wrap; }
+  .category-manager-row .field { flex-basis: 100%; }
+  .category-create { flex-wrap: wrap; }
+}
+
+/* Completion is communicated by status and strike-through, not faded text. */
+.task-card.is-done, .task-card.is-done:hover,
+.goal-card.is-paused, .goal-card.is-archived,
+.idea-row.is-archived, .forecast-day.is-past, .cal-chip.is-done { opacity: 1; }
+.goal-task-group .goal-task-title { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Native popup options must not inherit a transparent field surface. */
+select option { color: var(--ink); background: var(--surface-strong); }
+/* Radio buttons must not inherit the full-width text-field dimensions. */
+.schedule-options input[type="radio"] {
+  width: 18px;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px;
+  padding: 0;
+  flex: 0 0 18px;
+}
+.schedule-options label > span { flex: 1 1 0; min-width: 0; }
+

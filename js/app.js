@@ -1,3 +1,4 @@
+// GENERIERT aus src/app/*.js – nicht hier bearbeiten. Teil ändern, dann `npm run build`.
 import {
   MONTHS,
   MONTHS_SHORT,
