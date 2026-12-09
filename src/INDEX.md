@@ -40,7 +40,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `31a-events-fokus-dialoge.js` | 476 | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 366 | – |
 | `31c-events-tastatur-sync-tag.js` | 283 | applyDeviceState, syncLiveTicker, handleDayChange |
-| `32-init.js` | 202 | checkForDesktopUpdate, checkForReleaseNotice |
+| `32-init.js` | 209 | checkForDesktopUpdate, checkForReleaseNotice |
 
 ## src/styles/ → styles.css
 

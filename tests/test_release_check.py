@@ -32,12 +32,17 @@ def context(browser, server):
     ctx.close()
 
 
-def route_release(page, tag: str, calls: list) -> None:
+APK_URL = "https://github.com/TEMKENG/woche/releases/download/v0.2.0/woche-v0.2.0-android-arm64.apk"
+ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+
+
+def route_release(page, tag: str, calls: list, assets: list | None = None) -> None:
     def handle(route):
         calls.append(route.request.url)
         route.fulfill(status=200, content_type="application/json",
                       body=json.dumps({"tag_name": tag, "html_url": RELEASE_URL,
-                                       "draft": False, "prerelease": False}))
+                                       "draft": False, "prerelease": False,
+                                       "assets": assets or []}))
     page.route(API, handle)
 
 
@@ -84,3 +89,43 @@ def test_browser_without_app_does_not_ask_github(page):
     open_app(page)
     page.wait_for_timeout(5000)
     assert calls == []
+
+
+def test_android_downloads_apk_directly(browser, server):
+    ctx = browser.new_context(timezone_id="Europe/Berlin", locale="de-DE", user_agent=ANDROID_UA,
+                              viewport={"width": 412, "height": 900}, bypass_csp=True)
+    try:
+        page = ctx.new_page()
+        errors: list = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.add_init_script(TAURI_STUB)
+        assets = [
+            {"name": "woche_0.2.0_x64-setup.exe",
+             "browser_download_url": "https://github.com/TEMKENG/woche/releases/download/v0.2.0/woche_0.2.0_x64-setup.exe"},
+            {"name": "woche-v0.2.0-android-arm64.apk", "browser_download_url": APK_URL},
+        ]
+        route_release(page, "v0.2.0", [], assets)
+        open_app(page)
+        wait_for_condition(page, "document.getElementById('toast').textContent.includes('0.2.0')", timeout=10)
+        assert page.text_content("#toast .toast-action") == "Update laden"
+        page.click("#toast .toast-action")
+        wait_for_condition(page, "window.__opened !== null")
+        assert page.evaluate("window.__opened") == APK_URL
+        wait_for_condition(page, "document.getElementById('toast').textContent.includes('Daten bleiben erhalten')")
+        assert errors == []
+    finally:
+        ctx.close()
+
+
+def test_apk_from_foreign_host_is_ignored(page):
+    open_app(page)
+    result = page.evaluate("""async () => {
+      const { findAndroidApkUrl } = await import('/js/release-check.js');
+      return [
+        findAndroidApkUrl({ assets: [{ name: 'woche-v1-android-arm64.apk',
+          browser_download_url: 'https://evil.example/woche-v1-android-arm64.apk' }] }),
+        findAndroidApkUrl({ assets: [] }),
+        findAndroidApkUrl(null),
+      ];
+    }""")
+    assert result == [None, None, None]
