@@ -21,11 +21,11 @@ Diese Anleitung zeigt anhand realer Muster aus der Codebasis, wie du `woche.` sa
 3. **Aufgabendialog-Konfliktschutz:** Wird das Feld im `#taskDialog` bearbeitet, trage es in `DIALOG_FIELDS` (und ggf. `OCCURRENCE_DIALOG_FIELDS`) sowie in `dialogRecordValues()`, `dialogFormValues()` und `FIELD_LABELS` in `js/app.js` ein.
 4. **Export / Import & Migration:** Prüfen, dass ältere Exporte ohne das Feld mit sicherem Standardwert (`null` / `0`) laden. `state.version` bleibt `1`.
 
-### 3. Eine neue Kategorie hinzufügen
+### 3. Kategorien erweitern
 
-1. Eine neue Zeile in `CATEGORIES` in `js/state-model.js` (Schlüssel unveränderlich, `label`, `color`, `ink`).
-2. Passendes `<symbol id="i-cat-<schlüssel>">` im SVG-Sprite von `index.html`.
-3. Optional typische Stichwörter in `DICTIONARY` (`js/quick-entry.js`) und Test-Update in `tests/test_category_search.py`.
+Eigene Kategorien werden in der Anwendung über **Kategorien verwalten** angelegt. Ihre stabilen `cat-*`-IDs und Namens-/Archivierungsdaten liegen in der synchronisierten v1-Collection `categoryDefinitions`; Aufgaben und Serien behalten ihre Kategorie-Schlüssel. `CATEGORIES` ist der daraus abgeleitete Live-Katalog, kein statisches Erweiterungsverzeichnis.
+
+Nur für eine neue mitgelieferte Standardkategorie: `DEFAULT_CATEGORIES` in `js/state-model.js` ergänzen, ein passendes `<symbol id="i-cat-<schlüssel>">` in `index.html` hinterlegen und bei Bedarf `DICTIONARY` in `js/quick-entry.js` sowie die Kategorietests erweitern. Details: [Datenmodell](data-model.md#kategorien-default_categories-categories-categorydefinitions).
 
 ### 4. Zustandsänderungen, Fokus & UX-Konventionen
 

@@ -25,6 +25,8 @@ Das gesamte Fachmodell wird in `js/state-model.js` normalisiert und validiert. D
     "time": null,                // "HH:MM" (fester Termin) oder null (flexibel)
     "deadline": null,            // optional: "YYYY-MM-DD", nur Einzelaufgaben (repeat === null)
     "repeat": null,              // oder { frequency, interval, weekdays, monthDay, until, windowStart, windowEnd, occurrences }
+    "dependsOn": ["task-…"],     // optional: IDs, auf denen die Aufgabe aufbaut (max. 24, ohne sich selbst,
+                                 // unbekannte IDs fallen bei der Normalisierung weg; fehlt, solange nie gesetzt)
     "meta": {
       "rev": 3,
       "updatedAt": 1763452800000,
@@ -107,9 +109,13 @@ In `repeat.occurrences[ruleKey]` wird ein Eintrag **nur** persistiert, wenn etwa
 
 ---
 
-## Kategorien (`CATEGORIES` in `js/state-model.js`)
+## Kategorien (`DEFAULT_CATEGORIES`, `CATEGORIES`, `categoryDefinitions`)
 
-Der Schlüssel wird gespeichert und darf nie geändert werden; Bezeichnung, Farben und Icon (`#i-cat-<schlüssel>` in `index.html`) sind reine Anzeige.
+Der Schlüssel wird gespeichert und bleibt beim Umbenennen unverändert. `DEFAULT_CATEGORIES` enthält die bisherigen Identitäten/Farben; `CATEGORIES` ist der daraus und aus dem aktuellen Dokument abgeleitete Anzeigekatalog. Eigene Kategorien verwenden stabile `cat-*`-IDs, neutrale Farbe und das Sonstiges-Icon.
+
+Die optionale Schema-v1-Collection `categoryDefinitions: [{id, label, archived, meta}]` speichert eigene Kategorien sowie Namens-/Archivierungsüberschreibungen der Standardkategorien. Sie nimmt an feldweisem Merge, Tombstones, Import/Export und beiden Speicheradaptern teil. Alte Dokumente ohne Collection benötigen keine Migration. Archivieren entfernt keine Referenzen, `sonstiges` bleibt aktiv. Unbekannte valide `cat-*`-Zuordnungen werden erhalten; sonstige ungültige Kategorien fallen weiterhin zurück. `configureCategories(state)` aktualisiert ausschließlich die Anzeige aus dem Live-Zustand, nicht beim Normalisieren einer Importvorschau. Suche und Schnellaufnahme lesen den aktuellen Katalog; neue Zuweisungen vermeiden archivierte Kategorien.
+
+Alte App-Versionen kennen diese Collection und eigene Kategorie-Schlüssel noch nicht; paralleles Bearbeiten mit einem älteren Build ist für neue Kategorien nicht verlustfrei. Vor dem Wechsel sichern und alle verwendeten Clients aktualisieren.
 
 | Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) | | Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) |
 |---|---|---|---|---|---|---|---|---|
@@ -135,3 +141,7 @@ Der Schlüssel wird gespeichert und darf nie geändert werden; Bezeichnung, Farb
 ---
 
 **Weiterlesen:** [Persistenz & Synchronisierung](persistence-and-synchronization.md)
+
+## Zielcockpit: abgeleitete Sicht ohne eigene Daten
+
+`js/goal-dashboard.js` leitet für ein Ziel oder eine Idee Kennzahlen, Verlauf, Historie und den Abhängigkeitsgraphen rein aus `tasks`, `sessions` und `meta` ab; `js/goal-dashboard-view.js` erzeugt daraus das Markup. Es gibt keine neue Collection und keinen Schema-Bump. Historie: `createdAt` (Angelegt), erste Buchung in `sessions` (Begonnen), `meta.updatedAt` mit den gleichzeitig gestempelten `meta.fields` (Geändert, nur der letzte Stand) und `completedAt` (Erledigt). Ungültige oder widersprüchliche Zeitpunkte zählen als Lücke statt als Ereignis. Einzige Mutation ist `task.dependsOn` (Feld-LWW wie jedes andere Aufgabenfeld; ältere Clients erhalten es über `passThrough`).

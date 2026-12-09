@@ -98,12 +98,18 @@ def test_search_filters_title_notes_and_category(page):
 
 def test_archive_restore_and_delete_with_undo(page):
     boot(page, ideas_state(), query="?view=ideas")
+    # Actions live in the detail pane of the selected idea (atlas layout).
+    page.click("[data-idea-select='i1']")
     page.click("[data-idea-action='archive'][data-idea-id='i1']")
     assert idea_rows(page) == ["i2"]
     assert "i1" in idea_rows(page, "#ideasArchiveList")
+    # Archiving moves on to the next idea in the inbox.
+    assert page.get_attribute("#ideaDetail [data-idea-detail]", "data-idea-detail") == "i2"
     page.click("#ideasArchive summary")
+    page.click("#ideasArchiveList [data-idea-select='i1']")
     page.click("[data-idea-action='restore'][data-idea-id='i1']")
     assert idea_rows(page) == ["i1", "i2"]
+    page.click("#ideasArchiveList [data-idea-select='i3']")
     page.click("[data-idea-action='delete'][data-idea-id='i3']")
     assert all(i["id"] != "i3" for i in stored(page)["ideas"])
     page.click("#toast .toast-action")
@@ -112,7 +118,8 @@ def test_archive_restore_and_delete_with_undo(page):
 
 def test_row_click_opens_the_idea_for_editing(page):
     boot(page, ideas_state(), query="?view=ideas")
-    page.click("[data-idea-row='i2'] .idea-notes")
+    page.click("[data-idea-select='i2']")
+    page.click("[data-idea-detail='i2'] .idea-notes")
     assert page.evaluate("document.getElementById('ideaDialog').open")
     assert page.input_value("#ideaTitle") == "Ausflug an den See"
     page.wait_for_timeout(150)  # let the dialog set its own focus first
@@ -126,6 +133,7 @@ def test_row_click_opens_the_idea_for_editing(page):
 
 def test_convert_keeps_content_and_archives_only_after_saving(page):
     boot(page, ideas_state(), query="?view=ideas")
+    page.click("[data-idea-select='i2']")
     page.click("[data-idea-action='convert'][data-idea-id='i2']")
     assert page.evaluate("document.getElementById('taskDialog').open")
     assert page.input_value("#taskTitle") == "Ausflug an den See"
@@ -134,8 +142,11 @@ def test_convert_keeps_content_and_archives_only_after_saving(page):
     page.keyboard.press("Escape")
     assert idea_rows(page) == ["i1", "i2"]
 
+    page.click("[data-idea-select='i1']")
     page.click("[data-idea-action='convert'][data-idea-id='i1']")
     assert page.input_value("#taskCategory") == "lernen"
+    assert page.locator("[name='scheduleMode'][value='unscheduled']").is_checked()
+    page.locator("[name='scheduleMode'][value='scheduled']").check()
     page.fill("#taskDayInput", "2026-11-20")
     page.dispatch_event("#taskDayInput", "change")
     page.select_option("#taskPriority", "high")

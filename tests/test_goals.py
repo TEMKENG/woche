@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import pytest
+from conftest import confirm_completion
 
 
 def test_goals_domain_and_normalization(page, server):
@@ -172,7 +173,7 @@ def test_goals_ui_flow_convert_link_progress_and_delete(page, server):
     card.locator('[data-goal-open-task]').first.click()
     page.wait_for_selector("#taskDialog[open]")
     page.click("#completeTaskBtn")
-    page.wait_for_selector("#taskDialog", state="hidden")
+    confirm_completion(page)
     assert "1 von 1 Aufgabe erledigt" in card.inner_text()
     assert "100 %" in card.inner_text()
     assert "AKTIV" in card.inner_text().upper()

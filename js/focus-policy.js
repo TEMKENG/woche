@@ -33,6 +33,7 @@ export function resolveFocus({ activeTask = null, focusTaskId = null, candidates
 export function focusBlockReason(task, todayKey) {
   if (!task) return "Wähle zuerst eine Aufgabe für den Fokus.";
   if (task.done) return "Diese Aufgabe ist bereits erledigt.";
+  if (!task.day) return "Diese Aufgabe ist noch nicht eingeplant. Plane sie für heute ein, um sie im Fokus zu starten.";
   if (task.day < todayKey) return "Diese Aufgabe ist liegen geblieben. Hol sie erst auf heute, dann kannst du sie fokussieren.";
   if (task.day > todayKey) return "Diese Aufgabe ist für einen anderen Tag geplant. Im Fokus starten nur Aufgaben von heute.";
   return "";

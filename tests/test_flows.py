@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conftest import BASE, make_state, open_app, show_view, stored, task, wait_for_condition
+from conftest import BASE, make_state, open_app, show_view, stored, task, wait_for_condition, confirm_completion
 
 BERLIN = ZoneInfo("Europe/Berlin")
 MON = "2026-11-09"
@@ -73,6 +73,7 @@ def test_day_check_marks_done(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "day")
     page.click("[data-day-check-id='a']")
+    confirm_completion(page)
     assert page.evaluate("taskById('a').done")
 
 
@@ -81,6 +82,7 @@ def test_task_card_dialog_can_mark_task_done(page):
     show_view(page, "week")
     page.click("#board [data-task-id='a']")
     page.click("#completeTaskBtn")
+    confirm_completion(page)
     assert page.evaluate("taskById('a').done")
 
 
@@ -119,6 +121,7 @@ def test_recurring_task_stays_compact_and_tracks_each_day_separately(page):
     show_view(page, "week")
     monday_instance = f"{series['id']}~{MON}"
     page.click(f"#board [data-check-id='{monday_instance}']")
+    confirm_completion(page, duration="10")
     assert page.evaluate(
         "id => state.tasks.find(task => task.id === id).repeat.occurrences['2026-11-09'].done",
         series["id"],
@@ -245,6 +248,7 @@ def test_undo_toast_is_clickable(page, size):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#board [data-check-id='a']")
+    confirm_completion(page)
     page.wait_for_timeout(400)
     hit = page.evaluate("""() => { const btn = document.querySelector('.toast-action');
         const r = btn.getBoundingClientRect();
@@ -260,6 +264,7 @@ def test_undo_logic_works_when_triggered(page):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#board [data-check-id='a']")
+    confirm_completion(page)
     assert page.evaluate("taskById('a').done")
     page.evaluate("document.querySelector('.toast-action').click()")
     assert page.evaluate("taskById('a').done") is False
@@ -312,6 +317,7 @@ def test_undo_toast_keyboard(page, size):
     open_app(page, week_state(), query=f"?week={MON}")
     show_view(page, "week")
     page.click("#board [data-check-id='a']")
+    confirm_completion(page)
     action = page.locator(".toast-action")
     action.focus()
     page.keyboard.press("Enter")
@@ -432,6 +438,7 @@ def test_second_tab_receives_changes(context):
     b.goto(f"{BASE}/?week={MON}")
     show_view(a, "week")
     a.click("#board [data-check-id='a']")
+    confirm_completion(a)
     wait_for_condition(b, "() => taskById('a') && taskById('a').done", timeout=3)
 
 
@@ -456,6 +463,8 @@ def test_blocked_storage_warns(page):
     open_app(page)
     show_view(page, "week")
     page.locator("#board [data-check-id]").first.click()
+    if page.locator("#completeTaskDialog[open]").is_visible():
+        confirm_completion(page)
     page.wait_for_timeout(200)
     assert "blockiert" in (page.text_content("#toast") or "")
 

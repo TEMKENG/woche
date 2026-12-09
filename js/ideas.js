@@ -86,5 +86,22 @@ export function markConverted(idea, task, now = Date.now()) {
 
 /** Prefill for the task dialog: title and notes carry over, the category if the idea had one. */
 export function taskDraftFromIdea(idea) {
-  return { title: idea.title, notes: idea.notes, category: idea.category };
+  return { ideaId: idea.id, title: idea.title, notes: idea.notes, category: idea.category };
+}
+
+/** Returns all tasks assigned to an idea, partitioned into open and done. */
+export function ideaTasks(ideaId, tasks) {
+  if (!ideaId || !Array.isArray(tasks)) return { open: [], done: [], all: [] };
+  const all = tasks.filter((task) => task && task.ideaId === ideaId);
+  const open = [];
+  const done = [];
+  all.forEach((task) => (task.done ? done : open).push(task));
+  open.sort((a, b) => {
+    if (a.day && b.day) return a.day.localeCompare(b.day);
+    if (a.day && !b.day) return -1;
+    if (!a.day && b.day) return 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+  done.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  return { open, done, all };
 }
