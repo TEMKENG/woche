@@ -206,7 +206,9 @@ def test_copy_uses_real_browser_clipboard(page, context):
     show_view(page, 'goals')
     page.click('[data-copy-titles]')
     page.wait_for_function("document.getElementById('toast').textContent.includes('Aufgabentitel kopiert')")
-    assert page.evaluate('navigator.clipboard.readText()') == 'Geplante Aufgabe\nUngeplante Aufgabe\nErledigte Aufgabe'
+    # The Windows clipboard returns plain text with CRLF line endings; the copied lines are what matter.
+    copied = page.evaluate('navigator.clipboard.readText()').replace('\r\n', '\n')
+    assert copied == 'Geplante Aufgabe\nUngeplante Aufgabe\nErledigte Aufgabe'
 
 
 def test_linking_new_draft_defaults_to_unplanned(page):
