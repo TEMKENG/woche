@@ -18,6 +18,14 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+Noch nichts übernommen.
+
+---
+
+## [0.1.1] – 2026-12-09
+
+Übernommen in `develop`: (keine Commits an diesem Tag gefunden; bitte ergänzen).
+
 ### Added
 - **Eigene Kategorien & Titelkopie** (#59, [`d19071d`]): Kategorien anlegen, umbenennen, archivieren und wiederherstellen, ohne bestehende Zuordnungen zu verlieren; sämtliche Aufgabentitel eines Ziels oder einer Idee auf einmal kopieren.
 - **Ziel-Flugbahn & Sehendes Vorrats-Einplanen** (#58, [`b330f60`]): Zeitgewichteter Ziel-Fortschritt, EDF-Kapazitätsprüfung gegen freie Restzeit und Vorrats-Dialog (`#poolDialog` / Taste `U`) zum konfliktfreien Einplanen ungeplanter Ziel- und Ideenaufgaben sowie Zurücklegen über den Verschiebe-Dialog.
