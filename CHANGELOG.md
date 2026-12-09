@@ -18,27 +18,17 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-### Added
-- **Zielcockpit für Ziele und Ideen:** Optionales Dashboard mit Lagebild (Fortschrittsringe, Aufgabenverteilung, Kennzahlen, Erkenntnisse, „Als Nächstes möglich“), Verlaufskurve und Wochenrhythmus, interaktivem Abhängigkeitsgraphen, Aufgabenboard und filterbarer Historie. Historische Aussagen stammen ausschließlich aus gespeicherten Zeitpunkten, Zeitbuchungen und Änderungsstempeln; fehlende Daten werden als Lücke benannt, nie ergänzt.
-- **Abhängigkeiten zwischen Aufgaben:** Aufgaben können festhalten, auf welchen anderen sie aufbauen (optionales Feld `dependsOn`, synchronisiert wie andere Felder, Kreise werden verhindert, Rückgängig möglich).
-
-### Changed
-- **Ziele und Ideen als Atlas:** Kompakter, sortier- und filterbarer Index mit Fortschrittsringen und Statusgruppen links, das gewählte Ziel bzw. die gewählte Idee mit Aufgabenmosaik, Aufgabenfilter und gruppierten Listen rechts. Bleibt auch bei hunderten Zielen oder Ideen übersichtlich; auf schmalen Bildschirmen wechseln Index und Detail. Die isometrische Kopfgrafik der Ziele entfällt zugunsten von Kennzahlen.
-
-### Fixed
-- **Markierter Text im Dunkelmodus lesbar:** Textauswahl nutzt in beiden Themes ein eigenes Farbpaar mit ausreichendem Kontrast, auch in Eingabefeldern.
-- **Rückgängig über offenen Dialogen:** Die Rückgängig-Meldung bleibt auch über geöffneten Dialogen (z. B. dem Zielcockpit) sichtbar und bedienbar.
-- **Titelkopie folgt Filter und Gruppen:** „Aufgabentitel kopieren“ übernimmt nur die gerade sichtbaren Aufgaben, also bei aktivem Aufgabenfilter nur die Treffer. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat zusätzlich eine eigene Schaltfläche „Kopieren“.
-- **Erledigte Aufgaben im Rückblick anklickbar:** Ein Klick auf eine erledigte Aufgabe öffnet sie wieder im Aufgabendialog, etwa um die Beschreibung nachzulesen.
-- **Pre-Commit-Hook unter Linux:** Versionierter Hook `.githooks/pre-commit` mit LF-Zeilenenden und Ausführungsrecht, abgesichert durch `.gitattributes`; Aktivierung per `git config core.hooksPath .githooks`. `serve.ps1` liefert JS-Module jetzt auch unter Linux-PowerShell aus.
+Noch nichts übernommen.
 
 ---
 
 ## [0.1.1] – 2026-12-09
 
-Übernommen in `develop`: (keine Commits an diesem Tag gefunden; bitte ergänzen).
+Übernommen in `develop`: [`c53db0a`] (#60), [`bf73900`] (#61).
 
 ### Added
+- **Zielcockpit für Ziele und Ideen** (#61, [`771d2af`], [`ab9e568`]): Optionales Dashboard mit Lagebild (Fortschrittsringe, Aufgabenverteilung, Kennzahlen, Erkenntnisse, „Als Nächstes möglich“), Verlaufskurve und Wochenrhythmus, interaktivem Abhängigkeitsgraphen, Aufgabenboard und filterbarer Historie. Historische Aussagen stammen ausschließlich aus gespeicherten Zeitpunkten, Zeitbuchungen und Änderungsstempeln; fehlende Daten werden als Lücke benannt, nie ergänzt.
+- **Abhängigkeiten zwischen Aufgaben** (#61, [`771d2af`]): Aufgaben können festhalten, auf welchen anderen sie aufbauen (optionales Feld `dependsOn`, synchronisiert wie andere Felder, Kreise werden verhindert, Rückgängig möglich).
 - **Eigene Kategorien & Titelkopie** (#59, [`d19071d`]): Kategorien anlegen, umbenennen, archivieren und wiederherstellen, ohne bestehende Zuordnungen zu verlieren; sämtliche Aufgabentitel eines Ziels oder einer Idee auf einmal kopieren.
 - **Ziel-Flugbahn & Sehendes Vorrats-Einplanen** (#58, [`b330f60`]): Zeitgewichteter Ziel-Fortschritt, EDF-Kapazitätsprüfung gegen freie Restzeit und Vorrats-Dialog (`#poolDialog` / Taste `U`) zum konfliktfreien Einplanen ungeplanter Ziel- und Ideenaufgaben sowie Zurücklegen über den Verschiebe-Dialog.
 - **Pflicht-Zeiterfassung beim Abschließen** (#58, [`b330f60`]): Abschließen einer Aufgabe erfragt oder bestätigt zuerst die tatsächlich aufgewendete Arbeitszeit (`#completeTaskDialog`), auch ohne zuvor gestarteten Timer, ohne Doppelbuchung bereits erfasster Zeiten und mit Abbruch- sowie Rückgängig-Schutz.
@@ -48,6 +38,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Wiederkehr-Erinnerungen** (#40, [`41f7fd1`]): Einzelaufgaben werden anhand ihres bisherigen Rhythmus rechtzeitig erneut vorgeschlagen.
 
 ### Changed
+- **Ziele und Ideen als Atlas** (#61, [`ab9e568`]): Kompakter, sortier- und filterbarer Index mit Fortschrittsringen und Statusgruppen links, das gewählte Ziel bzw. die gewählte Idee mit Aufgabenmosaik, Aufgabenfilter und gruppierten Listen rechts. Bleibt auch bei hunderten Zielen oder Ideen übersichtlich; auf schmalen Bildschirmen wechseln Index und Detail. Die isometrische Kopfgrafik der Ziele entfällt zugunsten von Kennzahlen.
 - **Versionierung nach Übernahmetag** (#43, [`fa95128`]): Tagesabschlüsse pflegen Version und Changelog; Releases verwenden die Paketversion.
 - **Abhängigkeiten aktualisiert** (#48, [`6b89949`]; #58, [`b330f60`]): actions/checkout 7, secretlint 14.1.0 und axe-playwright-python ≥ 0.1.9; Dev-Abhängigkeiten cross-spawn 7.1.2 (#49) und minimatch 11.0.10 (#50); Dependabot-Updates für `android-actions/setup-android` v4, `eslint` ^10.16.0, `@tauri-apps/cli` ^2.13.0 und `playwright` ≥ 1.65.3 übernommen.
 - **Remote-Qualitätsprüfungen begrenzt** (#48, [`4904f72`]): automatisch nur für relevante PRs nach `main`, vor Releases manuell auslösbar.
@@ -60,6 +51,11 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Leistung** (#39, [`83d4907`]): Große Planungen zeichnen nur die sichtbare Ansicht. Details im [Performance-Bericht](docs/developer/performance-report.md).
 
 ### Fixed
+- **Markierter Text im Dunkelmodus lesbar** (#61, [`ab9e568`]): Textauswahl nutzt in beiden Themes ein eigenes Farbpaar mit ausreichendem Kontrast, auch in Eingabefeldern.
+- **Rückgängig über offenen Dialogen** (#61, [`ab9e568`]): Die Rückgängig-Meldung bleibt auch über geöffneten Dialogen (z. B. dem Zielcockpit) sichtbar und bedienbar.
+- **Titelkopie folgt Filter und Gruppen** (#61, [`1a5ebb0`]): „Aufgabentitel kopieren“ übernimmt nur die gerade sichtbaren Aufgaben, also bei aktivem Aufgabenfilter nur die Treffer. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat zusätzlich eine eigene Schaltfläche „Kopieren“.
+- **Erledigte Aufgaben im Rückblick anklickbar** (#61, [`1a5ebb0`]): Ein Klick auf eine erledigte Aufgabe öffnet sie wieder im Aufgabendialog, etwa um die Beschreibung nachzulesen.
+- **Pre-Commit-Hook unter Linux** (#61, [`dd7bb2f`], [`bb2ab7e`]): Versionierter Hook `.githooks/pre-commit` mit LF-Zeilenenden und Ausführungsrecht, abgesichert durch `.gitattributes`; Aktivierung per `git config core.hooksPath .githooks`. `serve.ps1` liefert JS-Module jetzt auch unter Linux-PowerShell aus.
 - **Stabile Aufgabengruppen** (#59, [`d19071d`]): Ein- und ausgeklappte Zielgruppen behalten ihre Darstellung auch bei unmittelbar folgenden Aktualisierungen.
 - **Import ungeplanter Aufgaben & Ziffernkürzel `6`** (#58, [`b330f60`]): `prepareImport` akzeptiert ungeplante Aufgaben (`day: null`) mit gültiger Ziel- oder Ideen-Verknüpfung; Taste `6` wechselt direkt in die Ziele-Ansicht.
 - **PowerShell-Serverstart unter PowerShell-7-Umgebung:** `serve.ps1` berechnet seinen Build-Fingerprint direkt über `.NET` statt `Get-FileHash`, sodass der Start aus `pwsh`-Elternprozessen (wie GitHub Actions) nicht mehr an fremden `PSModulePath`-Einträgen scheitert; `wait_health` bricht bei vorzeitigem Prozessende sofort ab.
@@ -250,3 +246,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`fa95128`]: https://github.com/TEMKENG/woche/commit/fa95128
 [`b330f60`]: https://github.com/TEMKENG/woche/commit/b330f60
 [`d19071d`]: https://github.com/TEMKENG/woche/commit/d19071d
+[`1a5ebb0`]: https://github.com/TEMKENG/woche/commit/1a5ebb0
+[`771d2af`]: https://github.com/TEMKENG/woche/commit/771d2af
+[`ab9e568`]: https://github.com/TEMKENG/woche/commit/ab9e568
+[`bb2ab7e`]: https://github.com/TEMKENG/woche/commit/bb2ab7e
+[`bf73900`]: https://github.com/TEMKENG/woche/commit/bf73900
+[`c53db0a`]: https://github.com/TEMKENG/woche/commit/c53db0a
+[`dd7bb2f`]: https://github.com/TEMKENG/woche/commit/dd7bb2f
