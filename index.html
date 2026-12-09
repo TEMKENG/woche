@@ -64,6 +64,8 @@
     <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.4 2.6 6.5 7 6.5Z"/><path d="M12 14c0-3.4 2.3-5.5 7-5.5 0 3.6-2.6 5.5-7 5.5Z"/></symbol>
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+    <symbol id="i-cockpit" viewBox="0 0 24 24"><path d="M4 19a9 9 0 1 1 16 0"/><path d="m12 13 4-4"/><circle cx="12" cy="13" r="1.4" class="fill"/><path d="M4 19h16"/></symbol>
     <symbol id="i-rhythm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="1.6"/></symbol>
   </svg>
 
@@ -614,11 +616,14 @@
       <p class="cal-help">Tipp: Auf eine freie Stelle klicken plant einen festen Termin. Karten lassen sich auf eine Uhrzeit ziehen (wird fest) oder in die Zeile „Flexibel“ (ohne Uhrzeit).</p>
     </section>
 
-    <section class="view ideas-view" id="ideasView" hidden aria-labelledby="ideasHeading">
-      <header class="ideas-header">
-        <p class="section-kicker">Ideenparkplatz</p>
-        <h1 id="ideasHeading">Gedanken ohne Termin.</h1>
-        <p class="ideas-intro">Hier landet, was du festhalten willst, ohne es schon zu planen. Eine Idee hat keinen Tag, keine Dauer und keine Priorität: Sie zählt nicht zur Wochenlast, blockiert keine Kalenderzeit und erscheint nicht im Fokus. Erst <strong>Zur Aufgabe</strong> plant sie. Von überall erreichbar mit <kbd>I</kbd>.</p>
+    <section class="view ideas-view atlas-view" id="ideasView" hidden aria-labelledby="ideasHeading">
+      <header class="atlas-head">
+        <div class="atlas-head-copy">
+          <p class="section-kicker">Ideenparkplatz</p>
+          <h1 id="ideasHeading">Gedanken ohne <em>Termin.</em></h1>
+          <p class="ideas-intro atlas-intro">Eine Idee hat keinen Tag, keine Dauer und keine Priorität: Sie zählt nicht zur Wochenlast und erscheint nicht im Fokus. Erst <strong>Zur Aufgabe</strong> plant sie. Von überall erreichbar mit <kbd>I</kbd>.</p>
+        </div>
+        <dl class="atlas-stats" id="ideasStats" aria-label="Ideen in Zahlen"></dl>
       </header>
 
       <form class="idea-capture" id="ideaCaptureForm" autocomplete="off" novalidate>
@@ -630,7 +635,7 @@
       </form>
       <p class="idea-capture-hint" id="ideaCaptureHint"><kbd>Enter</kbd> parkt die Idee. <code>#kategorie</code> ist optional, alles andere bleibt Text.</p>
 
-      <div class="ideas-tools">
+      <div class="ideas-tools atlas-toolbar">
         <div class="ideas-search" role="search">
           <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           <input type="search" id="ideaSearch" placeholder="Ideen durchsuchen …" autocomplete="off" spellcheck="false"
@@ -642,74 +647,72 @@
         <p class="ideas-count" id="ideasCount" aria-live="polite"></p>
       </div>
 
-      <ul class="ideas-list" id="ideasList" aria-label="Geparkte Ideen"></ul>
-      <p class="ideas-empty" id="ideasEmpty" hidden></p>
-
-      <details class="ideas-archive" id="ideasArchive" hidden>
-        <summary>Archiv <span class="panel-count" id="ideasArchiveCount">0</span></summary>
-        <p class="ideas-archive-note">Archivierte und in Aufgaben umgewandelte Ideen. Nichts geht verloren, bis du es löschst.</p>
-        <ul class="ideas-list is-archive" id="ideasArchiveList" aria-label="Archivierte Ideen"></ul>
-      </details>
+      <div class="atlas" id="ideasAtlas">
+        <nav class="atlas-index" aria-label="Ideenindex">
+          <ul class="ideas-list atlas-list" id="ideasList" aria-label="Geparkte Ideen"></ul>
+          <p class="ideas-empty" id="ideasEmpty" hidden></p>
+          <details class="ideas-archive" id="ideasArchive" hidden>
+            <summary>Archiv <span class="panel-count" id="ideasArchiveCount">0</span></summary>
+            <p class="ideas-archive-note">Archivierte und in Aufgaben umgewandelte Ideen. Nichts geht verloren, bis du es löschst.</p>
+            <ul class="ideas-list atlas-list is-archive" id="ideasArchiveList" aria-label="Archivierte Ideen"></ul>
+          </details>
+        </nav>
+        <div class="atlas-detail" id="ideaDetail" aria-label="Gewählte Idee"></div>
+      </div>
     </section>
 
-    <!-- Ziele-Ansicht: längerfristige Vorhaben aus Ideen oder direkt angelegt -->
-    <section class="view" id="goalsView" hidden>
-      <header class="ideas-hero goals-hero">
-        <div class="hero-copy">
-          <div class="hero-topline">
-            <p class="hello"><span class="status-dot" aria-hidden="true"></span>Ziele</p>
-            <button type="button" class="btn btn-primary btn-small" id="newGoalBtn">
-              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
-              <span>Neues Ziel</span>
-            </button>
-          </div>
-          <h1>Woran du länger<br><em>arbeitest.</em></h1>
-          <p class="hero-sub">Verwandle Ideen in Ziele und leite konkrete Aufgaben daraus ab – du entscheidest, welche Aufgabe schon einen Tag bekommt.</p>
+    <!-- Ziele-Ansicht: Zielatlas mit kompaktem Index und Detailbereich -->
+    <section class="view atlas-view" id="goalsView" hidden aria-labelledby="goalsHeading">
+      <header class="atlas-head">
+        <div class="atlas-head-copy">
+          <p class="section-kicker">Ziele</p>
+          <h1 id="goalsHeading">Woran du länger <em>arbeitest.</em></h1>
+          <p class="atlas-intro">Links der Überblick über alle Ziele, rechts das gewählte Ziel mit seinen Aufgaben. Neue Aufgaben bleiben ungeplant, bis du ihnen bewusst einen Tag gibst.</p>
         </div>
-        <figure class="goals-horizon-stage" id="goalsHorizonStage" aria-hidden="true">
-          <svg class="hairline-figure" id="goalsHorizonSvg" viewBox="0 0 320 210" fill="none" role="presentation">
-            <g class="hl-plane" data-hl-idx="0">
-              <path class="hl-fill" d="M44 134l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-sil" d="M44 134l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-crease" d="M62 138l58-30.5a6 6 0 0 1 5.6 0L183 138"/>
-            </g>
-            <g class="hl-plane" data-hl-idx="1">
-              <path class="hl-fill" d="M76 106l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-sil" d="M76 106l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-crease" d="M94 110l58-30.5a6 6 0 0 1 5.6 0L215 110"/>
-            </g>
-            <g class="hl-plane is-active" data-hl-idx="2">
-              <path class="hl-fill" d="M108 76l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-sil" d="M108 76l76-40a10 10 0 0 1 9.4 0l76 40a8 8 0 0 1 0 14.1l-76 40a10 10 0 0 1-9.4 0l-76-40a8 8 0 0 1 0-14.1Z"/>
-              <path class="hl-crease" d="M126 80l58-30.5a6 6 0 0 1 5.6 0L247 80"/>
-            </g>
-            <circle class="hl-beacon" cx="189" cy="64" r="3.5"/>
-          </svg>
-        </figure>
+        <dl class="atlas-stats" id="goalsStats" aria-label="Ziele in Zahlen"></dl>
+        <button type="button" class="btn btn-primary btn-small atlas-new" id="newGoalBtn">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+          <span>Neues Ziel</span>
+        </button>
       </header>
 
-      <div class="goals-toolbar">
+      <div class="goals-toolbar atlas-toolbar">
         <div class="goals-status-filter" id="goalsStatusFilter" role="group" aria-label="Ziele nach Status filtern">
-          <button type="button" class="goals-filter-btn is-active" data-goal-filter="all" aria-pressed="true">Alle</button>
-          <button type="button" class="goals-filter-btn" data-goal-filter="active" aria-pressed="false">Aktiv</button>
-          <button type="button" class="goals-filter-btn" data-goal-filter="paused" aria-pressed="false">Pausiert</button>
-          <button type="button" class="goals-filter-btn" data-goal-filter="achieved" aria-pressed="false">Erreicht</button>
-          <button type="button" class="goals-filter-btn" data-goal-filter="archived" aria-pressed="false">Archiviert</button>
+          <button type="button" class="goals-filter-btn is-active" data-goal-filter="all" aria-pressed="true">Alle <span class="filter-count" data-goal-filter-count="all"></span></button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="active" aria-pressed="false">Aktiv <span class="filter-count" data-goal-filter-count="active"></span></button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="paused" aria-pressed="false">Pausiert <span class="filter-count" data-goal-filter-count="paused"></span></button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="achieved" aria-pressed="false">Erreicht <span class="filter-count" data-goal-filter-count="achieved"></span></button>
+          <button type="button" class="goals-filter-btn" data-goal-filter="archived" aria-pressed="false">Archiviert <span class="filter-count" data-goal-filter-count="archived"></span></button>
         </div>
 
         <div class="ideas-search goals-search-wrap" role="search">
           <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-          <input type="search" id="goalSearch" placeholder="Ziele durchsuchen (auch #Kategorie) …" autocomplete="off" spellcheck="false" aria-label="Ziele durchsuchen" aria-controls="goalsList">
+          <input type="search" id="goalSearch" placeholder="Ziele durchsuchen (auch #Kategorie) …" autocomplete="off" spellcheck="false" aria-label="Ziele durchsuchen" aria-controls="goalsIndex">
           <button type="button" class="focus-search-clear" id="goalSearchClear" aria-label="Suche leeren" title="Suche zurücksetzen (Esc)" hidden>
             <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
           </button>
         </div>
+        <label class="atlas-sort">
+          <span>Sortierung</span>
+          <select id="goalSort" aria-label="Ziele sortieren">
+            <option value="status">Status und Zieldatum</option>
+            <option value="progress">Geringster Fortschritt zuerst</option>
+            <option value="open">Meiste offene Aufgaben</option>
+            <option value="recent">Zuletzt geändert</option>
+            <option value="title">Titel A–Z</option>
+          </select>
+        </label>
         <p class="ideas-count" id="goalsCount" aria-live="polite"></p>
       </div>
 
       <div class="goals-runway-banner" id="goalsRunwayBanner" role="status" aria-live="polite" hidden></div>
-      <div class="goals-list" id="goalsList" aria-label="Ziele"></div>
-      <p class="ideas-empty" id="goalsEmpty" hidden></p>
+      <div class="atlas" id="goalsAtlas">
+        <nav class="atlas-index" aria-label="Zielindex">
+          <ul class="atlas-list" id="goalsIndex"></ul>
+          <p class="ideas-empty" id="goalsEmpty" hidden></p>
+        </nav>
+        <div class="atlas-detail goals-list" id="goalsList" aria-label="Gewähltes Ziel"></div>
+      </div>
     </section>
 
     <section class="view" id="reviewView" hidden>
@@ -823,7 +826,7 @@
     </footer>
   </main>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" popover="manual"></div>
   <p class="sr-only" id="quickEntryStatus" role="status" aria-live="polite"></p>
 
   <dialog class="modal move-dialog" id="moveDialog" aria-labelledby="moveDialogHeading">
@@ -1370,6 +1373,15 @@
       <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close-dialog>Fertig</button></div>
     </div>
   </dialog>
+  <dialog class="modal dashboard-dialog" id="dashboardDialog" aria-labelledby="dashboardHeading">
+    <div class="modal-card dashboard-card">
+      <button type="button" class="icon-btn modal-close dashboard-close" data-close-dashboard aria-label="Cockpit schließen" title="Schließen (Esc oder Alt+Q)" aria-keyshortcuts="Escape Alt+Q">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+      <div class="dashboard-body" id="dashboardBody"></div>
+    </div>
+  </dialog>
+
   <dialog class="modal" id="copyTitlesDialog" aria-labelledby="copyTitlesHeading">
     <div class="modal-card">
       <h2 id="copyTitlesHeading">Aufgabentitel kopieren</h2>

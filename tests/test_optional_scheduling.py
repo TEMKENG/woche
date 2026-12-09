@@ -94,7 +94,8 @@ def test_unscheduled_idea_task_create_schedule_later_and_convert_to_goal(page):
     open_app(page, _base_state(), query=f"?week={TODAY}")
     show_view(page, "ideas")
 
-    row = page.locator("[data-idea-row='i1']")
+    page.click("[data-idea-select='i1']")
+    row = page.locator("[data-idea-detail='i1']")
     row.locator("[data-idea-action='add-task']").click()
     page.wait_for_selector("#taskDialog[open]")
     page.fill("#taskTitle", "Erde und Samen kaufen")

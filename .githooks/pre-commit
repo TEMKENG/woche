@@ -1,0 +1,40 @@
+#!/bin/sh
+# Focused local checks before a commit; the full suite stays in quality.yml.
+# Activate once per clone:  git config core.hooksPath .githooks
+# Stored with LF line endings and the executable bit (see .gitattributes),
+# so it runs unchanged in Git Bash on Windows, macOS and Linux.
+set -e
+
+if [ ! -d ".github/workflows" ]; then
+  exit 0
+fi
+
+echo "Running focused local checks..."
+
+PYTHON=""
+for candidate in python3 python; do
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import sys" >/dev/null 2>&1; then
+    PYTHON="$candidate"
+    break
+  fi
+done
+
+missing=""
+command -v npm >/dev/null 2>&1 || missing="$missing npm"
+[ -n "$PYTHON" ] || missing="$missing python"
+if [ -n "$missing" ]; then
+  echo "Error: required tool(s) missing:$missing"
+  exit 1
+fi
+
+if command -v actionlint >/dev/null 2>&1; then
+  actionlint
+else
+  echo "Hinweis: actionlint nicht installiert, Workflow-Prüfung übersprungen."
+fi
+
+npm run lint
+npm run secret-scan
+"$PYTHON" -m pytest tests/test_server.py -q
+
+echo "Focused local checks passed; the full suite remains in quality.yml."

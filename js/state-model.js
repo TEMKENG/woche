@@ -3,6 +3,7 @@ import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js";
+import { normalizeDependsOn } from "./goal-dashboard.js";
 
 export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
@@ -146,7 +147,7 @@ const IDEA_FIELDS = new Set([
   "kind", "goalStatus", "targetDate", "convertedAt",
 ]);
 const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "meta",
+  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
 const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
@@ -361,10 +362,17 @@ export function normalizeState(raw) {
       goalId,
       ideaId,
     };
+    // Optional "baut auf … auf" links, only present once the user set some.
+    const dependsOn = normalizeDependsOn(task.dependsOn, id);
+    if (dependsOn) clean.dependsOn = dependsOn;
     return passThrough(withMeta(clean, task), task, TASK_FIELDS);
   }).filter(Boolean);
 
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
+  // Prerequisites that no longer exist (deleted, not imported) are dropped.
+  tasks.forEach((task) => {
+    if (task.dependsOn) task.dependsOn = task.dependsOn.filter((id) => taskMap.has(id));
+  });
   const usedSessionIds = new Set();
   const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
     .filter((session) => session && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap))

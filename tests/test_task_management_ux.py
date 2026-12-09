@@ -143,6 +143,8 @@ def test_planning_cards_keep_labels_inside_at_all_sizes(page, width, theme):
     open_app(page, sample())
     page.evaluate('(theme) => document.documentElement.dataset.theme = theme', theme)
     show_view(page, 'goals')
+    # Narrow screens show the goal index first; choosing a goal opens its detail.
+    page.click('[data-goal-select="g1"]')
     page.click('[data-goal-action="add-task"]')
     issues = page.locator('#taskScheduleMode label').evaluate_all('''labels => labels.flatMap(label => {
       const box = label.getBoundingClientRect(), radio = label.querySelector('input').getBoundingClientRect();
@@ -167,6 +169,14 @@ def test_contrast_across_views_and_new_dialogs(page, theme):
         assert contrast() == [], (theme, view)
     page.click('[data-goal-action="add-task"]')
     assert contrast() == [], (theme, 'task-dialog')
+    page.keyboard.press('Escape')
+    page.click('[data-goal-action="dashboard"]')
+    page.wait_for_selector('#dashboardDialog[open]')
+    assert contrast() == [], (theme, 'cockpit')
+    page.keyboard.press('Escape')
+    show_view(page, 'ideas')
+    page.click('[data-idea-action="dashboard"]')
+    assert contrast() == [], (theme, 'idea-cockpit')
     page.keyboard.press('Escape')
     manager(page)
     assert contrast() == [], (theme, 'categories')
@@ -240,3 +250,45 @@ def test_goal_group_state_survives_refresh_in_same_event_loop(page):
       return states;
     }''')
     assert result == [True] * 20
+
+
+def test_copy_titles_follows_filter_and_groups(page):
+    data = sample()
+    data['tasks'] += [task(f'f-{n}', None, title=f'Filterbar {n}', goalId='g1') for n in range(8)]
+    open_app(page, data)
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText: async text => {window.copiedTitles=text}}})")
+    show_view(page, 'goals')
+    page.fill('[data-parent-task-filter="g1"]', 'Filterbar 3')
+    page.click('[data-copy-titles]')
+    page.wait_for_function('window.copiedTitles !== undefined')
+    assert page.evaluate('window.copiedTitles') == 'Filterbar 3'
+    page.fill('[data-parent-task-filter="g1"]', '')
+    page.evaluate('window.copiedTitles = undefined')
+    planned = page.locator('[data-task-group="g1:planned"]')
+    planned.locator('[data-copy-group]').click()
+    page.wait_for_function('window.copiedTitles !== undefined')
+    assert page.evaluate('window.copiedTitles') == 'Geplante Aufgabe'
+    assert planned.get_attribute('open') is not None
+    page.evaluate('window.copiedTitles = undefined')
+    page.locator('[data-task-group="g1:pool"] [data-copy-group]').click()
+    page.wait_for_function('window.copiedTitles !== undefined')
+    lines = page.evaluate('window.copiedTitles').split('\n')
+    assert lines[0] == 'Ungeplante Aufgabe' and len(lines) == 9
+    page.evaluate('window.copiedTitles = undefined')
+    done = page.locator('[data-task-group="g1:done"]')
+    was_open = done.evaluate('(el) => el.open')
+    done.locator('[data-copy-group]').click()
+    page.wait_for_function('window.copiedTitles !== undefined')
+    assert page.evaluate('window.copiedTitles') == 'Erledigte Aufgabe'
+    assert done.evaluate('(el) => el.open') == was_open
+    assert not page.errors
+
+
+def test_review_completed_task_opens_details(page):
+    open_app(page, sample())
+    show_view(page, 'review')
+    item = page.locator('#completedList [data-completed-open]').first
+    item.click()
+    assert page.locator('#taskDialog').is_visible()
+    assert page.input_value('#taskTitle') == item.locator('strong').text_content()
+    assert not page.errors

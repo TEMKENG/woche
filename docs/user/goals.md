@@ -17,7 +17,13 @@ Mit dem **Ziele-System** entwickelt sich ein loser Gedanke aus der Ideen-Inbox z
 
 ## 2. Ziele verwalten
 
-In der Ansicht **Ziele** (`6`) siehst du alle deine längerfristigen Vorhaben auf einen Blick:
+In der Ansicht **Ziele** (`6`) siehst du alle deine längerfristigen Vorhaben als **Zielatlas**:
+
+- **Links der Zielindex:** eine kompakte Zeile pro Ziel mit Fortschrittsring, Status, Kategorie, Anzahl offener Aufgaben und Zieldatum. Ein Ausrufezeichen markiert Ziele, deren Zeitplan nicht mehr reicht. Mit den Pfeiltasten wechselst du zwischen Zielen.
+- **Rechts das gewählte Ziel:** Titel, Notiz, Aktionen, Aufgabenmosaik (ein Quadrat pro Aufgabe: erledigt, überfällig, eingeplant, ohne Tag) und die gruppierten Aufgaben.
+- **Oben Kennzahlen:** aktive Ziele, offene Aufgaben (davon ohne Tag) und Erledigungsquote der aktiven Ziele.
+- **Sortierung:** nach Status und Zieldatum (Standard, mit Statusgruppen), geringstem Fortschritt, meisten offenen Aufgaben, letzter Änderung oder Titel.
+- **Handy und schmale Fenster:** Zuerst erscheint der Index; ein Tipp auf ein Ziel zeigt das Detail, **Alle Ziele** führt zurück.
 
 - **Neues Ziel direkt anlegen:** Klicke oben rechts auf **+ Neues Ziel**.
 - **Status wählen:** Jedes Ziel hat genau einen Status:
@@ -42,12 +48,16 @@ Alle Aufgaben behalten ihre Zielverknüpfung. Erst mit einem bewusst gewählten 
 
 ### Viele Aufgaben im Blick behalten
 
-Zielkarten gliedern Aufgaben in **Eingeplant**, **Noch ohne Tag** und **Erledigt**, jeweils mit Anzahl. Die Gruppen lassen sich unabhängig ein- und ausklappen; erledigte Aufgaben sind zunächst zugeklappt. Lange Gruppen scrollen innerhalb der Karte, während Zielname und Fortschritt darüber sichtbar bleiben. Die gewählte Gruppendarstellung bleibt während der Sitzung bei Aktualisierungen erhalten.
+Das gewählte Ziel gliedert Aufgaben in **Eingeplant**, **Noch ohne Tag** und **Erledigt**, jeweils mit Anzahl. Ab acht Aufgaben erscheint ein **Aufgabenfilter**, der die Listen sofort auf passende Titel eingrenzt. Aufgaben mit offenem Vorgänger tragen den Hinweis **wartet**. Die Gruppen lassen sich unabhängig ein- und ausklappen; erledigte Aufgaben sind zunächst zugeklappt. Lange Gruppen scrollen innerhalb der Karte, während Zielname und Fortschritt darüber sichtbar bleiben. Die gewählte Gruppendarstellung bleibt während der Sitzung bei Aktualisierungen erhalten.
 
-Mit **Aufgabentitel kopieren** übernimmst du alle zugehörigen Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
+Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Bei aktivem Aufgabenfilter werden nur die Treffer kopiert. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat im Kopf eine eigene Schaltfläche **Kopieren** für genau diese Aufgaben. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
 
 ## 4. Fortschritt & sicheres Löschen
 
 - **Ehrlicher Fortschritt:** Der Fortschrittsbalken (`3 von 5 Aufgaben erledigt · 60 %`) wird immer direkt aus den tatsächlich verknüpften Aufgaben berechnet – nichts kann auseinanderlaufen.
 - **Bewusste Entscheidung:** Auch wenn alle Aufgaben eines Ziels erledigt sind, bleibt der Zielstatus deine bewusste Entscheidung (*Erreicht* setzt du selbst).
 - **Aufgaben bleiben sicher:** Wenn du ein Ziel löschst, werden deine Aufgaben **niemals** mitgelöscht – es wird lediglich die Zielverknüpfung gelöst (inkl. *Rückgängig*).
+
+## 5. Zielcockpit
+
+Mit **Cockpit** öffnest du für das gewählte Ziel eine umfassende Übersicht. Sie ist optional und verändert nichts, solange du keine Abhängigkeit bearbeitest. Details: [Zielcockpit](goal-cockpit.md).
