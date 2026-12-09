@@ -25,6 +25,7 @@ import {
 import {
   CATEGORIES,
   categoryIcon,
+  configureCategories,
   PRIORITY_LABELS,
   createEmptyState,
   createSeedState,
@@ -1311,6 +1312,7 @@ function renderViewContent(view) {
  * only the visible view is drawn. `allViews` draws every view (tests, debug).
  */
 function renderAll(options = {}) {
+  refreshCategoryCatalog();
   prepareTaskIndex();
   ui.inRenderPass = true;
   try {
@@ -1580,7 +1582,7 @@ function dayTaskMarkup(task) {
       <div class="day-task-body">
         <div class="day-task-kicker">
           ${timeChip(task)}
-          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${category.label}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${escapeHtml(category.label)}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
@@ -1637,7 +1639,7 @@ function renderDayTasks(openTasks, doneTasks) {
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
             <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
-            <span>${category.label} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
+            <span>${escapeHtml(category.label)} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>
           <button type="button" class="reopen-btn" data-reopen-id="${escapeHtml(task.id)}" title="Wieder auf die Liste setzen">
@@ -1672,7 +1674,7 @@ function renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeco
 
   dom.dayCategoryList.innerHTML = categoryStats.map((item) => `
     <div class="day-category-row" style="--cat:${item.category.color}">
-      <span class="day-category-name" style="--cat-ink:${item.category.ink}">${categoryIcon(item.key)}${item.category.label}</span>
+      <span class="day-category-name" style="--cat-ink:${item.category.ink}">${categoryIcon(item.key)}${escapeHtml(item.category.label)}</span>
       <strong>${item.count}</strong>
       <span class="day-category-track" aria-hidden="true"><i style="width:${(item.count / tasks.length) * 100}%"></i></span>
     </div>
@@ -1904,20 +1906,20 @@ function renderFocusSearchBox(box, running) {
       return `
       <li>
         <button type="button" class="focus-result is-other-day" data-focus-open="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(task.title)}, ${category.label}, ${longDay} – nicht heute geplant, Details öffnen">
+          aria-label="${escapeHtml(task.title)}, ${escapeHtml(category.label)}, ${longDay} – nicht heute geplant, Details öffnen">
           <span class="focus-result-dot" style="--cat:${category.color}" aria-hidden="true"></span>
           <span class="focus-result-title">${escapeHtml(task.title)}</span>
-          <span class="focus-result-meta">${category.label} · ${formatDayShort(parseISODate(task.day))} · <em>nicht heute</em></span>
+          <span class="focus-result-meta">${escapeHtml(category.label)} · ${formatDayShort(parseISODate(task.day))} · <em>nicht heute</em></span>
         </button>
       </li>`;
     }
     return `
       <li>
         <button type="button" class="focus-result ${task.id === selectedId ? "is-selected" : ""}" data-focus-pick="${escapeHtml(task.id)}"
-          aria-label="${escapeHtml(task.title)}, ${category.label}, heute – als Fokusaufgabe wählen">
+          aria-label="${escapeHtml(task.title)}, ${escapeHtml(category.label)}, heute – als Fokusaufgabe wählen">
           <span class="focus-result-dot" style="--cat:${category.color}" aria-hidden="true"></span>
           <span class="focus-result-title">${escapeHtml(task.title)}</span>
-          <span class="focus-result-meta">${category.label} · Heute</span>
+          <span class="focus-result-meta">${escapeHtml(category.label)} · Heute</span>
         </button>
       </li>`;
   }).join("") + (matches.length > FOCUS_RESULT_LIMIT
@@ -2251,7 +2253,7 @@ function taskCardMarkup(task, index) {
         >
           <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
         </button>
-        <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${category.label}</span>
+        <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${escapeHtml(category.label)}</span>
         ${task.seriesId ? repeatBadge(task, true) : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         ${wandererBadge(task, true)}
@@ -2479,7 +2481,7 @@ function renderForecastFactors(calibration) {
   const rowMarkup = rows.length
     ? rows.map((row) => {
       const category = CATEGORIES[row.key] || CATEGORIES.sonstiges;
-      return `<li style="--cat:${category.color}"><span><i aria-hidden="true"></i>${category.label}</span><strong>${formatFactor(row.factor)}</strong></li>`;
+      return `<li style="--cat:${category.color}"><span><i aria-hidden="true"></i>${escapeHtml(category.label)}</span><strong>${formatFactor(row.factor)}</strong></li>`;
     }).join("")
     : "";
   dom.forecastFactors.innerHTML = `
@@ -3074,7 +3076,7 @@ function renderDayTriage(dayKey, todayKey) {
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" aria-describedby="triage-meta-${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
-            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${category.label}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}${conflictNote}</small>
+            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${escapeHtml(category.label)}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}${conflictNote}</small>
             ${wanderer ? `
               <p class="triage-wander">
                 <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
@@ -3385,7 +3387,7 @@ function renderReview() {
         <div class="category-row" style="--cat:${item.category.color}" title="${escapeHtml(detail)}">
           <div class="category-row-head">
             <span class="category-dot" aria-hidden="true">${categoryIcon(item.key)}</span>
-            <span>${item.category.label}</span>
+            <span>${escapeHtml(item.category.label)}</span>
             <span>${item.count}</span>
           </div>
           <div class="category-track"><span style="width:${width}%"></span></div>
@@ -3418,7 +3420,7 @@ function renderReview() {
           <span class="completed-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="completed-body">
             <strong>${escapeHtml(task.title)}</strong>
-            <span>${category.label} · ${formatDayShort(parseISODate(task.day))}</span>
+            <span>${escapeHtml(category.label)} · ${formatDayShort(parseISODate(task.day))}</span>
           </div>
           ${seconds > 0
     ? `<span class="completed-time">${formatDuration(seconds, "short")}</span>`
@@ -3459,7 +3461,7 @@ function renderReview() {
           <span class="session-icon ${manual ? "is-manual" : ""}" aria-hidden="true"><svg class="icon"><use href="${manual ? "#i-pen" : "#i-play"}"/></svg></span>
           <span class="session-body">
             <strong>${escapeHtml(task.title)}</strong>
-            <span>${category.label} · ${formatDayShort(parseISODate(session.date))} · ${manual ? "nachgetragen" : "Timer"}${session.note ? ` · ${escapeHtml(session.note)}` : ""}</span>
+            <span>${escapeHtml(category.label)} · ${formatDayShort(parseISODate(session.date))} · ${manual ? "nachgetragen" : "Timer"}${session.note ? ` · ${escapeHtml(session.note)}` : ""}</span>
           </span>
           <span class="session-duration">${formatDuration(session.seconds, "short")}</span>
         </button>
@@ -3598,7 +3600,7 @@ const FIELD_LABELS = {
   date: "Tag",
 };
 
-const COLLECTION_NOUNS = { tasks: "Aufgabe", sessions: "Zeitbuchung", ideas: "Idee" };
+const COLLECTION_NOUNS = { tasks: "Aufgabe", sessions: "Zeitbuchung", ideas: "Idee", categoryDefinitions: "Kategorie" };
 
 function recordTitle(record) {
   return record && (record.title || record.note) ? `„${record.title || record.note}“` : "Ein Eintrag";
@@ -4901,7 +4903,7 @@ function ideaRowMarkup(idea) {
   const id = escapeHtml(idea.id);
   const notes = idea.notes ? `<p class="idea-notes">${escapeHtml(idea.notes.length > 160 ? `${idea.notes.slice(0, 157)}…` : idea.notes)}</p>` : "";
   const chip = category
-    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(idea.category)}${category.label}</span>`
+    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(idea.category)}${escapeHtml(category.label)}</span>`
     : "";
   const converted = idea.convertedTo
     ? `<span class="idea-converted">→ Aufgabe ${idea.convertedTo.day ? `am ${formatDayShort(parseISODate(idea.convertedTo.day))}` : "(ungeplant)"}</span>`
@@ -4941,6 +4943,7 @@ function ideaRowMarkup(idea) {
         ${notes}
         <small class="idea-meta" id="idea-meta-${id}">${meta}</small>
         ${linkedMarkup}
+        ${linkedTasks.length ? `<button type="button" class="triage-btn copy-titles" data-copy-titles="${id}">Aufgabentitel kopieren</button>` : ""}
       </div>
       <div class="idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
     </li>`;
@@ -5006,7 +5009,7 @@ function captureIdeaFromInput() {
 function populateIdeaCategorySelect() {
   if (!dom.ideaCategory) return;
   dom.ideaCategory.innerHTML = '<option value="">Ohne Kategorie</option>'
-    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}">${category.label}</option>`).join("");
+    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}" ${category.archived ? "disabled" : ""}>${escapeHtml(category.label)}${category.archived ? " (archiviert)" : ""}</option>`).join("");
 }
 
 /** Opens the small idea dialog: empty for a quick capture (key I), filled to edit. */
@@ -5334,7 +5337,7 @@ function renderGoalsTabCount() {
 function populateGoalCategorySelect() {
   if (!dom.goalCategory) return;
   dom.goalCategory.innerHTML = '<option value="">Ohne Kategorie</option>'
-    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}">${category.label}</option>`).join("");
+    + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}" ${category.archived ? "disabled" : ""}>${escapeHtml(category.label)}${category.archived ? " (archiviert)" : ""}</option>`).join("");
 }
 
 function populateTaskGoalSelect(selectedGoalId = null) {
@@ -5478,6 +5481,8 @@ function runwaySummaryMarkup(goal, runway) {
     </div>`;
 }
 
+const goalTaskGroups = new Map();
+
 function goalCardMarkup(goal, runway = null) {
   const id = escapeHtml(goal.id);
   const title = escapeHtml(goal.title);
@@ -5488,7 +5493,7 @@ function goalCardMarkup(goal, runway = null) {
   const { open, done } = goalTasks(goal.id, state.tasks || []);
 
   const catChip = category
-    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(goal.category)}${category.label}</span>`
+    ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(goal.category)}${escapeHtml(category.label)}</span>`
     : "";
   const targetChip = goal.targetDate
     ? `<span>Zieldatum: ${escapeHtml(formatDayShort(parseISODate(goal.targetDate)))}</span>`
@@ -5502,8 +5507,7 @@ function goalCardMarkup(goal, runway = null) {
     : "";
 
   const allLinked = [...open, ...done];
-  const tasksMarkup = allLinked.length
-    ? `<ul class="goal-tasks-list" aria-label="Aufgaben zu „${title}“">${allLinked.map((t) => {
+  const taskRows = (items) => items.map((t) => {
       const tid = escapeHtml(t.id);
       const tTitle = escapeHtml(t.title);
       const dayLabel = isISODate(t.day) ? formatDayShort(parseISODate(t.day)) : "Ungeplant";
@@ -5518,8 +5522,20 @@ function goalCardMarkup(goal, runway = null) {
           </button>
           ${!t.day && !t.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-goal-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
         </li>`;
-    }).join("")}</ul>`
-    : "";
+    }).join("");
+  const groups = [
+    ["planned", "Eingeplant", open.filter((t) => t.day)],
+    ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
+    ["done", "Erledigt", done],
+  ];
+  const tasksMarkup = groups.filter(([, , items]) => items.length).map(([key, label, items]) => {
+    const groupId = `${goal.id}:${key}`;
+    const expanded = goalTaskGroups.has(groupId) ? goalTaskGroups.get(groupId) : key !== "done";
+    return `<details class="goal-task-group" data-task-group="${escapeHtml(groupId)}" ${expanded ? "open" : ""}>
+      <summary>${label}<span class="task-group-count">${items.length}</span></summary>
+      <ul class="goal-tasks-list" aria-label="${label} – ${title}">${taskRows(items)}</ul>
+    </details>`;
+  }).join("");
 
   const runwayMarkup = runwaySummaryMarkup(goal, runway);
 
@@ -5539,7 +5555,7 @@ function goalCardMarkup(goal, runway = null) {
           <span>${progressText}${timePctSuffix}</span>
           <strong>${progress.percent} %</strong>
         </div>
-        <div class="goal-progress-bar" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
+        <div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
           <div class="goal-progress-fill" style="width:${progress.percent}%"></div>
         </div>
       </div>
@@ -5547,6 +5563,7 @@ function goalCardMarkup(goal, runway = null) {
       ${tasksMarkup}
       <div class="goal-card-actions">
         <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
+        ${allLinked.length ? `<button type="button" class="triage-btn" data-copy-titles="${id}">Aufgabentitel kopieren</button>` : ""}
         <button type="button" class="triage-btn" data-goal-action="edit" data-goal-id="${id}">Bearbeiten</button>
       </div>
     </article>`;
@@ -5583,6 +5600,11 @@ function renderGoals() {
     dom.goalsCount.textContent = `${filtered.length} ${plural(filtered.length, "Ziel", "Ziele")}`;
   }
   if (dom.goalsList) {
+    // Native toggle events are queued: read live state before replacing nodes,
+    // even when a refresh immediately follows the user's click.
+    dom.goalsList.querySelectorAll("[data-task-group]").forEach((group) => {
+      goalTaskGroups.set(group.dataset.taskGroup, group.open);
+    });
     dom.goalsList.innerHTML = filtered.map((goal) => goalCardMarkup(goal, runwayReport.byGoalId.get(goal.id))).join("");
   }
   if (dom.goalsEmpty) {
@@ -5895,9 +5917,116 @@ document.addEventListener("click", (event) => {
    Task dialog
    -------------------------------------------------------------------------- */
 
+let categoryCatalogFingerprint = "";
+function refreshCategoryCatalog() {
+  const fingerprint = JSON.stringify([state.categoryDefinitions || [],
+    [...state.tasks, ...(state.ideas || [])].map((item) => item.category)]);
+  if (fingerprint === categoryCatalogFingerprint) return;
+  categoryCatalogFingerprint = fingerprint;
+  configureCategories(state);
+  quickCategoryIndex = null;
+  [dom.taskCategory, dom.ideaCategory, dom.goalCategory].forEach((select) => {
+    if (!select) return;
+    const value = select.value;
+    select.innerHTML = (select === dom.taskCategory ? "" : '<option value="">Ohne Kategorie</option>')
+      + Object.entries(CATEGORIES).map(([key, item]) => `<option value="${key}" ${item.archived ? "disabled" : ""}>${escapeHtml(item.label)}${item.archived ? " (archiviert)" : ""}</option>`).join("");
+    if ([...select.options].some((option) => option.value === value)) select.value = value;
+  });
+  const dialog = document.getElementById("categoryDialog");
+  if (dialog.open) renderCategoryManager();
+}
+
+function renderCategoryManager() {
+  document.getElementById("categoryManagerList").innerHTML = Object.entries(CATEGORIES).map(([key, item]) => {
+    const count = state.tasks.filter((task) => task.category === key).length;
+    return `<li class="category-manager-row" data-category-row="${key}">
+      <label class="field"><span>${count} ${plural(count, "Aufgabe", "Aufgaben")}${item.archived ? " · archiviert" : ""}</span>
+        <input aria-label="Kategoriename" maxlength="60" value="${escapeHtml(item.label)}" data-category-name="${key}"></label>
+      <button type="button" class="triage-btn" data-category-save="${key}">Umbenennen</button>
+      <button type="button" class="triage-btn" data-category-archive="${key}" ${key === "sonstiges" ? 'disabled title="Sonstiges bleibt als Standardkategorie verfügbar"' : ""}>${item.archived ? "Wiederherstellen" : "Archivieren"}</button>
+    </li>`;
+  }).join("");
+}
+
+function openCategoryDialog() {
+  refreshCategoryCatalog();
+  renderCategoryManager();
+  const dialog = document.getElementById("categoryDialog");
+  dialog.showModal();
+  document.getElementById("newCategoryName").focus();
+}
+
+function updateCategory(id, changes) {
+  state.categoryDefinitions ||= [];
+  let item = state.categoryDefinitions.find((entry) => entry.id === id);
+  if (!item) {
+    item = { id, label: CATEGORIES[id]?.label || changes.label, archived: false };
+    state.categoryDefinitions.push(item);
+  }
+  Object.assign(item, changes);
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  renderCategoryManager();
+}
+
+document.getElementById("categoryCreateForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = document.getElementById("newCategoryName");
+  const label = input.value.trim();
+  if (!label) return;
+  if (Object.values(CATEGORIES).some((item) => fold(item.label) === fold(label))) {
+    showToast("Diese Kategorie gibt es bereits. Du kannst sie unten wiederherstellen.");
+    return;
+  }
+  updateCategory(uid("cat"), { label });
+  input.value = "";
+  input.focus();
+  showToast("Kategorie erstellt – in allen Ansichten verfügbar.");
+});
+document.getElementById("categoryManagerList").addEventListener("click", (event) => {
+  const save = event.target.closest("[data-category-save]");
+  const archive = event.target.closest("[data-category-archive]");
+  if (save) {
+    const input = save.closest("li").querySelector("input");
+    const label = input.value.trim();
+    if (!label) { input.focus(); return; }
+    updateCategory(save.dataset.categorySave, { label });
+    showToast("Kategorie umbenannt. Alle Zuordnungen bleiben erhalten.");
+  }
+  if (archive) {
+    const id = archive.dataset.categoryArchive;
+    if (id === "sonstiges") return;
+    updateCategory(id, { archived: !CATEGORIES[id].archived });
+    showToast("Kategorie aktualisiert. Bestehende Zuordnungen bleiben erhalten.");
+  }
+});
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy-titles]");
+  if (!button) return;
+  const parent = ideaById(button.dataset.copyTitles);
+  if (!parent) return;
+  const linked = isGoal(parent) ? goalTasks(parent.id, state.tasks) : ideaTasks(parent.id, state.tasks);
+  const text = [...linked.open, ...linked.done].map((task) => task.title.replace(/[\r\n]+/g, " ")).join("\n");
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    showToast(`${linked.all.length} Aufgabentitel kopiert.`);
+  } catch (error) {
+    // Native webviews and denied browser permissions still allow a manual copy.
+    const dialog = document.getElementById("copyTitlesDialog");
+    const output = document.getElementById("copyTitlesText");
+    output.value = text;
+    dialog.showModal();
+    output.focus();
+    output.select();
+  }
+});
+
 function populateCategorySelect() {
   dom.taskCategory.innerHTML = Object.entries(CATEGORIES)
-    .map(([key, category]) => `<option value="${key}">${category.label}</option>`)
+    .map(([key, category]) => `<option value="${key}" ${category.archived ? "disabled" : ""}>${escapeHtml(category.label)}${category.archived ? " (archiviert)" : ""}</option>`)
     .join("");
 }
 
@@ -5972,8 +6101,10 @@ function syncTaskScheduleControls() {
   if (dom.taskTimingField) dom.taskTimingField.hidden = !scheduled;
   if (dom.taskRepeatField) dom.taskRepeatField.hidden = !scheduled;
   if (dom.taskScheduleHint) {
-    dom.taskScheduleHint.hidden = !canUnschedule || scheduled;
-    dom.taskScheduleHint.textContent = "Ungeplant: bleibt beim verknüpften Ziel oder der Idee sichtbar, bis du einen Tag wählst.";
+    dom.taskScheduleHint.hidden = !canUnschedule;
+    dom.taskScheduleHint.textContent = scheduled
+      ? "Diese Aufgabe erscheint am gewählten Tag in Wochenplan und Kalender und zählt zur Tagesauslastung."
+      : "Bleibt beim Ziel oder der Idee. Kein Kalendereintrag, keine Tagesauslastung – du planst sie später bewusst ein.";
   }
   if (!scheduled) {
     ui.modalDay = null;
@@ -6064,7 +6195,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   const source = ui.editScope === "occurrence" || cloning ? task : series;
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
-  dom.taskCategory.value = source ? source.category : "arbeit";
+  dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");
   dom.taskPriority.value = source ? source.priority : "normal";
   const estimate = source ? source.estimate : 30;
   const hasPresetEstimate = Array.from(dom.taskEstimate.options)
@@ -6081,12 +6212,12 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   if (dom.taskIdeaField) dom.taskIdeaField.hidden = ui.editScope === "occurrence";
   if (fromGoal) {
     const draft = taskDraftFromGoal(fromGoal);
-    if (draft.category) dom.taskCategory.value = draft.category;
+    if (draft.category && !CATEGORIES[draft.category]?.archived) dom.taskCategory.value = draft.category;
     if (dom.taskGoal) dom.taskGoal.value = draft.goalId;
     dom.taskDialogKicker.textContent = `Aufgabe zu Ziel: ${fromGoal.title}`;
   }
   if (fromIdeaTask) {
-    if (fromIdeaTask.category) dom.taskCategory.value = fromIdeaTask.category;
+    if (fromIdeaTask.category && !CATEGORIES[fromIdeaTask.category]?.archived) dom.taskCategory.value = fromIdeaTask.category;
     if (dom.taskIdea) dom.taskIdea.value = fromIdeaTask.id;
     dom.taskDialogKicker.textContent = `Aufgabe zu Idee: ${fromIdeaTask.title}`;
   }
@@ -6095,7 +6226,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
     const draft = taskDraftFromIdea(fromIdea);
     dom.taskTitle.value = draft.title;
     dom.taskNotes.value = draft.notes;
-    if (draft.category) dom.taskCategory.value = draft.category;
+    if (draft.category && !CATEGORIES[draft.category]?.archived) dom.taskCategory.value = draft.category;
     if (dom.taskIdea) dom.taskIdea.value = draft.ideaId;
     dom.taskDialogKicker.textContent = "Idee planen";
     dom.taskDialogHeading.textContent = "Aus der Idee wird eine Aufgabe";
@@ -6104,7 +6235,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   fillTiming(options.time !== undefined ? options.time : (source ? source.time : null), task);
   fillDeadline(source && !isSeries && ui.editScope !== "occurrence" ? source : null, cloning);
   renderScope(task);
-  setScheduleMode(ui.modalDay ? "scheduled" : "unscheduled");
+  setScheduleMode(!task && (fromGoal || fromIdeaTask || fromIdea) ? "unscheduled" : (ui.modalDay ? "scheduled" : "unscheduled"));
   updateEstimateHint();
   resetTimeEntryForm(task);
   renderTimeLog();
@@ -6416,7 +6547,7 @@ function renderQuickChips(entry) {
   const draft = quickDraft(entry);
   const category = CATEGORIES[draft.category] || CATEGORIES.sonstiges;
   const options = Object.entries(CATEGORIES)
-    .map(([key, item]) => `<option value="${key}" ${key === draft.category ? "selected" : ""}>${item.label}</option>`)
+    .map(([key, item]) => `<option value="${key}" ${item.archived ? "disabled" : ""} ${key === draft.category ? "selected" : ""}>${escapeHtml(item.label)}</option>`)
     .join("");
   const categoryNote = { learned: "vorgeschlagen", default: "Standard", chosen: "gewählt", tag: "" }[draft.categorySource];
 
@@ -7373,6 +7504,10 @@ function prepareImport(payload) {
     throw new Error("Der Export enthält keine gültige Ideenliste.");
   }
 
+  if (source.categoryDefinitions !== undefined && !Array.isArray(source.categoryDefinitions)) {
+    throw new Error("Der Export enthält keine gültige Kategorienliste.");
+  }
+
   const validGoalOrIdeaIds = new Set(
     (Array.isArray(source.ideas) ? source.ideas : [])
       .filter((item) => item && typeof item.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.id))
@@ -7507,7 +7642,7 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
   } else {
     // Replace: the file becomes the current version everywhere. Its records are
     // stamped as written now; everything else vanishes here (and gets a tombstone).
-    ["tasks", "sessions", "ideas"].forEach((collection) => {
+    ["tasks", "sessions", "ideas", "categoryDefinitions"].forEach((collection) => {
       imported[collection].forEach((record) => restampRecord(collection, record, now));
     });
     applyInPlace(state, {
@@ -8252,10 +8387,16 @@ if (dom.taskScheduleMode) {
   dom.taskScheduleMode.addEventListener("change", syncTaskScheduleControls);
 }
 if (dom.taskGoal) {
-  dom.taskGoal.addEventListener("change", syncTaskScheduleControls);
+  dom.taskGoal.addEventListener("change", () => {
+    if (!ui.editingId && hasTaskParentSelection()) setScheduleMode("unscheduled");
+    else syncTaskScheduleControls();
+  });
 }
 if (dom.taskIdea) {
-  dom.taskIdea.addEventListener("change", syncTaskScheduleControls);
+  dom.taskIdea.addEventListener("change", () => {
+    if (!ui.editingId && hasTaskParentSelection()) setScheduleMode("unscheduled");
+    else syncTaskScheduleControls();
+  });
 }
 dom.duplicateTaskBtn.addEventListener("click", enterCloneMode);
 dom.taskRepeat.addEventListener("change", () => {
@@ -8384,7 +8525,11 @@ if (dom.completeTaskDialog) {
     setCompleteError("");
   });
 }
-dom.closeDialogButtons.forEach((button) => button.addEventListener("click", closeTaskDialog));
+dom.closeDialogButtons.forEach((button) => button.addEventListener("click", () => {
+  const dialog = button.closest("dialog");
+  if (dialog === dom.taskDialog) closeTaskDialog();
+  else if (dialog) requestCloseDialog(dialog);
+}));
 
 dom.dayPicker.addEventListener("click", (event) => {
   const button = event.target.closest("[data-modal-day]");
@@ -8466,7 +8611,9 @@ dom.dataMenu.addEventListener("click", (event) => {
   const action = item.dataset.action;
   setMenuOpen(false);
 
-  if (action === "export") {
+  if (action === "categories") {
+    openCategoryDialog();
+  } else if (action === "export") {
     exportData();
   } else if (action === "import") {
     dom.importInput.click();

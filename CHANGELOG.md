@@ -19,6 +19,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ## [Unreleased]
 
 ### Added
+- **Eigene Kategorien & Titelkopie:** Kategorien anlegen, umbenennen, archivieren und wiederherstellen, ohne bestehende Zuordnungen zu verlieren; sämtliche Aufgabentitel eines Ziels oder einer Idee auf einmal kopieren.
 - **Ziel-Flugbahn & Sehendes Vorrats-Einplanen** (#58, [`b330f60`]): Zeitgewichteter Ziel-Fortschritt, EDF-Kapazitätsprüfung gegen freie Restzeit und Vorrats-Dialog (`#poolDialog` / Taste `U`) zum konfliktfreien Einplanen ungeplanter Ziel- und Ideenaufgaben sowie Zurücklegen über den Verschiebe-Dialog.
 - **Pflicht-Zeiterfassung beim Abschließen** (#58, [`b330f60`]): Abschließen einer Aufgabe erfragt oder bestätigt zuerst die tatsächlich aufgewendete Arbeitszeit (`#completeTaskDialog`), auch ohne zuvor gestarteten Timer, ohne Doppelbuchung bereits erfasster Zeiten und mit Abbruch- sowie Rückgängig-Schutz.
 - **Optionale Aufgabenplanung in Zielen & Ideen** (#58, [`b330f60`]): Aufgaben innerhalb von Zielen und Ideen lassen sich wahlweise sofort einplanen, ungeplant (`day: null`) parken und später bei erhaltener Verknüpfung sichtbar bearbeiten, erledigen oder einplanen.
@@ -33,11 +34,13 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **CI-Tests stabilisiert** (#48, [`4904f72`]): vermeiden Portkonflikte; lokale Schnellprüfung, vollständige Suite im Quality-Workflow.
 
 ### Improved
+- **Klarere Aufgabenplanung und Zielübersicht:** Neue Ziel-/Ideenaufgaben bleiben standardmäßig ungeplant; erläuterte Planungsauswahl verhindert versehentliche Tagesbelegung. Gruppierte Aufgabenlisten halten auch große Ziele übersichtlich, und überarbeitete Dunkelmodus-Kontraste verbessern die Lesbarkeit in Ansichten und Dialogen.
 - **Bedienoberfläche & Ziele-Kopf** (#58, [`b330f60`]): Besserer Dark-Mode-Kontrast auf Lime-Schaltflächen (`--on-accent`), sofort sichtbare Fokusringe ohne Übergangsflimmern, überlaufssichere Dialoge, bereinigter Brand-Link sowie eine zeigerreaktive isometrische Linien-Grafik in der Ziele-Ansicht (`prefers-reduced-motion`-konform).
 - **Bedienoberfläche** (#41, [`158d38a`]): besserer Kontrast, weniger Überlauf und größere Touch-Flächen.
 - **Leistung** (#39, [`83d4907`]): Große Planungen zeichnen nur die sichtbare Ansicht. Details im [Performance-Bericht](docs/developer/performance-report.md).
 
 ### Fixed
+- **Stabile Aufgabengruppen:** Ein- und ausgeklappte Zielgruppen behalten ihre Darstellung auch bei unmittelbar folgenden Aktualisierungen.
 - **Import ungeplanter Aufgaben & Ziffernkürzel `6`** (#58, [`b330f60`]): `prepareImport` akzeptiert ungeplante Aufgaben (`day: null`) mit gültiger Ziel- oder Ideen-Verknüpfung; Taste `6` wechselt direkt in die Ziele-Ansicht.
 - **PowerShell-Serverstart unter PowerShell-7-Umgebung:** `serve.ps1` berechnet seinen Build-Fingerprint direkt über `.NET` statt `Get-FileHash`, sodass der Start aus `pwsh`-Elternprozessen (wie GitHub Actions) nicht mehr an fremden `PSModulePath`-Einträgen scheitert; `wait_health` bricht bei vorzeitigem Prozessende sofort ab.
 - **Fokus-Suche** (#39, [`83d4907`]): Die Tagesansicht aktualisiert die Treffer beim Tageswechsel.
@@ -46,6 +49,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Audit-Prüfung** (#41, [`158d38a`]): Das Audit-Skript läuft wieder und meldet keine axe-core-Verstöße.
 
 ### Documentation
+- **Kategorien-Erweiterungsworkflow:** Entwickleranleitung erklärt eigene Kategorien und mitgelieferte Standards getrennt, damit Zuordnungen und Synchronisierung erhalten bleiben.
 - **Feature-Discovery-Regel für Agenten** (#58): Alle in einer Runde gefundenen futuristischen Ideen künftig grob (Titel + 1–2 Sätze) in `docs/feature-ideas.md` festhalten, damit Folgerunden darauf aufbauen können.
 - **System Map für Agenten:** Belegte Kernkarten, Änderungswege und Bereichsverträge erleichtern die sichere Orientierung im Repository; ein Test erkennt veraltete Links, Indizes und Quellzitate.
 - **Dokumentationswebsite und Repository-Karte** (#48, [`d9e87c7`]): MkDocs mit Ziel-Anleitung und generierten Code-Referenzen.
@@ -224,3 +228,4 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`e4edf5b`]: https://github.com/TEMKENG/woche/commit/e4edf5b
 [`ede1276`]: https://github.com/TEMKENG/woche/commit/ede1276
 [`fa95128`]: https://github.com/TEMKENG/woche/commit/fa95128
+[`b330f60`]: https://github.com/TEMKENG/woche/commit/b330f60

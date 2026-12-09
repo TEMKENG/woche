@@ -4,17 +4,24 @@ Hier findest du jede Planungsfunktion von `woche.` im Detail – jeweils mit dem
 
 ---
 
-## Die fünf Ansichten
+## Die sechs Ansichten
 
-Du wechselst oben in der Leiste oder mit den Zifferntasten **`1`** bis **`5`** zwischen den Ansichten. `woche.` merkt sich, welche Ansicht du zuletzt geöffnet hattest.
+Du wechselst oben in der Leiste oder mit den Zifferntasten **`1`** bis **`6`** zwischen den Ansichten. `woche.` merkt sich, welche Ansicht du zuletzt geöffnet hattest.
 
 - **Tag (`1`):** Deine Standard-Startansicht mit Tagesfortschritt, Fokus-Panel, Tagesleiste Mo–So, Schnellzeile, Lückenlotse, Weichenstellung, Fristen im Blick, offener und erledigter Tagesliste sowie Tagesbalance und Kategorien.
 - **Woche (`2`):** Das 7-Tage-Board von Montag bis Sonntag mit Wochenfortschritt, Fokus-Panel, Wochen-Wetter und Schnellzeile.
 - **Kalender (`3`):** Zeitgenaue Tages-, Wochen- und Monatsansicht für feste Termine und flexible Aufgaben.
 - **Rückblick (`4`):** Wochenauswertung mit Erledigungsquote, Fokuszeit pro Tag, Kategorien, erledigten Aufgaben und Zeitprotokoll.
 - **Ideen (`5`):** Der [Ideenparkplatz](ideas-inbox.md) für Gedanken ohne Termin.
+- **Ziele (`6`):** [Längerfristige Vorhaben](goals.md) mit Aufgaben und Fortschritt.
 
 ---
+
+## Eigene Kategorien verwalten
+
+Öffne **Daten und Optionen → Kategorien verwalten**. Hier kannst du eigene Kategorien erstellen, vorhandene umbenennen und nicht mehr benötigte **archivieren**. Neue Namen stehen sofort in Aufgaben, Zielen, Ideen, Schnellaufnahme, Suche und Auswertung bereit. Die Zuordnungen bestehender Aufgaben ändern sich nicht – auch nicht bei Wiederholungen.
+
+Archivierte Kategorien bleiben an bisherigen Einträgen sichtbar, können aber nicht neu ausgewählt werden. Mit **Wiederherstellen** werden sie erneut angeboten. **Sonstiges** bleibt als Standardkategorie verfügbar; du kannst ihren Namen ebenfalls ändern. Kategorien werden zusammen mit deinen übrigen Daten gespeichert, exportiert und synchronisiert.
 
 ## Aufgaben, Kategorien und Prioritäten
 

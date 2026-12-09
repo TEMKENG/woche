@@ -136,6 +136,8 @@ def test_convert_keeps_content_and_archives_only_after_saving(page):
 
     page.click("[data-idea-action='convert'][data-idea-id='i1']")
     assert page.input_value("#taskCategory") == "lernen"
+    assert page.locator("[name='scheduleMode'][value='unscheduled']").is_checked()
+    page.locator("[name='scheduleMode'][value='scheduled']").check()
     page.fill("#taskDayInput", "2026-11-20")
     page.dispatch_event("#taskDayInput", "change")
     page.select_option("#taskPriority", "high")

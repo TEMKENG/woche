@@ -127,6 +127,7 @@ def test_read_needs_the_app_header(shared_server):
     (b"[]", "Datenobjekt"),
     (b'{"tasks": 5}', "Aufgabenliste"),
     (b'{"version": 2, "tasks": []}', "Version"),
+    (b'{"version": 1, "tasks": [], "categoryDefinitions": {}}', "categoryDefinitions"),
 ])
 def test_invalid_documents_are_rejected(shared_server, body, needle):
     status, _, payload = request(shared_server["port"], "PUT", "/api/state", body, {"If-Match": '"empty"'})
@@ -295,3 +296,14 @@ def test_app_keeps_working_when_server_file_api_is_missing(page):
     page.click("#menuBtn")
     assert "Nur dieser Browser" in page.text_content("#syncStatus")
     assert page.locator("#backupsMenuItem").is_hidden()
+
+
+def test_custom_categories_roundtrip_in_shared_document(shared_server):
+    doc = {"version": 1, "tasks": [], "sessions": [], "ideas": [],
+           "categoryDefinitions": [{"id": "cat-own", "label": "Eigene Kategorie", "archived": False}]}
+    body = json.dumps(doc).encode("utf-8")
+    port = shared_server["port"]
+    assert request(port, "PUT", "/api/state", body, {"If-Match": '\"empty\"'})[0] == 200
+    status, _, raw = request(port, "GET", "/api/state")
+    assert status == 200
+    assert json.loads(raw)["categoryDefinitions"] == doc["categoryDefinitions"]

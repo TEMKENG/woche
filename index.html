@@ -118,6 +118,7 @@
               <button type="button" role="radio" aria-checked="false" data-theme-choice="dark">Dunkel</button>
             </div>
             <div class="menu-sep"></div>
+            <button type="button" class="menu-item" role="menuitem" data-action="categories">Kategorien verwalten</button>
             <div class="menu-label">Deine Daten</div>
             <p class="menu-sync" id="syncStatus" data-status="pending" role="status">Gemeinsamer Speicher wird geprüft …</p>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
@@ -663,7 +664,7 @@
             </button>
           </div>
           <h1>Woran du länger<br><em>arbeitest.</em></h1>
-          <p class="hero-sub">Verwandle Ideen in Ziele und leite konkrete Aufgaben daraus ab – jede Aufgabe bleibt ganz normal in deiner Wochenplanung.</p>
+          <p class="hero-sub">Verwandle Ideen in Ziele und leite konkrete Aufgaben daraus ab – du entscheidest, welche Aufgabe schon einen Tag bekommt.</p>
         </div>
         <figure class="goals-horizon-stage" id="goalsHorizonStage" aria-hidden="true">
           <svg class="hairline-figure" id="goalsHorizonSvg" viewBox="0 0 320 210" fill="none" role="presentation">
@@ -1020,9 +1021,9 @@
       <fieldset class="field day-field">
         <legend>Tag &amp; Planung</legend>
         <div class="task-schedule-wrap" id="taskScheduleWrap" hidden>
-          <div class="segmented" id="taskScheduleMode" role="radiogroup" aria-label="Planung">
-            <label><input type="radio" name="scheduleMode" value="scheduled" checked><span>Geplant</span></label>
-            <label><input type="radio" name="scheduleMode" value="unscheduled"><span>Ungeplant lassen</span></label>
+          <div class="schedule-options" id="taskScheduleMode" role="radiogroup" aria-label="Planung" aria-describedby="taskScheduleHint">
+            <label><input type="radio" name="scheduleMode" value="unscheduled" checked><span><strong>Ungeplant lassen</strong><small>Beim Ziel oder der Idee sammeln. Noch kein Tag im Kalender.</small></span></label>
+            <label><input type="radio" name="scheduleMode" value="scheduled"><span><strong>Für einen Tag einplanen</strong><small>Bewusst einen Tag wählen. Zählt dann zu deiner Tagesplanung.</small></span></label>
           </div>
           <p class="task-schedule-hint" id="taskScheduleHint" hidden></p>
         </div>
@@ -1355,6 +1356,27 @@
         <button type="submit" class="btn btn-primary" id="importConfirmBtn" name="mode" value="replace">Alle Daten ersetzen</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="categoryDialog" aria-labelledby="categoryHeading">
+    <div class="modal-card category-manager-card">
+      <div class="modal-head"><h2 id="categoryHeading">Deine Kategorien</h2><button type="button" class="icon-btn" data-close-dialog aria-label="Dialog schließen">×</button></div>
+      <p class="category-manager-intro">Benenne Kategorien passend zu deinem Alltag. Archivierte Kategorien werden nicht mehr neu angeboten; bestehende Aufgaben, Ziele und Ideen behalten ihre Zuordnung. Du kannst sie jederzeit wiederherstellen.</p>
+      <form id="categoryCreateForm" class="category-create">
+        <label class="field"><span>Neue Kategorie</span><input id="newCategoryName" maxlength="60" required placeholder="z. B. Ehrenamt" autocomplete="off"></label>
+        <button type="submit" class="btn btn-primary">Erstellen</button>
+      </form>
+      <ul id="categoryManagerList" class="category-manager-list"></ul>
+      <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close-dialog>Fertig</button></div>
+    </div>
+  </dialog>
+  <dialog class="modal" id="copyTitlesDialog" aria-labelledby="copyTitlesHeading">
+    <div class="modal-card">
+      <h2 id="copyTitlesHeading">Aufgabentitel kopieren</h2>
+      <p>Die Zwischenablage ist hier nicht verfügbar. Der Text ist markiert: Kopiere ihn mit Strg+C oder dem Kopiermenü deines Geräts.</p>
+      <label class="field"><span>Eine Aufgabe pro Zeile</span><textarea id="copyTitlesText" rows="12" readonly></textarea></label>
+      <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close-dialog>Schließen</button></div>
+    </div>
   </dialog>
 
   <dialog class="modal" id="backupDialog" aria-labelledby="backupHeading">

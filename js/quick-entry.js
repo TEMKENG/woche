@@ -91,7 +91,7 @@ const DICTIONARY_INDEX = (() => {
 export function buildCategoryIndex(tasks) {
   const index = new Map();
   (Array.isArray(tasks) ? tasks : []).forEach((task) => {
-    if (!task || !CATEGORY_KEYS.includes(task.category)) return;
+    if (!task || (!Object.hasOwn(CATEGORIES, task.category) || CATEGORIES[task.category].archived)) return;
     titleStems(task.title).forEach((key) => {
       if (!index.has(key)) index.set(key, {});
       const counts = index.get(key);
@@ -122,6 +122,7 @@ export function suggestCategory(title, categoryIndex = new Map()) {
   if (!ranked.length) return null;
   const total = ranked.reduce((sum, [, count]) => sum + count, 0);
   const [category, best] = ranked[0];
+  if (CATEGORIES[category]?.archived) return null;
   if (best < MIN_SUGGESTION_VOTES || best / total < MIN_SUGGESTION_SHARE) return null;
   return { category, votes: best, total };
 }
@@ -129,12 +130,12 @@ export function suggestCategory(title, categoryIndex = new Map()) {
 export function resolveCategoryTag(raw) {
   const wanted = fold(raw);
   if (!wanted) return null;
-  if (CATEGORY_KEYS.includes(wanted)) return wanted;
-  const matches = CATEGORY_KEYS.filter((key) => key.startsWith(wanted));
+  if (Object.hasOwn(CATEGORIES, wanted) && !CATEGORIES[wanted].archived) return wanted;
+  const matches = Object.keys(CATEGORIES).filter((key) => !CATEGORIES[key].archived && key.startsWith(wanted));
   if (matches.length === 1) return matches[0];
   if (matches.length > 1) return null;
   // Not a key: the visible label counts too ("#gebet" -> glaube), if it is unambiguous.
-  const byLabel = matchCategories(raw).filter((match) => match.score <= 1);
+  const byLabel = matchCategories(raw).filter((match) => match.score <= 1 && !CATEGORIES[match.key].archived);
   return byLabel.length === 1 ? byLabel[0].key : null;
 }
 

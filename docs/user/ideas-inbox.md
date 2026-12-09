@@ -42,3 +42,9 @@ Sobald eine Idee reif zum Planen ist:
 2. Der normale Aufgabendialog öffnet sich – Titel, Notiz und Kategorie sind bereits übernommen.
 3. Wähle jetzt Tag, Dauer, Priorität und optional Uhrzeit oder Frist und speichere.
 4. Erst wenn du wirklich speicherst, wandert die Idee ins Archiv und merkt sich dort *„→ Aufgabe am …“*. Wenn du abbrichst, bleibt die Idee einfach geparkt.
+
+## Aufgaben sammeln und Titel kopieren
+
+Mit **+ Aufgabe** legst du einen Schritt zur Idee an. **Ungeplant lassen** ist vorausgewählt: Der Schritt bleibt hier sichtbar, ohne Kalenderzeit oder Tagesauslastung zu beanspruchen. **Für einen Tag einplanen** aktiviert ausdrücklich die Tageswahl. Bestehende geplante Aufgaben behalten beim Bearbeiten ihren Tag.
+
+**Aufgabentitel kopieren** kopiert sämtliche verknüpften Aufgabentitel, auch erledigte, jeweils in eine eigene Zeile. Bei gesperrter Zwischenablage kannst du den markierten Text im Ersatzdialog selbst kopieren.

@@ -210,7 +210,7 @@ function Test-StateDocument {
   }
   if ($parsed -isnot [System.Collections.Generic.Dictionary[string, object]]) { return "Kein woche.-Datenobjekt." }
   if (-not $parsed.ContainsKey("tasks") -or $parsed["tasks"] -isnot [object[]]) { return "Keine gueltige Aufgabenliste." }
-  foreach ($list in @("sessions", "ideas")) {
+  foreach ($list in @("sessions", "ideas", "categoryDefinitions")) {
     if ($parsed.ContainsKey($list) -and $parsed[$list] -isnot [object[]]) { return "Ungueltige Liste: $list." }
   }
   if ($parsed.ContainsKey("version") -and "$($parsed["version"])" -ne "1") { return "Version wird nicht unterstuetzt." }

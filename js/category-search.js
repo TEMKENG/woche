@@ -25,7 +25,7 @@ function compactOf(text) {
   return searchVariants(text).map((variant) => variant.replace(/[^a-z0-9]+/g, ""));
 }
 
-const INDEX = Object.entries(CATEGORIES).map(([key, category], order) => ({
+const categorySearchIndex = () => Object.entries(CATEGORIES).map(([key, category], order) => ({
   key,
   order,
   label: category.label,
@@ -43,7 +43,7 @@ export function matchCategories(term) {
   const terms = compactOf(String(term ?? "").replace(/^#/, "")).filter(Boolean);
   if (!terms.length) return [];
   const scored = [];
-  INDEX.forEach((entry) => {
+  categorySearchIndex().forEach((entry) => {
     let score = Infinity;
     terms.forEach((wanted) => {
       if (entry.words.includes(wanted) || entry.compact.includes(wanted)) score = Math.min(score, 0);

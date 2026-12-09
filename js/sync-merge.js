@@ -18,7 +18,7 @@ import { syncTrackedTime } from "./time-entries.js";
    Pure module: no DOM, no storage, no clock except the `now` passed in.
    ========================================================================== */
 
-export const COLLECTIONS = ["tasks", "sessions", "ideas"];
+export const COLLECTIONS = ["tasks", "sessions", "ideas", "categoryDefinitions"];
 export const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 // Never merged per field: identity, bookkeeping and derived values.
@@ -26,6 +26,7 @@ const SKIPPED_FIELDS = {
   tasks: new Set(["id", "meta", "spent"]),
   sessions: new Set(["id", "meta"]),
   ideas: new Set(["id", "meta"]),
+  categoryDefinitions: new Set(["id", "meta"]),
 };
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);

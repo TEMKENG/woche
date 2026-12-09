@@ -32,13 +32,19 @@ In der Ansicht **Ziele** (`6`) siehst du alle deine längerfristigen Vorhaben au
 
 ## 3. Aufgaben aus einem Ziel ableiten & verknüpfen
 
-Alle Aufgaben bleiben ganz normale `woche.`-Aufgaben in Tag, Woche und Kalender – sie tragen zusätzlich die Verknüpfung zu ihrem Ziel.
+Alle Aufgaben behalten ihre Zielverknüpfung. Erst mit einem bewusst gewählten Planungstag erscheinen sie in Tag, Woche und Kalender.
 
-- **Direkt aus dem Ziel:** Klicke auf einer Zielkarte auf **+ Aufgabe**. Der Aufgabendialog öffnet sich mit vorausgewähltem Ziel und passender Kategorie.
+- **Direkt aus dem Ziel:** Klicke auf einer Zielkarte auf **+ Aufgabe**. Der Aufgabendialog öffnet sich mit vorausgewähltem Ziel, passender Kategorie und **Ungeplant lassen** als Standard. Die Aufgabe bleibt beim Ziel, ohne Tagesauslastung. Mit **Für einen Tag einplanen** wählst du ausdrücklich einen Kalendertag.
 - **Bestehende Aufgabe zuordnen:** Öffne eine beliebige Aufgabe und wähle im Feld **Ziel** das gewünschte Ziel (oder *Kein Ziel*, um die Zuordnung wieder aufzuheben).
 - **Auf einen Blick erkennbar:** Verknüpfte Aufgaben zeigen in der Tages- und Wochenansicht ein dezentes **Ziel-Schild**. Ein Klick darauf springt direkt zum Ziel.
 
 ---
+
+### Viele Aufgaben im Blick behalten
+
+Zielkarten gliedern Aufgaben in **Eingeplant**, **Noch ohne Tag** und **Erledigt**, jeweils mit Anzahl. Die Gruppen lassen sich unabhängig ein- und ausklappen; erledigte Aufgaben sind zunächst zugeklappt. Lange Gruppen scrollen innerhalb der Karte, während Zielname und Fortschritt darüber sichtbar bleiben. Die gewählte Gruppendarstellung bleibt während der Sitzung bei Aktualisierungen erhalten.
+
+Mit **Aufgabentitel kopieren** übernimmst du alle zugehörigen Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
 
 ## 4. Fortschritt & sicheres Löschen
 

@@ -323,7 +323,7 @@ pub fn validate_state_document(bytes: &[u8]) -> Option<String> {
     if !matches!(obj.get("tasks"), Some(Value::Array(_))) {
         return Some("Keine gueltige Aufgabenliste.".to_string());
     }
-    for key in ["sessions", "ideas"] {
+    for key in ["sessions", "ideas", "categoryDefinitions"] {
         if let Some(val) = obj.get(key) {
             if !val.is_array() {
                 return Some(format!("Ungueltige Liste: {key}."));
@@ -389,7 +389,7 @@ mod tests {
             other => panic!("Expected Empty, got {other:?}"),
         }
 
-        let doc = r#"{"version":1,"tasks":[{"id":"t1","title":"Test"}],"sessions":[],"ideas":[]}"#;
+        let doc = r#"{"version":1,"tasks":[{"id":"t1","title":"Test"}],"sessions":[],"ideas":[],"categoryDefinitions":[{"id":"cat-own","label":"Eigene Kategorie","archived":false}]}"#;
         let etag1 = match store.push(doc, Some("\"empty\"")) {
             PushResult::Ok { etag } => etag,
             other => panic!("Expected Ok, got {other:?}"),
@@ -433,6 +433,8 @@ mod tests {
 
     #[test]
     fn rejects_invalid_state_document() {
+        assert!(validate_state_document(br#"{"version":1,"tasks":[],"categoryDefinitions":[]}"#).is_none());
+        assert!(validate_state_document(br#"{"version":1,"tasks":[],"categoryDefinitions":{}}"#).is_some());
         assert!(validate_state_document(b"not json").is_some());
         assert!(validate_state_document(br#"{"version":1}"#).is_some());
         assert!(validate_state_document(br#"{"version":2,"tasks":[]}"#).is_some());
