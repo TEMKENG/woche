@@ -107,9 +107,13 @@ In `repeat.occurrences[ruleKey]` wird ein Eintrag **nur** persistiert, wenn etwa
 
 ---
 
-## Kategorien (`CATEGORIES` in `js/state-model.js`)
+## Kategorien (`DEFAULT_CATEGORIES`, `CATEGORIES`, `categoryDefinitions`)
 
-Der Schlüssel wird gespeichert und darf nie geändert werden; Bezeichnung, Farben und Icon (`#i-cat-<schlüssel>` in `index.html`) sind reine Anzeige.
+Der Schlüssel wird gespeichert und bleibt beim Umbenennen unverändert. `DEFAULT_CATEGORIES` enthält die bisherigen Identitäten/Farben; `CATEGORIES` ist der daraus und aus dem aktuellen Dokument abgeleitete Anzeigekatalog. Eigene Kategorien verwenden stabile `cat-*`-IDs, neutrale Farbe und das Sonstiges-Icon.
+
+Die optionale Schema-v1-Collection `categoryDefinitions: [{id, label, archived, meta}]` speichert eigene Kategorien sowie Namens-/Archivierungsüberschreibungen der Standardkategorien. Sie nimmt an feldweisem Merge, Tombstones, Import/Export und beiden Speicheradaptern teil. Alte Dokumente ohne Collection benötigen keine Migration. Archivieren entfernt keine Referenzen, `sonstiges` bleibt aktiv. Unbekannte valide `cat-*`-Zuordnungen werden erhalten; sonstige ungültige Kategorien fallen weiterhin zurück. `configureCategories(state)` aktualisiert ausschließlich die Anzeige aus dem Live-Zustand, nicht beim Normalisieren einer Importvorschau. Suche und Schnellaufnahme lesen den aktuellen Katalog; neue Zuweisungen vermeiden archivierte Kategorien.
+
+Alte App-Versionen kennen diese Collection und eigene Kategorie-Schlüssel noch nicht; paralleles Bearbeiten mit einem älteren Build ist für neue Kategorien nicht verlustfrei. Vor dem Wechsel sichern und alle verwendeten Clients aktualisieren.
 
 | Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) | | Schlüssel | Bezeichnung | Farbe | Schrift (`ink`) |
 |---|---|---|---|---|---|---|---|---|

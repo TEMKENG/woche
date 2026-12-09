@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from conftest import STORAGE_KEY, make_state, open_app, show_view, stored, task, wait_for_condition
+from conftest import STORAGE_KEY, confirm_completion, make_state, open_app, show_view, stored, task, wait_for_condition
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B07: completedAt/createdAt null wird beim Laden zu 0")
 def test_export_import_roundtrip_is_identical(page):
@@ -35,6 +35,8 @@ def test_corrupted_storage_is_backed_up(page):
     open_app(page, raw=broken)
     show_view(page, "week")
     page.locator("#board [data-check-id]").first.click()  # irgendeine Aktion -> saveState
+    if page.locator("#completeTaskDialog[open]").is_visible():
+        confirm_completion(page)
     keys = page.evaluate("Object.keys(localStorage)")
     backups = [k for k in keys if k != STORAGE_KEY and page.evaluate("k => localStorage.getItem(k)", k) == broken]
     assert backups, f"Originaldaten verloren, Schlüssel: {keys}"
@@ -46,6 +48,8 @@ def test_corrupted_storage_is_replaced_by_demo_week(page):
     open_app(page, raw=broken)
     show_view(page, "week")
     page.locator("#board [data-check-id]").first.click()
+    if page.locator("#completeTaskDialog[open]").is_visible():
+        confirm_completion(page)
     data = stored(page)
     assert data and any(t["id"].startswith("seed-") for t in data["tasks"])
 

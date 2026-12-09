@@ -210,7 +210,7 @@ function Test-StateDocument {
   }
   if ($parsed -isnot [System.Collections.Generic.Dictionary[string, object]]) { return "Kein woche.-Datenobjekt." }
   if (-not $parsed.ContainsKey("tasks") -or $parsed["tasks"] -isnot [object[]]) { return "Keine gueltige Aufgabenliste." }
-  foreach ($list in @("sessions", "ideas")) {
+  foreach ($list in @("sessions", "ideas", "categoryDefinitions")) {
     if ($parsed.ContainsKey($list) -and $parsed[$list] -isnot [object[]]) { return "Ungueltige Liste: $list." }
   }
   if ($parsed.ContainsKey("version") -and "$($parsed["version"])" -ne "1") { return "Version wird nicht unterstuetzt." }
@@ -552,7 +552,7 @@ try {
       $decodedPath = [System.Uri]::UnescapeDataString($pathOnly)
       $relativePath = $decodedPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
       # Application code lives in js/; only these files are served from there.
-      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "goals.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "bow-wave.js", "rhythm-memory.js", "boot-check.js")
+      $allowedModules = @("app.js", "date-utils.js", "state-model.js", "utils.js", "insights.js", "time-entries.js", "quick-entry.js", "day-clock.js", "leftover-triage.js", "recurrence.js", "calendar.js", "free-time.js", "focus-policy.js", "ideas.js", "goals.js", "goal-runway.js", "deadline.js", "sync-merge.js", "shared-store.js", "category-search.js", "plan-impact.js", "bow-wave.js", "rhythm-memory.js", "boot-check.js")
       $allowedStaticFiles = @("index.html", "styles.css", "favicon.svg", "woche.ico") + @($allowedModules | ForEach-Object { "js\$_" })
       if ($relativePath -notin $allowedStaticFiles) {
         $body = [System.Text.Encoding]::UTF8.GetBytes("Not found")

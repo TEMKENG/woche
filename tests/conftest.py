@@ -161,6 +161,15 @@ def show_view(page: Page, view: str) -> None:
     page.wait_for_timeout(150)
 
 
+def confirm_completion(page: Page, duration: str | None = "30") -> None:
+    """Bestätigt den verpflichtenden Zeiterfassungs-Dialog beim Abschließen."""
+    page.wait_for_selector("#completeTaskDialog[open]")
+    if duration is not None:
+        page.fill("#completeDurationInput", duration)
+    page.click("#completeConfirmBtn")
+    page.wait_for_selector("#completeTaskDialog", state="hidden")
+
+
 def task(id: str, day: str, **kw) -> dict:
     base = {"id": id, "title": f"Aufgabe {id}", "notes": "", "day": day,
             "category": "arbeit", "priority": "normal", "estimate": 30,

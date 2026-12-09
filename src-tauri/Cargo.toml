@@ -1,6 +1,6 @@
 [package]
 name = "woche"
-version = "0.1.0"
+version = "0.1.1"
 description = "woche. — Dein ruhiger Wochen-Tracker"
 authors = ["TEMKENG"]
 edition = "2021"

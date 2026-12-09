@@ -571,6 +571,42 @@ Gewichtung: **Alltagsnutzen 25 % · Innovation 20 % · Techn. Machbarkeit 20 % �
 
 ---
 
+## Multi-Agent-Analyse Runde 5 (2026-12-08): Ziel-Flugbahn, Zeithygiene & Lokale Intelligenz
+
+Fünf spezialisierte Subagents (`fd-product-strategist`, `fd-innovation-researcher`, `fd-ux-designer`, `fd-architect`, `fd-critical-reviewer`) analysierten in zwei getrennten Runden das gesamte Repository (`C:\GitHub\woche`) inkl. der neuen Fix-1-/Fix-2-Grundlagen (Pflicht-Zeiterfassung & ungeplante Ziel-/Ideenaufgaben). Runde 1 lieferte **18 eigenständige, 100 % lokale Vorschläge** außerhalb des bestehenden Backlogs (Runden 1–4); Runde 2 bewertete alle Kandidaten wechselseitig nach der gewichteten Formel:
+
+**Alltagsnutzen 25 % · Innovation 20 % · Techn. Machbarkeit 15 % · UX/UI-Qualität 15 % · Integration 10 % · Architektur/Wartbarkeit 10 % · Datenschutz/Offline 5 %** (Skala 1–10).
+
+### Konsolidierte Top-5-Auswahl Runde 5
+
+| Rang | Kandidat / Cluster (Agenten-Herkunft) | Ø Gesamt | Status |
+|---:|---|---:|---|
+| **1** | **Ziel-Flugbahn & Sehendes Vorrats-Einplanen** (Cluster A: A1-1 + A2-1 + A3-1 + A4-1 mit A5-Guardrails) | **8,84 / 10** | ✅ **Einstimmig (5/5) gewählt & implementiert** |
+| **2** | **Ehrliche Zeit-Wache — Langläufer-Schutz & Buchungs-Hygiene** (A5-1 + A1-2 Timer-Rettung) | **8,27 / 10** | ⭐ Empfohlener Folge-PR |
+| **3** | **Gekoppelte Rückblick-Linse & Ziel-Resonanz** (A3-4) | **8,09 / 10** | ⭐ Empfohlener Folge-PR |
+| **4** | **Gedanken-Radar & Assoziatives Gedächtnis** (Cluster C: A4-2 + A2-2 Lite) | **7,43 / 10** | ⏸ Zurückgestellt |
+| **5** | **Magnetische Lücken-Konturen & Taktiles Kanten-Ziehen** (A3-2) | **7,37 / 10** | ⏸ Zurückgestellt |
+
+### Runde-5-Ergebnisse je Agent (Runde 1) & Peer-Review-Stimmen (Runde 2)
+
+- **Agent 1 (Product Strategist):** Vorgeschlagen wurden *Ziel-Flugbahn & Sehendes Vorrats-Einplanen* (A1-1), *Stiller Abschluss-Anker & Timer-Rettung* (A1-2) sowie *Fokus-Flüsterer bei Unterlast* (A1-3). Gab Cluster A in Runde 2 **8,95 / 10** (Rang 1).
+- **Agent 2 (Innovation Researcher):** Entwickelte *EDF-Ziel-Kapazitäts-Flugbahn ohne Spekulations-ETA* (A2-1), *Lokale Assoziations-Brücke Ideen↔Ziele* (A2-2) sowie *Kalibrierungs-Drift-Anomalie* (A2-3). Gab Cluster A in Runde 2 **8,80 / 10** (Rang 1).
+- **Agent 3 (UX/UI Designer):** Entwarf *Sehendes Vorrats-Fenster `#poolDialog` + 1-Klick-Schritt* (A3-1), *Magnetische Lücken-Konturen* (A3-2), *Ruhige Vorrats-Pfade* (A3-3) und *Gekoppelte Rückblick-Linse* (A3-4). Gab Cluster A **8,80 / 10** (Rang 1).
+- **Agent 4 (Software Architect):** Spezifizierte das reine ES-Modul *`goal-runway.js` auf `PlanningContext`* (A4-1), *Lokalen Invertierten Token-Index für Gedanken-Radar* (A4-2) und *Ereignis-Konsistenz-Prüfer ohne Schema-Bump* (A4-3). Gab Cluster A **8,95 / 10** (Rang 1).
+- **Agent 5 (Critical Reviewer):** Prüfte Machbarkeit, Schema-v1- und Sync-Verträglichkeit; forderte *Ehrliche Extrapolation (> 21 Tage)* ohne spekulative Brenngeschwindigkeits-ETA sowie Rückbau-Schutz in `#moveDialog`, deckte dabei die `prepareImport`-Lücke für `day: null` und fehlende Zifferntaste `6` auf und steuerte *Ehrliche Zeit-Wache* (A5-1) bei. Gab Cluster A in Runde 2 **8,70 / 10** (Rang 1).
+
+### Runde 5: Ziel-Flugbahn & Sehendes Vorrats-Einplanen (ausgewählt & implementiert)
+
+- **Problem:** Mit optional ungeplanten Aufgaben (`day: null`) in Zielen und Ideen drohen wichtige Vorhaben unsichtbar im Vorrat zu versickern, oder mehrere Ziele mit `targetDate` überbuchen dieselbe reale Restzeit bis zum Zieldatum unbemerkt.
+- **Lösung:** Das reine Modul `js/goal-runway.js` verknüpft Ziele, ungeplante Vorratsaufgaben, echte gebuchte Arbeitszeit (`sessions` / kalibrierte Restdauer) und den gemeinsamen 21-Tage-`PlanningContext` (`evaluateGoalRunway`, `evaluateAllGoalsRunway`, `collectUnscheduledPool`, `summarizeIdeaPool`):
+  - **EDF-Kapazitätsprüfung (Earliest Target Date First):** Prüft konkurrierende aktive Ziele gemeinsam entlang realer Netto-Kapazität (`netFlexibleCapacity`) ohne Doppelvergabe freier Stunden; über 21 Tage hinaus wird wöchentlich mit explizitem Hinweis *„über 3 Wo geschätzt“* extrapoliert.
+  - **Sehendes Einplanen & Rücklegen:** `#goalDialog` zeigt eine Live-Vorschau beim Ändern von `targetDate`, jede Zielkarte bietet *„Nächster Schritt → Tag“* inkl. Undo, `#moveDialog` ermöglicht direktes Einplanen sowie *„Zurück in Vorrat (ungeplant)“*, und die Wochenansicht öffnet über `#weekPoolBtn` (Taste `U`) den kompakten `#poolDialog`.
+  - **Nebenbei geschlossene Befunde:** `prepareImport()` akzeptiert ungeplante Aufgaben (`day: null`) mit gültigem `goalId`/`ideaId`, und Shortcut `6` schaltet direkt in die Ansicht *Ziele*.
+- **Umsetzung & Tests:** `js/goal-runway.js`, `js/app.js`, `index.html`, `styles.css`, `serve.ps1`, `tests/test_server.py`, `tests/test_goal_runway.py`.
+- **Status:** ✅ Implementiert auf Branch `feat/completion-time-unscheduled-innovation-ui`.
+
+---
+
 ## Neue Ideen eintragen
 
 Neue Ideen bitte im selben Format ergänzen:

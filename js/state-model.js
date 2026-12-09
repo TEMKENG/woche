@@ -7,13 +7,11 @@ import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js
 export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
 /**
- * The single list of categories. The key is what is stored on a task and
- * must never change; label, colours and icon (a symbol id in index.html,
- * "i-cat-<key>") are display only. A new category is one new line here,
- * one symbol in the sprite and optionally a few words in quick-entry.js.
- * Order = order in the category select.
+ * Built-in category identities and pigments. User label/archive overrides and
+ * custom cat-* keys live in state.categoryDefinitions; CATEGORIES is the live
+ * display catalog. Renaming never rewrites task or occurrence assignments.
  */
-export const CATEGORIES = {
+export const DEFAULT_CATEGORIES = {
   arbeit: { label: "Arbeit", color: "#e86c4b", ink: "#a94930" },
   familie: { label: "Familie & Kinder", color: "#d75f88", ink: "#a63c63" },
   privat: { label: "Privat", color: "#6d8fe4", ink: "#4968b3" },
@@ -31,9 +29,43 @@ export const CATEGORIES = {
   sonstiges: { label: "Sonstiges", color: "#969187", ink: "#6b675e" },
 };
 
+// Stable keys keep existing task/occurrence assignments intact when labels change.
+export const CATEGORIES = { ...DEFAULT_CATEGORIES };
+const CATEGORY_KEY = /^cat[-_][A-Za-z0-9_-]{1,70}$/;
+export function isCategoryKey(key) {
+  return Object.hasOwn(DEFAULT_CATEGORIES, key) || (typeof key === "string" && CATEGORY_KEY.test(key));
+}
+
+export function normalizeCategoryDefinitions(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).filter((item) => {
+    if (!item || !isCategoryKey(item.id) || seen.has(item.id) || typeof item.label !== "string" || !item.label.trim()) return false;
+    seen.add(item.id);
+    return true;
+  }).slice(0, 1000).map((item) => passThrough(withMeta({
+    id: item.id, label: item.label.trim().slice(0, 60), archived: item.id !== "sonstiges" && Boolean(item.archived),
+  }, item), item, new Set(["id", "label", "archived", "meta"])));
+}
+
+/** Refresh the display catalog from the live document, never from an import preview. */
+export function configureCategories(state) {
+  Object.keys(CATEGORIES).forEach((key) => { delete CATEGORIES[key]; });
+  Object.entries(DEFAULT_CATEGORIES).forEach(([key, item]) => { CATEGORIES[key] = { ...item }; });
+  (state.categoryDefinitions || []).forEach((item) => {
+    CATEGORIES[item.id] = { ...(DEFAULT_CATEGORIES[item.id] || DEFAULT_CATEGORIES.sonstiges),
+      label: item.label, archived: item.archived };
+  });
+  // Missing definitions never erase valid custom assignments.
+  [...(state.tasks || []), ...(state.ideas || [])].forEach((item) => {
+    if (isCategoryKey(item.category) && !CATEGORIES[item.category]) {
+      CATEGORIES[item.category] = { ...DEFAULT_CATEGORIES.sonstiges, label: "Eigene Kategorie", archived: true };
+    }
+  });
+}
+
 /** Small inline icon for a category; falls back to "sonstiges". */
 export function categoryIcon(key) {
-  const safe = Object.prototype.hasOwnProperty.call(CATEGORIES, key) ? key : "sonstiges";
+  const safe = Object.prototype.hasOwnProperty.call(DEFAULT_CATEGORIES, key) ? key : "sonstiges";
   return `<svg class="icon cat-icon" aria-hidden="true"><use href="#i-cat-${safe}"/></svg>`;
 }
 
@@ -49,7 +81,7 @@ function sanitizeOverrides(raw) {
     clean.estimate = clamp(Math.round(Number(raw.estimate)), 1, 600);
   }
   if (Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, raw.priority)) clean.priority = raw.priority;
-  if (Object.prototype.hasOwnProperty.call(CATEGORIES, raw.category)) clean.category = raw.category;
+  if (isCategoryKey(raw.category)) clean.category = raw.category;
   if (isClockTime(raw.time)) clean.time = raw.time;
   return clean;
 }
@@ -100,7 +132,7 @@ export const IDEA_LIMIT = 2000;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 
 function cleanCategory(value) {
-  return Object.prototype.hasOwnProperty.call(CATEGORIES, value) ? value : null;
+  return isCategoryKey(value) ? value : null;
 }
 
 function cleanTime(value, fallback) {
@@ -114,13 +146,13 @@ const IDEA_FIELDS = new Set([
   "kind", "goalStatus", "targetDate", "convertedAt",
 ]);
 const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "meta",
+  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
 const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
 // Top level: export metadata (app, exportedAt) and the import wrapper are not state.
 const STATE_FIELDS = new Set(["version", "tasks", "sessions", "ideas", "focusTaskId", "activeTimer", "isDemo",
-  "tombstones", "state", "app", "exportedAt"]);
+  "categoryDefinitions", "tombstones", "state", "app", "exportedAt"]);
 
 /** Revision data of a record; only kept when the stored record had some. */
 function withMeta(record, raw) {
@@ -252,6 +284,7 @@ export function createEmptyState() {
     tasks: [],
     sessions: [],
     ideas: [],
+    categoryDefinitions: [],
     focusTaskId: null,
     activeTimer: null,
     isDemo: false,
@@ -269,10 +302,23 @@ export function normalizeState(raw) {
   // can be checked against valid goal IDs without leaving orphaned references.
   const ideas = normalizeIdeas(source.ideas);
   const validGoalIds = new Set(ideas.filter((item) => item.kind === "goal").map((item) => item.id));
+  const validIdeaIds = new Set(ideas.filter((item) => item.kind !== "goal").map((item) => item.id));
 
   const usedIds = new Set();
   const tasks = source.tasks.map((task, index) => {
-    if (!task || typeof task.title !== "string" || !task.title.trim() || !isISODate(task.day)) {
+    if (!task || typeof task.title !== "string" || !task.title.trim()) {
+      return null;
+    }
+
+    const goalId = typeof task.goalId === "string" && ID_PATTERN.test(task.goalId) && validGoalIds.has(task.goalId)
+      ? task.goalId
+      : null;
+    const ideaId = typeof task.ideaId === "string" && ID_PATTERN.test(task.ideaId) && validIdeaIds.has(task.ideaId)
+      ? task.ideaId
+      : null;
+    const hasParentLink = Boolean(goalId || ideaId);
+    const day = isISODate(task.day) ? task.day : null;
+    if (!day && (!hasParentLink || task.repeat)) {
       return null;
     }
 
@@ -286,14 +332,15 @@ export function normalizeState(raw) {
     const spent = clamp(Math.round(Number(task.spent) || 0), 0, 31622400);
     const createdAt = Number(task.createdAt);
     const completedAt = Number(task.completedAt);
-    const category = Object.prototype.hasOwnProperty.call(CATEGORIES, task.category) ? task.category : "sonstiges";
+    const category = isCategoryKey(task.category) ? task.category : "sonstiges";
     const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
+    const repeat = day ? normalizeRepeat(task.repeat, day) : null;
 
     const clean = {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
-      day: task.day,
+      day,
       category,
       priority,
       estimate,
@@ -305,15 +352,14 @@ export function normalizeState(raw) {
       deferrals: clamp(Math.round(Number(task.deferrals) || 0), 0, 999),
       // Fixed start time ("HH:MM", local wall clock) or null for a flexible task.
       // Independent of priority: importance and timing are separate questions.
-      time: isClockTime(task.time) ? task.time : null,
-      repeat: normalizeRepeat(task.repeat, task.day),
+      time: day && isClockTime(task.time) ? task.time : null,
+      repeat,
       // Optional "spätestens fertig am"; only single tasks have one. A deadline
       // before the planned day is kept: the task then shows it is too late.
-      deadline: !task.repeat && isISODate(task.deadline) ? task.deadline : null,
-      // Optional link to a goal stored in state.ideas (kind === "goal").
-      goalId: typeof task.goalId === "string" && ID_PATTERN.test(task.goalId) && validGoalIds.has(task.goalId)
-        ? task.goalId
-        : null,
+      deadline: !repeat && isISODate(task.deadline) ? task.deadline : null,
+      // Optional links to a goal or idea stored in state.ideas.
+      goalId,
+      ideaId,
     };
     return passThrough(withMeta(clean, task), task, TASK_FIELDS);
   }).filter(Boolean);
@@ -335,7 +381,7 @@ export function normalizeState(raw) {
       const entry = {
         id,
         taskId: session.taskId,
-        date: isISODate(session.date) ? session.date : (reference ? reference.day : task.day),
+        date: isISODate(session.date) ? session.date : (reference ? reference.day : (task.day || isoDate(new Date()))),
         seconds: clamp(Math.round(Number(session.seconds) || 0), 1, 31622400),
         endedAt: Number.isFinite(endedAt) ? new Date(endedAt).toISOString() : new Date().toISOString(),
         source: ENTRY_SOURCES.includes(session.source) ? session.source : "timer",
@@ -375,7 +421,7 @@ export function normalizeState(raw) {
         addLegacyEntry(occurrenceId, day, occurrence.spent - (bookedByTask.get(occurrenceId) || 0), occurrence.completedAt);
       });
     } else {
-      addLegacyEntry(task.id, task.day, task.spent - (bookedByTask.get(task.id) || 0), task.completedAt);
+      addLegacyEntry(task.id, task.day || isoDate(new Date()), task.spent - (bookedByTask.get(task.id) || 0), task.completedAt);
     }
   });
   syncTrackedTime({ tasks, sessions });
@@ -419,6 +465,7 @@ export function normalizeState(raw) {
     sessions,
     // Ideas (including goals) are kept apart from tasks; older data without them gets an empty inbox.
     ideas,
+    categoryDefinitions: normalizeCategoryDefinitions(source.categoryDefinitions),
     focusTaskId,
     activeTimer,
     isDemo: Boolean(source.isDemo),

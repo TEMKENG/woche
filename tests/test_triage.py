@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from conftest import BASE, STORAGE_KEY, make_state, stored, task
+from conftest import BASE, STORAGE_KEY, confirm_completion, make_state, stored, task
 
 BERLIN = ZoneInfo("Europe/Berlin")
 TODAY = "2026-11-18"
@@ -212,6 +212,7 @@ def test_suggested_day_button_applies_shown_day(page):
 def test_done_marks_task_done(page):
     boot(page, scenario())
     click(page, "done", "t3")
+    confirm_completion(page)
     assert page.evaluate("taskById('t3').done") is True
     assert "t3" not in rows(page)
 
