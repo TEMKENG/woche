@@ -56,6 +56,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
+| `.github/workflows/docs.yml` | MkDocs-Doku: `mkdocs build --strict` bei Doku-PRs; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
 
 ## Prüfbefehle
 

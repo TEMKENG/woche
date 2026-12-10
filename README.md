@@ -63,3 +63,5 @@ npm run docs:api
 mkdocs serve
 mkdocs build --strict
 ```
+
+Die Website wird bei jedem Push nach `develop` mit Änderungen unter `docs/` oder `mkdocs.yml` automatisch über GitHub Pages veröffentlicht (Workflow `.github/workflows/docs.yml`).
