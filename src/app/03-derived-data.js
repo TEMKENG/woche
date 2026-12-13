@@ -86,6 +86,7 @@ function createTaskOccurrence(series, key) {
   return {
     id,
     seriesId: series.id,
+    get icon() { return series.icon ?? null; },
     occurrenceKey: key,
     createdAt: series.createdAt,
     repeat: series.repeat,

@@ -39,8 +39,8 @@ export function parseIdeaText(text) {
   return { title: titleParts.join(" ").slice(0, IDEA_TITLE_MAX), category };
 }
 
-export function createIdea({ id, title, notes = "", category = null, now = Date.now() }) {
-  return normalizeIdea({ id, title, notes, category, createdAt: now, updatedAt: now }, now);
+export function createIdea({ id, title, notes = "", category = null, icon = null, now = Date.now() }) {
+  return normalizeIdea({ id, title, notes, category, icon, createdAt: now, updatedAt: now }, now);
 }
 
 function ideaSearchText(idea) {
@@ -86,7 +86,7 @@ export function markConverted(idea, task, now = Date.now()) {
 
 /** Prefill for the task dialog: title and notes carry over, the category if the idea had one. */
 export function taskDraftFromIdea(idea) {
-  return { ideaId: idea.id, title: idea.title, notes: idea.notes, category: idea.category };
+  return { icon: idea.icon ?? null, ideaId: idea.id, title: idea.title, notes: idea.notes, category: idea.category };
 }
 
 /** Returns all tasks assigned to an idea, partitioned into open and done. */

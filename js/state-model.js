@@ -170,12 +170,16 @@ function cleanTime(value, fallback) {
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-/** Validates one stored idea (or goal, when `kind === "goal"`); returns null for anything unusable. */
+/** Preserve valid keys added by newer clients, independent of the local SVG catalog. */
+function cleanIcon(key) {
+  return typeof key === "string" && /^[a-z0-9-]{1,40}$/.test(key) ? key : null;
+}
+
 const IDEA_FIELDS = new Set([
-  "id", "title", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
+  "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
   "kind", "goalStatus", "targetDate", "convertedAt",
 ]);
-const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
+const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "day", "category", "priority", "estimate", "spent", "done",
   "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
@@ -204,6 +208,7 @@ export function normalizeIdea(raw, now = Date.now()) {
     id: raw.id,
     title,
     notes: String(raw.notes || "").slice(0, IDEA_NOTES_MAX),
+    icon: cleanIcon(raw.icon),
     category: cleanCategory(raw.category),
     archived: Boolean(raw.archived) || Boolean(converted),
     convertedTo: isGoalRecord ? null : converted,
@@ -375,6 +380,7 @@ export function normalizeState(raw) {
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
       day,
+      icon: cleanIcon(task.icon),
       category,
       priority,
       estimate,

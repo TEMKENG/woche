@@ -208,7 +208,7 @@ function goalRowMarkup(entry, runway) {
       <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
         <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
         <span class="atlas-row-main">
-          <strong>${escapeHtml(goal.title)}</strong>
+          <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
           <small>${meta}</small>
         </span>
         <span class="atlas-row-pct">${flag}${progress.total ? `${progress.percent}%` : "–"}</span>
@@ -256,7 +256,7 @@ function goalCardMarkup(goal, runway = null) {
           ${catChip}
           ${targetChip}
         </div>
-        <h2 class="atlas-title goal-card-title">${title}</h2>
+        <h2 class="atlas-title goal-card-title">${renderIcon(goal.icon)}${title}</h2>
         ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
@@ -485,6 +485,7 @@ function openGoalDialog(goalId = null) {
   dom.goalTitle.setCustomValidity("");
   dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : "Neues Ziel";
   dom.goalDialogHeading.textContent = goal ? goal.title : "Woran möchtest du länger arbeiten?";
+  setIconPicker("goal", goal?.icon);
   dom.goalTitle.value = goal ? goal.title : "";
   dom.goalNotes.value = goal ? goal.notes : "";
   dom.goalCategory.value = goal && goal.category ? goal.category : "";
@@ -520,6 +521,7 @@ function saveGoalFromDialog(event) {
 
   const existing = ui.editingGoalId ? goalById(ui.editingGoalId) : null;
   if (existing) {
+    existing.icon = iconValue("goal");
     existing.title = title;
     existing.notes = notes;
     existing.category = category;
@@ -528,7 +530,7 @@ function saveGoalFromDialog(event) {
     existing.archived = goalStatus === "archived";
     existing.updatedAt = Date.now();
   } else {
-    const created = createGoal({ id: uid("goal"), title, notes, category, goalStatus, targetDate });
+    const created = createGoal({ icon: iconValue("goal"), id: uid("goal"), title, notes, category, goalStatus, targetDate });
     if (created) {
       state.ideas = state.ideas || [];
       state.ideas.push(created);

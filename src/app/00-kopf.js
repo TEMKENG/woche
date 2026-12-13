@@ -1,3 +1,4 @@
+import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
   MONTHS,

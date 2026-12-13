@@ -288,3 +288,15 @@ def test_cancel_done_reactivation_and_legacy_writeback(page):
              .map(t => [t.done,t.cancelledAt,t.completedAt]);
     ''', task('a', '2026-11-18'))
     assert result == [[False, 200, None]] * 2 + [[True, None, 300]] * 2 + [[False, None, None]] * 2 + [[False, 200, None]]
+
+
+def test_legacy_icon_writeback_and_clear(page):
+    open_app(page)
+    assert run(page, '''
+      const newer = {...arg, icon:'future-1', meta:{fields:{icon:100}}};
+      const old = m.passThrough({id:arg.id, title:'Alt'}, newer, new Set(['id','title']));
+      const cleared = {tasks:[{...old, icon:null}]};
+      m.stampChanges(cleared, {tasks:[old]}, 200);
+      const merge = (a,b) => m.mergeRecord('tasks',a,b).record.icon;
+      return [old.icon, merge(old, cleared.tasks[0]), merge(cleared.tasks[0], old)];
+    ''', task('a', '2026-11-18')) == ['future-1', None, None]

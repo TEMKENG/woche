@@ -51,7 +51,7 @@ function renderDayView() {
     if (!openTasks.length) dom.dayTaskList.innerHTML = "";
     dom.dayTaskList.insertAdjacentHTML("beforeend", cancelled.map((task) => `
       <button type="button" class="day-task is-cancelled" data-day-edit-id="${escapeHtml(task.id)}">
-        <span>${escapeHtml(task.title)} · storniert</span>
+        <span>${renderIcon(task.icon)}${escapeHtml(task.title)} · storniert</span>
       </button>`).join(""));
   }
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
@@ -211,13 +211,13 @@ function dayTaskMarkup(task) {
       <div class="day-task-body">
         <div class="day-task-kicker">
           ${timeChip(task)}
-          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${escapeHtml(category.label)}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
-        <h3>${escapeHtml(task.title)}</h3>
+        <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
@@ -267,7 +267,7 @@ function renderDayTasks(openTasks, doneTasks) {
         <div class="day-done-item">
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
-            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
+            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${renderIcon(task.icon)}${escapeHtml(task.title)}</strong></button>
             <span>${escapeHtml(category.label)} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>

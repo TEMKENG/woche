@@ -102,6 +102,7 @@ function syncOvertime(task, percent) {
 }
 
 const FIELD_LABELS = {
+  icon: "Icon",
   title: "Titel",
   notes: "Notiz",
   day: "Tag",

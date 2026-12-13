@@ -1,4 +1,5 @@
 // GENERIERT aus src/app/*.js – nicht hier bearbeiten. Teil ändern, dann `npm run build`.
+import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
   MONTHS,
@@ -1126,6 +1127,7 @@ function createTaskOccurrence(series, key) {
   return {
     id,
     seriesId: series.id,
+    get icon() { return series.icon ?? null; },
     occurrenceKey: key,
     createdAt: series.createdAt,
     repeat: series.repeat,
@@ -1465,7 +1467,7 @@ function renderDayView() {
     if (!openTasks.length) dom.dayTaskList.innerHTML = "";
     dom.dayTaskList.insertAdjacentHTML("beforeend", cancelled.map((task) => `
       <button type="button" class="day-task is-cancelled" data-day-edit-id="${escapeHtml(task.id)}">
-        <span>${escapeHtml(task.title)} · storniert</span>
+        <span>${renderIcon(task.icon)}${escapeHtml(task.title)} · storniert</span>
       </button>`).join(""));
   }
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
@@ -1625,13 +1627,13 @@ function dayTaskMarkup(task) {
       <div class="day-task-body">
         <div class="day-task-kicker">
           ${timeChip(task)}
-          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${escapeHtml(category.label)}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
-        <h3>${escapeHtml(task.title)}</h3>
+        <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
@@ -1681,7 +1683,7 @@ function renderDayTasks(openTasks, doneTasks) {
         <div class="day-done-item">
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
-            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
+            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${renderIcon(task.icon)}${escapeHtml(task.title)}</strong></button>
             <span>${escapeHtml(category.label)} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>
@@ -2099,7 +2101,7 @@ function calendarChip(task, todayKey) {
     <button type="button" class="${classes}" style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" draggable="true"
       title="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? " – überfällig" : ""}" aria-label="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? ", überfällig" : ""}">
       <span class="cal-chip-dot" aria-hidden="true"></span>
-      <span class="cal-chip-title">${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
+      <span class="cal-chip-title">${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
       ${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}
       ${task.seriesId ? '<span class="cal-repeat" aria-hidden="true">↻</span>' : ""}
     </button>`;
@@ -2155,7 +2157,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
           title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}${escapeHtml(conflict)}"
           aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}${escapeHtml(conflict)}">
           <span class="cal-event-time">${escapeHtml(timeRangeLabel(task))}${task.seriesId ? ' <span aria-hidden="true">↻</span>' : ""}${conflict ? ' <span class="cal-conflict-mark" aria-hidden="true">⚠</span>' : ""}</span>
-          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
+          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
         </button>`;
     }).join("");
     const nowLine = day === todayKey && nowMinutes >= range.start * 60 && nowMinutes <= range.end * 60
@@ -2195,7 +2197,7 @@ function renderCalendarMonth(days, byDay, todayKey) {
       return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
         style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}"
         aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}">
-        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
+        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
       </button>`;
     }).join("");
     const more = items.length > 3 ? `<button type="button" class="cal-more" data-cal-goto="${day}">+ ${items.length - 3} weitere</button>` : "";
@@ -2310,7 +2312,7 @@ function taskCardMarkup(task, index) {
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
       </div>
-      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</h3>
+      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</h3>
       <div class="task-meta">
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
@@ -3630,6 +3632,7 @@ function syncOvertime(task, percent) {
 }
 
 const FIELD_LABELS = {
+  icon: "Icon",
   title: "Titel",
   notes: "Notiz",
   day: "Tag",
@@ -5021,7 +5024,7 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
+        <span class="goal-task-title linked-task-title">${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
@@ -5132,7 +5135,7 @@ function ideaRowMarkup(idea) {
   return `
     <li class="idea-row atlas-item ${idea.archived ? "is-archived" : ""} ${selected ? "is-selected" : ""}" data-idea-row="${id}">
       <button type="button" class="atlas-row idea-open" data-idea-select="${id}" aria-current="${selected ? "true" : "false"}" aria-describedby="idea-meta-${id}">
-        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${categoryIcon(idea.category || "sonstiges")}</span>
+        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${renderIcon(idea.icon) || categoryIcon(idea.category || "sonstiges")}</span>
         <span class="atlas-row-main">
           <strong>${title}</strong>
           <small class="idea-meta" id="idea-meta-${id}">${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</small>
@@ -5169,7 +5172,7 @@ function ideaDetailMarkup(idea) {
       <button type="button" class="atlas-back" data-atlas-back="ideas"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ideen</button>
       <header class="atlas-card-head">
         <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
-        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${title}</button></h2>
+        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${renderIcon(idea.icon)}${title}</button></h2>
         ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
@@ -5240,8 +5243,8 @@ function renderIdeas() {
 }
 
 /** Adds a parked idea (with undo) and returns it. */
-function addIdea({ title, notes = "", category = null }) {
-  const idea = createIdea({ id: uid("idea"), title, notes, category });
+function addIdea({ title, icon = null, notes = "", category = null }) {
+  const idea = createIdea({ icon, id: uid("idea"), title, notes, category });
   if (!idea) return null;
   state.ideas = state.ideas || [];
   state.ideas.push(idea);
@@ -5285,6 +5288,7 @@ function openIdeaDialog(ideaId = null) {
   dom.ideaTitle.setCustomValidity("");
   dom.ideaDialogKicker.textContent = idea ? (idea.archived ? "Archivierte Idee" : "Idee") : "Idee parken";
   dom.ideaDialogHeading.textContent = idea ? "Idee ansehen und bearbeiten" : "Was geht dir durch den Kopf?";
+  setIconPicker("idea", idea?.icon);
   dom.ideaTitle.value = idea ? idea.title : "";
   dom.ideaNotes.value = idea ? idea.notes : "";
   dom.ideaCategory.value = idea && idea.category ? idea.category : "";
@@ -5305,7 +5309,7 @@ function openIdeaDialog(ideaId = null) {
 }
 
 function ideaFormSnapshot() {
-  return JSON.stringify([dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
+  return JSON.stringify([iconValue("idea"), dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
 }
 
 /* --------------------------------------------------------------------------
@@ -5408,20 +5412,21 @@ function saveIdeaFromDialog(event) {
     return;
   }
   const category = dom.ideaCategory.value || parsed.category || null;
+  const icon = iconValue("idea");
   const notes = dom.ideaNotes.value.trim();
   const idea = ui.editingIdeaId ? ideaById(ui.editingIdeaId) : null;
   if (ui.editingIdeaId && !idea) {
     // Deleted in another tab meanwhile: keep the text as a new idea instead of losing it.
     closeIdeaDialog();
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
   closeIdeaDialog();
   if (!idea) {
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
-  Object.assign(idea, { title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
+  Object.assign(idea, { icon, title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
   saveState();
   renderAll();
   showToast("Idee gespeichert.");
@@ -5805,7 +5810,7 @@ function goalRowMarkup(entry, runway) {
       <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
         <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
         <span class="atlas-row-main">
-          <strong>${escapeHtml(goal.title)}</strong>
+          <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
           <small>${meta}</small>
         </span>
         <span class="atlas-row-pct">${flag}${progress.total ? `${progress.percent}%` : "–"}</span>
@@ -5853,7 +5858,7 @@ function goalCardMarkup(goal, runway = null) {
           ${catChip}
           ${targetChip}
         </div>
-        <h2 class="atlas-title goal-card-title">${title}</h2>
+        <h2 class="atlas-title goal-card-title">${renderIcon(goal.icon)}${title}</h2>
         ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
@@ -6082,6 +6087,7 @@ function openGoalDialog(goalId = null) {
   dom.goalTitle.setCustomValidity("");
   dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : "Neues Ziel";
   dom.goalDialogHeading.textContent = goal ? goal.title : "Woran möchtest du länger arbeiten?";
+  setIconPicker("goal", goal?.icon);
   dom.goalTitle.value = goal ? goal.title : "";
   dom.goalNotes.value = goal ? goal.notes : "";
   dom.goalCategory.value = goal && goal.category ? goal.category : "";
@@ -6117,6 +6123,7 @@ function saveGoalFromDialog(event) {
 
   const existing = ui.editingGoalId ? goalById(ui.editingGoalId) : null;
   if (existing) {
+    existing.icon = iconValue("goal");
     existing.title = title;
     existing.notes = notes;
     existing.category = category;
@@ -6125,7 +6132,7 @@ function saveGoalFromDialog(event) {
     existing.archived = goalStatus === "archived";
     existing.updatedAt = Date.now();
   } else {
-    const created = createGoal({ id: uid("goal"), title, notes, category, goalStatus, targetDate });
+    const created = createGoal({ icon: iconValue("goal"), id: uid("goal"), title, notes, category, goalStatus, targetDate });
     if (created) {
       state.ideas = state.ideas || [];
       state.ideas.push(created);
@@ -6597,6 +6604,52 @@ document.addEventListener("input", (event) => {
   applyParentTaskFilter(input.closest(".atlas-detail"));
 });
 
+// The key is kept independently of the search, including keys from newer clients.
+function iconValue(kind) {
+  return document.getElementById(`${kind}Icon`).dataset.key || null;
+}
+
+function setIconPicker(kind, key, hidden = false) {
+  const picker = document.getElementById(`${kind}Icon`);
+  picker.hidden = hidden;
+  picker.open = false;
+  picker.dataset.key = key || "";
+  const summary = picker.querySelector("summary");
+  const symbol = renderIcon(key);
+  summary.innerHTML = `${symbol}Icon wählen: ${symbol ? ICONS[key].label : key ? "unbekannt" : "kein Icon"}`;
+  picker.querySelector("input").value = "";
+  picker.querySelector(".icon-grid").replaceChildren();
+}
+
+for (const kind of ["task", "idea", "goal"]) {
+  const picker = document.getElementById(`${kind}Icon`);
+  const search = picker.querySelector("input");
+  const grid = picker.querySelector(".icon-grid");
+  const draw = () => {
+    const term = search.value.trim().toLowerCase();
+    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords }]) =>
+      `${key} ${label} ${keywords}`.toLowerCase().includes(term))
+      .map(([key, { label }]) => `<button type="button" data-icon="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === iconValue(kind)}">${renderIcon(key)}</button>`).join("");
+  };
+  picker.addEventListener("toggle", () => {
+    if (!picker.open) return;
+    draw();
+    search.focus();
+  });
+  search.addEventListener("input", draw);
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    grid.querySelector("button")?.click();
+  });
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-icon]");
+    if (!button) return;
+    setIconPicker(kind, button.dataset.icon);
+    picker.querySelector("summary").focus();
+  });
+}
+
 /* --------------------------------------------------------------------------
    Task dialog
    -------------------------------------------------------------------------- */
@@ -6916,6 +6969,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
 
   // A single occurrence shows its own values; the series scope shows the series.
   const source = ui.editScope === "occurrence" || cloning ? task : series;
+  setIconPicker("task", (source || fromGoal || fromIdeaTask || fromIdea)?.icon, ui.editScope === "occurrence");
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
   dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");
@@ -7609,7 +7663,7 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
+const DIALOG_FIELDS = ["icon", "title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
 const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
@@ -7621,6 +7675,7 @@ function dialogRecordValues(task, scope) {
     title: source.title,
     notes: source.notes || "",
     day: source.day,
+    icon: source.icon ?? null,
     category: source.category,
     priority: source.priority,
     estimate: source.estimate,
@@ -7641,6 +7696,7 @@ function dialogFormValues() {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
     day: scheduled ? ui.modalDay : null,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate,
@@ -7939,6 +7995,7 @@ function saveTaskFromForm(event) {
     title,
     notes: dom.taskNotes.value.trim(),
     day: effectiveDay,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate: clamp(estimateValue, 1, 600),

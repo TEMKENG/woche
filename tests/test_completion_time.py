@@ -182,7 +182,8 @@ def test_complete_from_task_dialog_and_day_limit_validation(page):
         task("other", YESTERDAY, title="Vorarbeit", done=True, spent=23 * 3600 + 30 * 60),
         task("a", YESTERDAY, title="Nachzügler", estimate=30),
     ], sessions=sessions)
-    open_app(page, state, query=f"?week={TODAY}")
+    # Am Montag liegt die Aufgabe in der Vorwoche.
+    open_app(page, state, query=f"?week={YESTERDAY}")
     show_view(page, "week")
 
     page.click("#board [data-task-id='a']")

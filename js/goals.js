@@ -75,6 +75,7 @@ export function createGoal({
   id,
   title,
   notes = "",
+  icon = null,
   category = null,
   goalStatus = "active",
   targetDate = null,
@@ -85,6 +86,7 @@ export function createGoal({
     id,
     title: String(title || "").trim().slice(0, IDEA_TITLE_MAX),
     notes: String(notes || "").slice(0, IDEA_NOTES_MAX),
+    icon,
     category,
     kind: "goal",
     goalStatus: status,
@@ -236,11 +238,12 @@ export function sortGoals(goals) {
  * Produces prefill fields for the task dialog when creating a task from a goal.
  *
  * @param {object} goal - Source goal record.
- * @returns {{ goalId: string, category: string }} Task draft defaults.
+ * @returns {{ goalId: string, icon: string | null, category: string }} Task draft defaults.
  */
 export function taskDraftFromGoal(goal) {
   return {
     goalId: goal.id,
+    icon: goal.icon ?? null,
     category: goal.category || "sonstiges",
   };
 }

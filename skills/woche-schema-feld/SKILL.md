@@ -12,4 +12,6 @@ description: Neues Feld / Schema für woche.
 
 Beispiel `cancelledAt`: explizites null reaktiviert; `done` und Storno nach Merge anhand der Zeitpunkte auflösen. Termine nutzen `skipped`.
 
+Beispiel `icon`: nur Schlüsselformat normalisieren, unbekannte Schlüssel erhalten, nur bekannte Symbole rendern. Beim Anlegen aus Idee oder Ziel einmal kopieren, nie zur Renderzeit nachschlagen.
+
 [Projektverträge](../../docs/developer/vertraege.md)
