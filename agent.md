@@ -34,7 +34,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `src/CONTEXT.md` | ICM-Bereichsvertrag für die Quellteile (Inputs/Process/Outputs/Check). |
 | `src/INDEX.md` | Generierter Symbolindex: Funktion bzw. CSS-Abschnitt → Teil-Datei. |
 | `scripts/build-bundles.mjs`, `scripts/affected-tests.mjs` | Bündel bauen/prüfen (`--check` in Hook und CI); betroffene Tests zu einer Änderung vorschlagen. |
-| `js/state-model.js` | Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
+| `js/state-model.js` | Statusprädikate, normalizeDependsOn, Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
 | `js/sync-merge.js` | `meta`/Revisionen, feldgenauer Record-/Occurrence-Merge, Tombstones, Gerätefelder, Shared-Dokument/Fingerprint. |
 | `js/shared-store.js` | Gemeinsames Transportinterface: HTTP `/api/state`/Backups **oder** native Tauri-IPC; besitzt ETag, keine Fach-Mergelogik. |
 | `js/time-entries.js`, `js/day-clock.js` | Buchungen/Summen/Mitternachtssplit und Tageswechsel bei Timeout/Resume. |

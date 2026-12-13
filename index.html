@@ -113,6 +113,7 @@
             <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
           </button>
           <div class="menu" id="dataMenu" role="menu" hidden>
+            <label><input id="hideCancelled" type="checkbox"> Stornierte ausblenden</label>
             <div class="menu-label" id="themeLabel">Darstellung</div>
             <div class="menu-theme" role="radiogroup" aria-labelledby="themeLabel">
               <button type="button" role="radio" aria-checked="true" data-theme-choice="system">System</button>
@@ -753,6 +754,7 @@
         <article class="kpi-card">
           <span class="kpi-label">Erledigt</span>
           <strong class="kpi-value" id="reviewDone">0</strong>
+          <span class="kpi-sub" id="reviewCancelled"></span>
           <span class="kpi-sub" id="reviewDoneSub">von 0 Aufgaben</span>
         </article>
         <article class="kpi-card">
@@ -1144,7 +1146,7 @@
           </div>
           <p class="occurrence-scope-hint" aria-live="polite"></p>
           <div class="occurrence-actions" id="occurrenceActions" hidden>
-            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Diesen Termin überspringen</button>
+            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Termin stornieren</button>
             <button type="button" class="btn btn-ghost btn-small" id="endSeriesBtn">Serie ab hier beenden</button>
           </div>
         </div>
@@ -1244,6 +1246,7 @@
       </section>
 
       <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelTaskBtn" hidden></button>
         <button type="button" class="btn btn-ghost-danger" id="deleteTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
           <span id="deleteTaskLabel">Löschen</span>

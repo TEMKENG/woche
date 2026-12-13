@@ -13,6 +13,7 @@ import { CATEGORIES, GOAL_STATUSES } from "./state-model.js";
 import { dependencyIds, localDayKey, wouldCreateCycle } from "./goal-dashboard.js";
 
 const STATUS_LABELS = {
+  cancelled: "Storniert",
   done: "Erledigt",
   planned: "Eingeplant",
   overdue: "Überfällig",
@@ -276,14 +277,14 @@ function graphMarkup(model, selectedId) {
     const x2 = to.x;
     const y2 = to.y + NODE.h / 2;
     const bend = Math.max(24, (x2 - x1) / 2);
-    const satisfied = nodeById.get(edge.from).status === "done";
+    const satisfied = ["done", "cancelled"].includes(nodeById.get(edge.from).status);
     return `<path class="dash-edge ${satisfied ? "is-satisfied" : "is-waiting"}" data-edge-from="${escapeHtml(edge.from)}" data-edge-to="${escapeHtml(edge.to)}"
       d="M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2 - 6} ${y2}" marker-end="url(#dashArrow)"/>`;
   }).join("");
   const nodes = graph.nodes.map((node) => {
     const pos = position.get(node.id);
     const classes = ["dash-node", `is-${node.status}`, node.external ? "is-external" : "", node.id === selectedId ? "is-selected" : ""].filter(Boolean).join(" ");
-    const sub = node.external ? "anderes Ziel" : (node.day && node.status !== "done" ? dayLabel(node.day) : STATUS_LABELS[node.status]);
+    const sub = node.status === "cancelled" ? "storniert" : node.external ? "anderes Ziel" : (node.day && node.status !== "done" ? dayLabel(node.day) : STATUS_LABELS[node.status]);
     return `<g class="${classes}" data-dash-node="${escapeHtml(node.id)}" transform="translate(${pos.x} ${pos.y})" tabindex="0" role="button" aria-label="${escapeHtml(`${node.title}, ${STATUS_LABELS[node.status]}`)}">
       <title>${escapeHtml(node.title)}</title>
       <rect width="${NODE.w}" height="${NODE.h}" rx="10"/>
@@ -372,6 +373,7 @@ function boardMarkup(model) {
   const columns = [
     ["open", "Eingeplant", (item) => item.status === "planned" || item.status === "overdue"],
     ["pool", "Ohne Tag", (item) => item.status === "unplanned"],
+    ["cancelled", "Storniert", (item) => item.status === "cancelled"],
     ["done", "Erledigt", (item) => item.status === "done"],
   ];
   const order = (a, b) => {

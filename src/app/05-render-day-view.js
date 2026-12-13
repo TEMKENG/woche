@@ -7,8 +7,8 @@ function renderDayView() {
   const dayKey = isoDate(day);
   const today = isoDate(new Date());
   const isToday = dayKey === today;
-  const tasks = tasksForDay(dayKey);
-  const openTasks = tasks.filter((task) => !task.done);
+  const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
+  const openTasks = tasks.filter((task) => isOpen(task));
   const doneTasks = tasks.filter((task) => task.done);
   const focusSeconds = trackedOn([dayKey]);
   const plannedSeconds = tasks.reduce((total, task) => total + (task.estimate * 60), 0);
@@ -46,6 +46,14 @@ function renderDayView() {
   renderGapPilot(dayKey, tasks);
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
+  const cancelled = tasksForDay(dayKey).filter((task) => isCancelled(task) && visibleTask(task));
+  if (cancelled.length) {
+    if (!openTasks.length) dom.dayTaskList.innerHTML = "";
+    dom.dayTaskList.insertAdjacentHTML("beforeend", cancelled.map((task) => `
+      <button type="button" class="day-task is-cancelled" data-day-edit-id="${escapeHtml(task.id)}">
+        <span>${escapeHtml(task.title)} · storniert</span>
+      </button>`).join(""));
+  }
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
   // The day has its own focus search box; it must not wait for the week view to be drawn.
   renderFocusSearch();
@@ -59,7 +67,7 @@ function renderDayStrip(selectedDay) {
 
   dom.dayStrip.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
-    const tasks = tasksForDay(dayKey);
+    const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
     const done = tasks.filter((task) => task.done).length;
     const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
     const isSelected = dayKey === selectedKey;
@@ -119,7 +127,7 @@ function renderDayFocusSelect(selected) {
   if (!dom.dayFocusTaskSelect) return;
   const dayKey = isoDate(ui.anchor);
   const isToday = dayKey === isoDate(new Date());
-  const dayTasks = tasksForDay(dayKey).filter((task) => !task.done);
+  const dayTasks = tasksForDay(dayKey).filter((task) => isOpen(task));
   const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
   const groups = [];
   if (activeTask && !dayTasks.some((task) => task.id === activeTask.id)) {

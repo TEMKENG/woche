@@ -86,7 +86,7 @@ function focusSearchBoxes() {
 /** Open tasks the search of a panel looks through: the shown day or the shown week. */
 function focusSearchCandidates(scope) {
   const tasks = scope === "day" ? tasksForDay(isoDate(ui.anchor)) : weekTasks();
-  return tasks.filter((task) => !task.done);
+  return tasks.filter((task) => isOpen(task));
 }
 
 function renderFocusSearch() {
@@ -177,7 +177,7 @@ function clearFocusSearch({ refocus = null } = {}) {
 
 function pickFocusResult(taskId, box = null) {
   const task = taskById(taskId);
-  if (!task || task.done || state.activeTimer) return;
+  if (!task || isSettled(task) || state.activeTimer) return;
   if (!guardFocusable(task)) return;
   state.focusTaskId = task.id;
   ui.focusQuery = "";

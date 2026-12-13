@@ -342,3 +342,13 @@ def test_pre_commit_hook_is_lf_and_executable():
                                 capture_output=True, text=True, check=False).stdout
         if listed:
             assert listed.startswith("100755"), listed
+
+
+def test_cancelled_prerequisite_releases_successor(page):
+    tasks = [task('a', TODAY_KEY, goalId='g', createdAt=NOW_MS-2*DAY_MS, cancelledAt=NOW_MS-DAY_MS),
+             task('b', TODAY_KEY, goalId='g', createdAt=NOW_MS-2*DAY_MS, dependsOn=['a'])]
+    open_app(page, make_state(tasks, ideas=[goal('g', 'Ziel')]))
+    m = model(page, 'g')
+    assert m['counts']['total'] == m['counts']['ready'] == 1
+    assert m['nextUp'] == ['b']
+    assert [p['created'] for p in m['points']] == [2, 1, 1]

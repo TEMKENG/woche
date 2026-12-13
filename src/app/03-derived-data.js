@@ -14,7 +14,7 @@ function prepareTaskIndex() {
 
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      expandSeries(task, days[0], days[days.length - 1]).forEach(({ key, day }) => {
+      expandSeries(task, days[0], days[days.length - 1], true).forEach(({ key, day }) => {
         tasksByDate.get(day).push(createTaskOccurrence(task, key));
       });
     } else if (tasksByDate.has(task.day)) {
@@ -45,7 +45,7 @@ function tasksInRange(fromKey, toKey) {
   for (let day = parseISODate(fromKey); isoDate(day) <= toKey; day = addDays(day, 1)) result.set(isoDate(day), []);
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      expandSeries(task, fromKey, toKey).forEach(({ key, day }) => {
+      expandSeries(task, fromKey, toKey, true).forEach(({ key, day }) => {
         if (result.has(day)) result.get(day).push(createTaskOccurrence(task, key));
       });
     } else if (result.has(task.day)) {
@@ -105,6 +105,14 @@ function createTaskOccurrence(series, key) {
       tidy();
     },
     get moved() { return Boolean(getRecord() && getRecord().day); },
+    get skipped() { return Boolean(getRecord()?.skipped); },
+    set skipped(value) {
+      if (value) ensureRecord().skipped = true;
+      else if (getRecord()) {
+        delete getRecord().skipped;
+        tidy();
+      }
+    },
     get done() { return Boolean(getRecord() && getRecord().done); },
     set done(done) {
       if (done) {
@@ -207,7 +215,7 @@ function guardFocusable(task) {
   const today = isoDate(new Date());
   if (isFocusable(task, today)) return true;
   const reason = focusBlockReason(task, today);
-  if (task && !task.done && !task.seriesId && !task.repeat) {
+  if (task && isOpen(task) && !task.seriesId && !task.repeat) {
     showToast(reason, { label: "Auf heute legen", action: () => planTaskForToday(task.id) });
   } else {
     showToast(reason);
@@ -219,7 +227,7 @@ function guardFocusable(task) {
 function planTaskForToday(taskId) {
   const task = taskById(taskId);
   const today = isoDate(new Date());
-  if (!task || task.done || task.repeat || task.seriesId || task.day === today) return;
+  if (!task || isSettled(task) || task.repeat || task.seriesId || task.day === today) return;
   if (task.day < today) {
     moveLeftover(task, today, `„${task.title}“ auf heute geholt.`);
     return;

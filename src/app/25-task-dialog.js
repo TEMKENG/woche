@@ -187,7 +187,7 @@ function renderDayOrigin() {
   if (!dom.taskDayOrigin) return;
   const task = ui.editingId ? taskById(ui.editingId) : null;
   const today = isoDate(new Date());
-  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
+  const overdue = Boolean(task && !task.seriesId && !task.repeat && isOpen(task) && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
   dom.taskDayOrigin.hidden = !overdue;
   if (!overdue) return;
   const moved = ui.modalDay !== task.day;
@@ -307,7 +307,13 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.deleteTaskBtn.hidden = !task || cloning;
   dom.deleteTaskLabel.textContent = isSeries ? "Serie löschen" : "Löschen";
   dom.duplicateTaskBtn.hidden = !task || cloning;
-  dom.completeTaskBtn.hidden = !task || cloning;
+  dom.completeTaskBtn.hidden = !task || cloning || isCancelled(task);
+  cancelTaskBtn.hidden = !task || cloning || isSeries || task.done;
+  if (task && !cloning && isCancelled(task)) {
+    dom.taskDialogKicker.textContent = task.seriesId ? "Termin storniert"
+      : `Storniert am ${new Date(task.cancelledAt).toLocaleDateString("de-DE")}`;
+  }
+  configureCancelButton(cancelTaskBtn, task);
 
   // A single occurrence shows its own values; the series scope shows the series.
   const source = ui.editScope === "occurrence" || cloning ? task : series;

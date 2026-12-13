@@ -31,6 +31,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
 import { buildCategoryIndex, fold, parseQuickEntry } from "./quick-entry.js";

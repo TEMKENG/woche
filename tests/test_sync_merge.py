@@ -268,3 +268,23 @@ def test_import_replace_wins_against_other_tabs(context, tmp_path):
     wait_for_condition(second, "() => taskById('neu') !== null && taskById('alt') === null")
     second.evaluate("() => { taskById('neu').notes = 'später'; saveState(); }")
     assert [t["id"] for t in stored(first)["tasks"]] == ["neu"]
+
+
+def test_cancel_done_reactivation_and_legacy_writeback(page):
+    open_app(page)
+    result = run(page, '''
+      const {normalizeState} = await import('/js/state-model.js');
+      const normalize = t => normalizeState({version:1, tasks:[t]}).tasks[0];
+      const merge = (a,b) => normalize(m.mergeRecord('tasks',a,b).record);
+      const base = normalize(arg);
+      const cancel = {...base, cancelledAt:200, meta:{fields:{cancelledAt:200}}};
+      const complete = at => ({...base, done:true, completedAt:at, meta:{fields:{done:at, completedAt:at}}});
+      const restored = {tasks:[{...cancel, cancelledAt:null}]};
+      m.stampChanges(restored, {tasks:[cancel]}, 400);
+      const old = m.passThrough({id:base.id, title:'Alt', done:false}, cancel, new Set(['id','title','done']));
+      return [merge(cancel,complete(100)), merge(complete(100),cancel),
+              merge(cancel,complete(300)), merge(complete(300),cancel),
+              merge(restored.tasks[0],cancel), merge(cancel,restored.tasks[0]), normalize(old)]
+             .map(t => [t.done,t.cancelledAt,t.completedAt]);
+    ''', task('a', '2026-11-18'))
+    assert result == [[False, 200, None]] * 2 + [[True, None, 300]] * 2 + [[False, None, None]] * 2 + [[False, 200, None]]

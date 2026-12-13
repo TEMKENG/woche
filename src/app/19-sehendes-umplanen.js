@@ -117,7 +117,7 @@ function renderMoveDetail(task, evaluation) {
 
 function unscheduleTask(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done || task.repeat || task.seriesId) return false;
+  if (!task || isSettled(task) || task.repeat || task.seriesId) return false;
   if (!task.goalId && !task.ideaId) return false;
   if (!isISODate(task.day)) return false;
 
@@ -140,7 +140,7 @@ function unscheduleTask(taskId) {
 function renderMoveDialog() {
   if (!dom.moveDialog || !dom.moveDialog.open || !ui.movingTaskId) return;
   const task = taskById(ui.movingTaskId);
-  if (!task || task.done) {
+  if (!task || isSettled(task)) {
     closeMoveDialog();
     return;
   }
@@ -236,7 +236,7 @@ function previewMoveDay(dayKey, { updateCustom = true } = {}) {
 
 function openMoveDialog(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done || !dom.moveDialog) return;
+  if (!task || isSettled(task) || !dom.moveDialog) return;
   const hasDay = isISODate(task.day);
   ui.movingTaskId = task.id;
   ui.moveWeekAnchor = hasDay ? parseISODate(task.day) : new Date();
@@ -275,6 +275,7 @@ function taskDialogDraft() {
     priority: dom.taskPriority.value || "normal",
     spent: task && !ui.cloneMode ? getTaskSeconds(task) : 0,
     done: Boolean(task && !ui.cloneMode && task.done),
+    cancelledAt: task && !ui.cloneMode && isCancelled(task) ? (task.cancelledAt ?? 0) : null,
     deadline,
     repeat: isSeries ? { frequency: dom.taskRepeat.value } : null,
   };
@@ -287,7 +288,7 @@ function renderTaskDialogImpact() {
     return;
   }
   const draft = taskDialogDraft();
-  if (draft.done) {
+  if (isSettled(draft)) {
     dom.taskImpactHint.hidden = true;
     return;
   }
@@ -319,7 +320,7 @@ function renderTaskDialogImpact() {
 
 function applyBoardDragImpact(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   const ctx = getPlanningContext();
   const days = weekDays().map(isoDate);
   const map = evaluateWeekTargets(ctx, task, days);
@@ -352,7 +353,7 @@ function clearBoardDragImpact() {
 
 function applyDayStripDragImpact(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   const ctx = getPlanningContext();
   const days = weekDays(atNoon(ui.anchor)).map(isoDate);
   const map = evaluateWeekTargets(ctx, task, days);

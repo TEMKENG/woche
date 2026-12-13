@@ -66,7 +66,7 @@ function toggleTimer() {
 }
 
 function activateFocusTask(task) {
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   if (!(state.activeTimer && state.activeTimer.taskId === task.id) && !guardFocusable(task)) return;
 
   if (state.activeTimer) {

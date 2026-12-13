@@ -10,4 +10,6 @@ description: Neues Feld / Schema für woche.
 3. In `js/sync-merge.js` Feldrevisionen prüfen. Import, Merge in beiden Richtungen, explizites null und Alt-Client-Write-back mit passThrough testen.
 4. `npm run build`, `python -m pytest tests -q`, `cargo test --manifest-path src-tauri/Cargo.toml --lib storage`.
 
+Beispiel `cancelledAt`: explizites null reaktiviert; `done` und Storno nach Merge anhand der Zeitpunkte auflösen. Termine nutzen `skipped`.
+
 [Projektverträge](../../docs/developer/vertraege.md)

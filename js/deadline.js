@@ -1,3 +1,4 @@
+import { isOpen } from "./state-model.js";
 /*
  * Fristen mit Kipppunkt: Wann musst du spätestens anfangen?
  *
@@ -40,7 +41,7 @@ export function hasDeadline(task) {
 
 /** Days from today up to the last deadline, capped at the horizon. */
 export function deadlineDays(tasks, todayKey, horizon = DEADLINE_HORIZON_DAYS) {
-  const open = (tasks || []).filter((task) => hasDeadline(task) && !task.done && task.deadline >= todayKey);
+  const open = (tasks || []).filter((task) => hasDeadline(task) && isOpen(task) && task.deadline >= todayKey);
   if (!open.length || !isISODate(todayKey)) return [];
   const last = open.reduce((max, task) => (task.deadline > max ? task.deadline : max), todayKey);
   const cap = isoDate(addDays(parseISODate(todayKey), horizon - 1));
@@ -77,7 +78,7 @@ export function planDeadlines({ tasks, todayKey, usableByDay, needOf, horizon = 
   if (!isISODate(todayKey)) return result;
   const horizonEnd = isoDate(addDays(parseISODate(todayKey), horizon - 1));
   const remaining = new Map(usableByDay || []);
-  const withDeadline = (tasks || []).filter((task) => hasDeadline(task) && !task.done);
+  const withDeadline = (tasks || []).filter((task) => hasDeadline(task) && isOpen(task));
 
   withDeadline.filter((task) => task.deadline < todayKey).forEach((task) => {
     result.set(task.id, { deadline: task.deadline, kipp: null, status: DEADLINE_STATUS.passed, need: needOf(task), available: 0, shortBy: 0 });

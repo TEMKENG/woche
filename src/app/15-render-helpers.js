@@ -95,7 +95,7 @@ function syncOvertime(task, percent) {
       duration: 8000,
       action: () => {
         const current = taskById(task.id);
-        if (current && !current.done) requestTaskCompletion(current);
+        if (current && isOpen(current)) requestTaskCompletion(current);
       },
     });
   }

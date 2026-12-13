@@ -104,7 +104,7 @@ function renderWeekChrome() {
 }
 
 function renderHero() {
-  const tasks = weekTasks();
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
   const done = tasks.filter((task) => task.done).length;
   const open = tasks.length - done;
   const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;

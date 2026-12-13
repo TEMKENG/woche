@@ -244,6 +244,7 @@ function goalCardMarkup(goal, runway = null) {
     ["planned", "Eingeplant", open.filter((t) => t.day)],
     ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
     ["done", "Erledigt", done],
+    ["cancelled", "Storniert", state.tasks.filter((t) => t.goalId === goal.id && isCancelled(t) && visibleTask(t))],
   ];
 
   return `
@@ -271,7 +272,7 @@ function goalCardMarkup(goal, runway = null) {
         ${allLinked.length ? taskMosaicMarkup(allLinked) : `<div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div class="goal-progress-fill" style="width:0%"></div></div>`}
       </section>
       ${runwaySummaryMarkup(goal, runway)}
-      ${allLinked.length ? `
+      ${groups.some(([, , items]) => items.length) ? `
         <div class="atlas-task-tools">
           ${taskFilterMarkup(goal.id, allLinked.length)}
           <button type="button" class="triage-btn copy-titles" data-copy-titles="${id}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Aufgabentitel kopieren</button>
@@ -310,9 +311,9 @@ function renderGoals() {
   if (dom.goalsStats) {
     const activeGoals = allGoals.filter((goal) => (goal.goalStatus || "active") === "active");
     const activeIds = new Set(activeGoals.map((goal) => goal.id));
-    const activeTasks = (state.tasks || []).filter((task) => activeIds.has(task.goalId));
+    const activeTasks = (state.tasks || []).filter((task) => !isCancelled(task) && activeIds.has(task.goalId));
     const doneTasks = activeTasks.filter((task) => task.done).length;
-    const unplanned = activeTasks.filter((task) => !task.done && !task.day).length;
+    const unplanned = activeTasks.filter((task) => isOpen(task) && !task.day).length;
     dom.goalsStats.innerHTML = statsMarkup([
       ["Aktive Ziele", activeGoals.length],
       ["Offene Aufgaben", activeTasks.length - doneTasks, unplanned ? `${unplanned} ohne Tag` : ""],

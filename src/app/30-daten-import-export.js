@@ -300,7 +300,7 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
     settleDeviceFields();
   }
   state.isDemo = false;
-  const firstOpenTask = state.tasks.find((task) => !task.done) || null;
+  const firstOpenTask = state.tasks.find((task) => isOpen(task)) || null;
   state.focusTaskId = state.focusTaskId || (firstOpenTask
     ? (firstOpenTask.repeat
       ? `${firstOpenTask.id}~${nextOccurrenceKey(firstOpenTask, isoDate(new Date())) || firstOpenTask.day}`

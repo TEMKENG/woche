@@ -31,6 +31,7 @@ function ideaAge(createdAt) {
 const ATLAS_MOSAIC_LIMIT = 240;
 
 function parentTaskStatus(task, todayKey) {
+  if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
   if (!task.day) return "unplanned";
   return task.day < todayKey ? "overdue" : "planned";
@@ -63,21 +64,21 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
   const tTitle = escapeHtml(task.title);
   const status = parentTaskStatus(task, todayKey);
   const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
-  const waiting = !task.done && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
+  const waiting = isOpen(task) && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
     const other = taskById(id);
-    return other && !other.done;
+    return other && isOpen(other);
   });
   return `
     <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-row-task="${tid}" data-task-title="${escapeHtml(fold(task.title))}">
-      <button type="button" class="linked-task-check" data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
+      <button type="button" class="linked-task-check" ${isCancelled(task) ? "disabled" : ""} data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${tTitle}</span>
+        <span class="goal-task-title linked-task-title">${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
-      ${!task.day && !task.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+      ${!task.day && isOpen(task) ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
     </li>`;
 }
 
@@ -213,6 +214,7 @@ function ideaDetailMarkup(idea) {
   const groups = [
     ["open", "Offen", openLinked],
     ["done", "Erledigt", doneLinked],
+    ["cancelled", "Storniert", state.tasks.filter((t) => t.ideaId === idea.id && isCancelled(t) && visibleTask(t))],
   ];
   const percent = linked.length ? Math.round((doneLinked.length / linked.length) * 100) : 0;
   return `
@@ -224,7 +226,7 @@ function ideaDetailMarkup(idea) {
         ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
-      ${linked.length ? `
+      ${groups.some(([, , items]) => items.length) ? `
         <section class="atlas-progress" aria-label="Fortschritt: ${percent} Prozent">
           <div class="goal-progress-row"><span>${doneLinked.length} von ${linked.length} ${plural(linked.length, "Aufgabe", "Aufgaben")} erledigt</span><strong>${percent} %</strong></div>
           ${taskMosaicMarkup(linked)}

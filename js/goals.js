@@ -9,7 +9,7 @@
  *
  * Pure module: no DOM access, no storage access, no implicit clock.
  */
-import { CATEGORIES, GOAL_STATUSES, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
+import { isCancelled, CATEGORIES, GOAL_STATUSES, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
 import { isISODate } from "./date-utils.js";
 import { fold } from "./quick-entry.js";
 import { categoryFilter, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
@@ -143,7 +143,7 @@ export function convertIdeaToGoal(idea, now = Date.now()) {
  */
 export function goalTasks(goalId, tasks) {
   if (!goalId || !Array.isArray(tasks)) return { open: [], done: [], all: [] };
-  const all = tasks.filter((task) => task && task.goalId === goalId);
+  const all = tasks.filter((task) => task && !isCancelled(task) && task.goalId === goalId);
   const open = [];
   const done = [];
   all.forEach((task) => (task.done ? done : open).push(task));

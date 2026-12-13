@@ -10,7 +10,7 @@
  *
  * Reine Funktionen ohne DOM.
  */
-import { CATEGORIES, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
+import { isCancelled, CATEGORIES, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
 import { fold, resolveCategoryTag } from "./quick-entry.js";
 import { categoryFilter, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
 
@@ -92,7 +92,7 @@ export function taskDraftFromIdea(idea) {
 /** Returns all tasks assigned to an idea, partitioned into open and done. */
 export function ideaTasks(ideaId, tasks) {
   if (!ideaId || !Array.isArray(tasks)) return { open: [], done: [], all: [] };
-  const all = tasks.filter((task) => task && task.ideaId === ideaId);
+  const all = tasks.filter((task) => task && !isCancelled(task) && task.ideaId === ideaId);
   const open = [];
   const done = [];
   all.forEach((task) => (task.done ? done : open).push(task));

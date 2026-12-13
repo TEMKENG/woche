@@ -1,3 +1,4 @@
+import { isCancelled } from "./state-model.js";
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
 import { clamp } from "./utils.js";
 
@@ -39,7 +40,7 @@ export function percentile(values, share) {
 export function completedEntries(tasks) {
   const entries = [];
   (Array.isArray(tasks) ? tasks : []).forEach((task) => {
-    if (!task || !(Number(task.estimate) > 0)) return;
+    if (!task || isCancelled(task) || !(Number(task.estimate) > 0)) return;
     if (task.repeat && task.repeat.occurrences) {
       Object.entries(task.repeat.occurrences).forEach(([key, occurrence]) => {
         if (!occurrence || !occurrence.done || !isISODate(key)) return;
@@ -120,7 +121,16 @@ export function dailyCapacity(tasks, todayKey, sessions, entries) {
   };
   if (Array.isArray(sessions)) {
     // Bookings carry the day the work really happened (timer or manual).
-    sessions.forEach((entry) => add(entry.date, Number(entry.seconds) || 0));
+    const excluded = new Set();
+    (tasks || []).forEach((task) => {
+      if (isCancelled(task)) excluded.add(task.id);
+      Object.entries(task.repeat?.occurrences || {}).forEach(([day, record]) => {
+        if (record.skipped) excluded.add(`${task.id}~${day}`);
+      });
+    });
+    sessions.forEach((entry) => {
+      if (!excluded.has(entry.taskId)) add(entry.date, Number(entry.seconds) || 0);
+    });
     completed().forEach((entry) => {
       if (entry.spent === 0) add(entry.day, entry.estimate * 60);
     });

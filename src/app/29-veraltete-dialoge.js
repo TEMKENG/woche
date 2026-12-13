@@ -391,7 +391,7 @@ function saveTaskFromForm(event) {
 
   if (task) {
     const target = taskSeries(taskById(ui.editingId));
-    if (!payload.repeat && !target.repeat && !target.done && payload.day && payload.day !== target.day) {
+    if (!payload.repeat && !target.repeat && isOpen(target) && payload.day && payload.day !== target.day) {
       // Rescheduling a leftover from the dialog wanders it like the triage does.
       Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
     }

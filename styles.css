@@ -3378,6 +3378,15 @@ body .view.is-entering-prev {
   }
 }
 
+
+:is(.task-card, .day-task, .cal-chip, .cal-event, .cal-item, .dash-node).is-cancelled {
+  opacity: .68;
+  filter: grayscale(1);
+}
+.is-cancelled :is(.task-title, .cal-event-title, .cal-chip-title),
+:is(.cal-item, .day-task).is-cancelled span { text-decoration: line-through; }
+.dash-node.is-cancelled rect { stroke-dasharray: 5 4; }
+.linked-task-item.is-cancelled .linked-task-title { text-decoration: line-through; opacity: .68; }
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */

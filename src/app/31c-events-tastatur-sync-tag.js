@@ -138,7 +138,7 @@ document.addEventListener("keydown", (event) => {
     const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
     const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;
     const candidate = (focusedId && taskById(focusedId)) || getFocusTask();
-    if (candidate && !candidate.done) {
+    if (candidate && isOpen(candidate)) {
       event.preventDefault();
       openMoveDialog(candidate.id);
     }

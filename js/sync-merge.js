@@ -306,6 +306,7 @@ export function mergeRecord(collection, local, remote, base = null) {
     }
     const source = winner === "local" ? local : remote;
     const value = source[field];
+    // Explicit null is a revision too (e.g. reactivating a cancelled task).
     if (value !== undefined) merged[field] = clone(value);
     const fieldStamp = Math.max(localStamp, remoteStamp);
     if (fieldStamp) meta.fields[field] = fieldStamp;
