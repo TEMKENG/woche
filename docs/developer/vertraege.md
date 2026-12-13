@@ -36,8 +36,6 @@ Nur lesen, wenn die Aufgabe Zustand/Schema, Synchronisierung, Dialoge, Release o
 
 ## Testinfrastruktur
 
-```
-
 - `tests/conftest.py` startet echten PowerShell-Server mit temporärem `WOCHE_DATA_DIR`, standardmäßig `WOCHE_SHARED_STATE=off`, frischem Browserkontext (DE/Berlin). Shared-State-Tests aktivieren eigene Tempdatei. Nie gegen echte Nutzerdaten testen.
 - Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testserver wählt standardmäßig einen freien Loopback-Port, `WOCHE_TEST_PORT` überschreibt ihn. 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
 - Fake-Clock-Tests nicht mit `requestAnimationFrame`-Warten blockieren; `wait_for_condition` nutzen. `xfail(strict=True)` bei behobenem Befund entfernen statt Tests an Fehler anzupassen.

@@ -12,3 +12,5 @@ Ziel: wenige, kleine Übertragungen. Jede Werkzeugausgabe bleibt bis Thread-Ende
 3. Ergebnis zurück: aus dem VM-Klon `git -C ~/mnt/GitHub/woche fetch ~/w <branch>:<branch>` – kein Checkout, der Arbeitsbaum bleibt unberührt. Git braucht dafür Löschrecht im verbundenen Ordner (Lock-Dateien); ohne es den Fetch in der Remote-Control-Sitzung ausführen.
 4. Push nur über die Remote-Control-Sitzung auf dem Gerät und nur nach Zustimmung (Cloud und VM bekommen von GitHub 403).
 5. Ausgaben klein halten: `| tail -40`, `--stat`, `-q`. Keine Screenshots, Bundles oder Diffs der generierten Bündel in den Kontext holen.
+
+[Projektverträge](../../docs/developer/vertraege.md)

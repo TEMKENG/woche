@@ -88,3 +88,14 @@ def test_citation_anchors_still_exist_in_source() -> None:
                 warnings.warn(f"{where}: Anker `{anchor}` steht jetzt in Zeile {found}", stacklevel=1)
     assert checked > 0, "keine Quellzitate in map/ gefunden"
     assert not errors, "\n".join(errors)
+
+
+def test_agent_navigation():
+    assert (ROOT / 'agent.md').stat().st_size < 9300
+    for name in ('AGENTS.md', 'agent.md'):
+        text = (ROOT / name).read_text(encoding='utf-8')
+        links = re.findall(r'\[[^\]]+\]\(([^)]+)\)', text)
+        assert links, name
+        for link in links:
+            if '://' not in link:
+                assert (ROOT / link.split('#')[0]).exists(), (name, link)

@@ -12,4 +12,4 @@ Gilt für das ganze Repository. Ziel: gleiche Arbeit mit möglichst wenig gelese
 
 **Besonders wichtig:** Gemeinsames Dokument und Geräte-Timer trennen, Tombstones/ETag-Merge/Schema-v1-Kompatibilität bewahren. Tests nie gegen die echte Nutzer-`state.json`. Details: [docs/developer/vertraege.md](docs/developer/vertraege.md).
 
-Wiederkehrende Abläufe (für jeden Agenten lesbar, Claude lädt sie als Skills): [Änderung umsetzen](.claude/skills/woche-aenderung/SKILL.md), [Tagesabschluss](.claude/skills/woche-tagesabschluss/SKILL.md), [Cloud ↔ Gerät](.claude/skills/woche-cloud-geraet/SKILL.md). Vor der passenden Aufgabe die jeweilige Datei lesen und befolgen.
+Wiederkehrende Abläufe: [Änderung umsetzen](skills/woche-aenderung/SKILL.md), [Cloud ↔ Gerät](skills/woche-cloud-geraet/SKILL.md), [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md), [Neues Feld / Schema](skills/woche-schema-feld/SKILL.md), [Ansicht / Dialog](skills/woche-ansicht-dialog/SKILL.md), [Release](skills/woche-release/SKILL.md), [Sync-Fehlersuche](skills/woche-sync-debug/SKILL.md). Vor der passenden Aufgabe die jeweilige Datei lesen und befolgen.

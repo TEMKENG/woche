@@ -29,6 +29,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ### Documentation
 
+- Sieben herstellerunabhängige Checklisten unter `skills/` führen vom Aufgaben-Router direkt zu den relevanten Dateien und Prüfungen.
+
 - **Kompakte Agentenregeln:** `AGENTS.md` und `agent.md` mit Aufgaben-Router, Symbolindex `src/INDEX.md`, gezielter Testauswahl (`npm run test:affected`) und drei Skills unter `.claude/skills/` (Änderung, Tagesabschluss, Cloud/Gerät); Detailverträge in `docs/developer/vertraege.md`, Sitzungsprotokoll aus `agent.md` entfernt.
 
 ---
