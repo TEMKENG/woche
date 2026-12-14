@@ -18,7 +18,9 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-Noch nichts übernommen.
+### Fixed
+
+- **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt. Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.
 
 ---
 

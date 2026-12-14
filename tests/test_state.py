@@ -12,21 +12,32 @@ import pytest
 
 from conftest import STORAGE_KEY, confirm_completion, make_state, open_app, show_view, stored, task, wait_for_condition
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="B07: completedAt/createdAt null wird beim Laden zu 0")
-def test_export_import_roundtrip_is_identical(page):
+
+def test_export_import_roundtrip_preserves_records(page):
+    """B07: Der erste Import ergänzt fehlende Standardfelder, der zweite bleibt stabil."""
     open_app(page)
     exported = page.evaluate("""() => JSON.parse(JSON.stringify({
         app: 'woche', version: 1, tasks: state.tasks, sessions: state.sessions,
         focusTaskId: state.focusTaskId, activeTimer: state.activeTimer }))""")
-    back = page.evaluate("p => normalizeState(p)", exported)
-    assert back["tasks"] == exported["tasks"]
-    assert back["sessions"] == exported["sessions"]
+    defaults = {"icon": None, "cancelledAt": None, "deferrals": 0,
+                "deadline": None, "goalId": None, "ideaId": None}
+    imported = page.evaluate("p => prepareImport(p)", exported)
+    assert imported["tasks"] == [defaults | t for t in exported["tasks"]]
+    assert imported["sessions"] == exported["sessions"]
+    again = page.evaluate("p => prepareImport(p)", imported)
+    assert again["tasks"] == imported["tasks"]
+    assert again["sessions"] == imported["sessions"]
 
 
 def test_open_task_completed_at_after_reload(page):
-    """Belegt B07 konkret: offene Aufgabe hat nach Neuladen completedAt = 0."""
-    open_app(page, make_state([task("a", "2026-11-09")]))
-    assert page.evaluate("state.tasks[0].completedAt") == 0
+    """Offene Aufgaben bleiben ohne Abschlusszeit; echte Abschlüsse bleiben erhalten."""
+    completed_at = 1_793_700_000_000
+    open_app(page, make_state([
+        task("a", "2026-11-09"),
+        task("b", "2026-11-09", done=True, completedAt=completed_at),
+    ]))
+    assert page.evaluate("taskById('a').completedAt") is None
+    assert page.evaluate("taskById('b').completedAt") == completed_at
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="B06: beschädigte Daten werden ohne Sicherung überschrieben")
@@ -63,9 +74,9 @@ def test_old_running_timer_is_not_lost(page):
     assert recorded
 
 
-def test_import_warning_names_full_replacement(page, tmp_path):
-    original = make_state([task("vorher", "2026-11-09")])
-    open_app(page, original)
+def test_import_replaces_all_weeks(page, tmp_path):
+    """Die Vorschau warnt vor dem vollständigen Ersatz; erst Bestätigen ersetzt alle Wochen."""
+    open_app(page, make_state([task("alt1", "2026-10-05"), task("alt2", "2026-11-09")]))
     file = tmp_path / "import.json"
     imported = make_state([task("neu", "2026-11-10")],
                           sessions=[{"id": "s1", "taskId": "neu", "date": "2026-11-10",
@@ -76,34 +87,16 @@ def test_import_warning_names_full_replacement(page, tmp_path):
     assert "alle Aufgaben, Zeiterfassungen und Ideen" in page.text_content("#importPreviewNotice")
     assert page.text_content("#importTaskCount") == "1"
     assert page.text_content("#importSessionCount") == "1"
-    assert [t["id"] for t in stored(page)["tasks"]] == ["vorher"]
+    assert [t["id"] for t in stored(page)["tasks"]] == ["alt1", "alt2"]
     page.locator("#importConfirmBtn").click()
     assert [t["id"] for t in stored(page)["tasks"]] == ["neu"]
-
-
-def test_import_replaces_all_weeks(page, tmp_path):
-    """Ist-Verhalten zu B05: Aufgaben aus anderen Wochen verschwinden beim Import."""
-    s = make_state([task("alt1", "2026-10-05"), task("alt2", "2026-11-09")])
-    open_app(page, s)
-    file = tmp_path / "import.json"
-    file.write_text(json.dumps(make_state([task("neu", "2026-11-10")])), encoding="utf-8")
-    page.set_input_files("#importInput", str(file))
-    page.locator("#importPreviewDialog").wait_for(state="visible")
-    page.locator("#importConfirmBtn").click()
-    assert [t["id"] for t in stored(page)["tasks"]] == ["neu"]
-
-
-def test_import_of_broken_file_keeps_data(page, tmp_path):
-    s = make_state([task("a", "2026-11-09")])
-    open_app(page, s)
-    file = tmp_path / "kaputt.json"
-    file.write_text("{nicht json", encoding="utf-8")
-    page.set_input_files("#importInput", str(file))
-    page.wait_for_timeout(400)
-    assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
 
 
 @pytest.mark.parametrize("payload, message", [
+    pytest.param("{nicht json", "kein gültiges JSON", id="broken-json"),
+    pytest.param(make_state([task("neu", "2026-11-09")], activeTimer={
+        "taskId": "neu", "startedAt": int((time.time() - 8 * 86400) * 1000),
+    }), "zu alten laufenden Timer", id="stale-timer"),
     ({"app": "other", "version": 1, "tasks": []}, "stammt nicht aus woche"),
     ({"app": "woche", "version": 99, "tasks": []}, "Exportversion"),
     ({"app": "woche", "version": 1, "tasks": [{"title": "Fehler", "day": "2026-02-30"}]}, "gültigen Titel oder Tag"),
@@ -113,23 +106,10 @@ def test_import_of_broken_file_keeps_data(page, tmp_path):
 def test_invalid_import_is_rejected_without_overwriting(page, tmp_path, payload, message):
     open_app(page, make_state([task("a", "2026-11-09")]))
     file = tmp_path / "invalid.json"
-    file.write_text(json.dumps(payload), encoding="utf-8")
+    file.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
     page.set_input_files("#importInput", str(file))
     wait_for_condition(page, "(text) => document.querySelector('#toast').textContent.includes(text)", arg=message)
     assert page.locator("#importPreviewDialog").is_hidden()
-    assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
-
-
-def test_import_rejects_stale_running_timer(page, tmp_path):
-    open_app(page, make_state([task("a", "2026-11-09")]))
-    payload = make_state([task("a", "2026-11-09")],
-                         activeTimer={"taskId": "a", "startedAt": int((time.time() - 8 * 86400) * 1000)})
-    file = tmp_path / "stale-timer.json"
-    file.write_text(json.dumps(payload), encoding="utf-8")
-    page.set_input_files("#importInput", str(file))
-    wait_for_condition(page,
-        "() => document.querySelector('#toast').textContent.includes('zu alten laufenden Timer')"
-    )
     assert [t["id"] for t in stored(page)["tasks"]] == ["a"]
 
 

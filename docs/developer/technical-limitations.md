@@ -21,12 +21,13 @@ Diese Seite dokumentiert bekannte technische Grenzen der aktuellen Architektur s
 
 ## Offene `xfail`-Befunde (aus `tests/BERICHT.md`)
 
-Diese Befunde sind als `@pytest.mark.xfail(strict=True)` in der Testsuite verankert:
+Bei **B07** prüft `tests/test_state.py` jetzt regulär, dass offene Aufgaben keine Abschlusszeit erhalten und ein erneuter Import die Aufgaben und Buchungen nicht mehr verändert. Beim ersten Import dürfen fehlende optionale Felder mit ihren Standardwerten ergänzt werden.
+
+Für folgende Befunde gibt es weiterhin erwartete Fehler (`xfail`):
 
 | ID | Testdatei | Beschreibung |
 |---|---|---|
 | **B06** | `tests/test_state.py` | Beschädigte Daten im `localStorage` werden beim Laden durch die Beispielwoche ersetzt, ohne vorherige lokale Sicherung *(die gemeinsame Datei `state.json` wird vor dem Ersetzen dagegen immer gesichert)*. |
-| **B07** | `tests/test_state.py` | Export/Import-Roundtrip: `completedAt: null` / `createdAt: null` wird beim Normalisieren zu `0` bzw. aktuellem Zeitstempel. |
 | **B08** | `tests/test_state.py` | Ein laufender Timer älter als 7 Tage wird beim Laden verworfen, statt seine Zeit zu sichern. |
 | **B12** | `tests/test_server.py` | Ist Port `4173` belegt, weicht `serve.ps1` still auf den nächsten Port aus und warnt nur in der Konsole *(Daten selbst bleiben dank `state.json` trotzdem erhalten; nur browserlokale Einstellungen hängen am Port)*. |
 | **B15** | `tests/test_flows.py` | Löschen im Aufgabendialog nutzt `window.confirm` ohne anschließendes *Rückgängig* (anders als *Loslassen* in der Weichenstellung). |
