@@ -24,8 +24,11 @@ def ms(*parts: int) -> int:
     return int(datetime(*parts, tzinfo=BERLIN).timestamp() * 1000)
 
 
-def boot(page, state: dict, at: datetime = NOW, query: str = "?view=day"):
-    page.clock.install(time=at)
+def boot(page, state: dict, at: datetime = NOW, query: str = "?view=day", *, fixed_time: bool = False):
+    if fixed_time:
+        page.clock.set_fixed_time(at)
+    else:
+        page.clock.install(time=at)
     page.add_init_script(
         f"if (!sessionStorage.getItem('seeded')) {{ sessionStorage.setItem('seeded', '1');"
         f" localStorage.setItem({json.dumps(STORAGE_KEY)}, {json.dumps(json.dumps(state))}); }}"

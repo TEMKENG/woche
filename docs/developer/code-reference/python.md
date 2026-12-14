@@ -43,7 +43,7 @@
 | `tests/test_server.py` | 18 | serve.ps1: Routen, Pfadprüfung, Shutdown-Schutz, Header, Port-Ausweichen. |
 | `tests/test_server_restart.py` | 13 | Veralteter lokaler Server: start.bat/serve.ps1 ersetzt einen Server aus einem |
 | `tests/test_shared_state.py` | 25 | Gemeinsamer lokaler Datenspeicher (Stufe 2): GET/PUT /api/state in serve.ps1. |
-| `tests/test_state.py` | 17 | Persistenz: Laden, Normalisieren, Export/Import, beschädigte Daten. |
+| `tests/test_state.py` | 14 | Persistenz: Laden, Normalisieren, Export/Import, beschädigte Daten. |
 | `tests/test_sync_merge.py` | 22 | Revisionen und Merge (Stufe 1 der Synchronisierungsanalyse). |
 | `tests/test_system_map.py` | 7 | Konsistenz der ICM-System-Map unter map/. |
 | `tests/test_task_management_ux.py` | 16 | Aufgabenplanung, Kategorien und Titelkopie in der echten Anwendungsoberfläche. |
@@ -452,7 +452,7 @@ Tests mit xfail(strict=True) belegen einen Befund aus dem Bericht.
 Wird der Fehler behoben, schlägt der Test als XPASS fehl: dann die
 Markierung entfernen.
 
-**Funktionen & Testfälle:** `test_export_import_roundtrip_is_identical()`, `test_open_task_completed_at_after_reload()`, `test_corrupted_storage_is_backed_up()`, `test_corrupted_storage_is_replaced_by_demo_week()`, `test_old_running_timer_is_not_lost()`, `test_import_warning_names_full_replacement()`, `test_import_replaces_all_weeks()`, `test_import_of_broken_file_keeps_data()`, `test_invalid_import_is_rejected_without_overwriting()`, `test_import_rejects_stale_running_timer()`, `test_cancel_import_preview_keeps_all_weeks()`, `test_blocked_storage_does_not_report_import_success()`, `test_weekly_backup_reminder_offers_export()`, `test_weekly_backup_reminder_waits_seven_days()`, `test_xss_in_title_and_notes_is_escaped()`, `_random_value()`, `test_fuzz_normalize_state_never_breaks_rendering()`
+**Funktionen & Testfälle:** `test_export_import_roundtrip_preserves_records()`, `test_open_task_completed_at_after_reload()`, `test_corrupted_storage_is_backed_up()`, `test_corrupted_storage_is_replaced_by_demo_week()`, `test_old_running_timer_is_not_lost()`, `test_import_replaces_all_weeks()`, `test_invalid_import_is_rejected_without_overwriting()`, `test_cancel_import_preview_keeps_all_weeks()`, `test_blocked_storage_does_not_report_import_success()`, `test_weekly_backup_reminder_offers_export()`, `test_weekly_backup_reminder_waits_seven_days()`, `test_xss_in_title_and_notes_is_escaped()`, `_random_value()`, `test_fuzz_normalize_state_never_breaks_rendering()`
 
 ## `tests/test_sync_merge.py`
 
