@@ -1,0 +1,174 @@
+/* --------------------------------------------------------------------------
+   Schnellzeile: one ruled line to plan a task in a sentence
+   -------------------------------------------------------------------------- */
+
+.quick-entry {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.quick-entry-field {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-tint);
+  cursor: text;
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+
+.quick-entry-field:hover {
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.quick-entry-field:focus-within {
+  border-color: var(--ink);
+  background: var(--surface-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 55%, transparent);
+}
+
+.quick-entry-field > .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--lime-deep);
+}
+
+.quick-entry-input {
+  min-width: 0;
+  flex: 1;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  background: transparent;
+}
+
+.quick-entry-input::placeholder {
+  color: var(--muted-light);
+}
+
+.quick-entry-field kbd {
+  flex: none;
+}
+
+.quick-entry-field:focus-within kbd {
+  visibility: hidden;
+}
+
+.quick-entry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.qe-chip {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.qe-chip .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.qe-chip.is-default {
+  border-style: dashed;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.qe-chip.is-priority {
+  border-color: color-mix(in srgb, var(--orange) 60%, transparent);
+  color: var(--danger);
+}
+
+.qe-chip-select {
+  position: relative;
+  padding-right: var(--space-2);
+}
+
+.qe-chip-select i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--cat, var(--grey));
+}
+
+.qe-chip-select select {
+  padding: 0 2px;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.qe-chip-select select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.qe-chip-select small {
+  color: var(--accent-ink);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.qe-hint {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.qe-hint.is-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.quick-entry-help {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.quick-entry:not(.is-active) .quick-entry-help {
+  display: none;
+}
+
+.week-section .quick-entry {
+  max-width: 760px;
+}
+
+@media (pointer: coarse) {
+  .qe-chip {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 620px) {
+  .quick-entry-input {
+    font-size: var(--fs-md);
+  }
+
+  .quick-entry-field kbd {
+    display: none;
+  }
+}
+

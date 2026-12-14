@@ -1,9 +1,39 @@
+import { ID_PATTERN, stateSchema, taskSchema, ideaSchema, sessionSchema } from "./validation.js";
 import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
 import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js";
-import { normalizeDependsOn } from "./goal-dashboard.js";
+
+export const DEPENDENCY_LIMIT = 24;
+
+export function isCancelled(task) {
+  return Number.isFinite(task?.cancelledAt) || Boolean(task?.seriesId && task.skipped);
+}
+
+export function isSettled(task) {
+  return Boolean(task?.done) || isCancelled(task);
+}
+
+export function isOpen(task) {
+  return Boolean(task) && !isSettled(task);
+}
+
+/**
+ * Cleans a stored `dependsOn` value: unique, valid IDs, never the task itself,
+ * at most {@link DEPENDENCY_LIMIT}. Returns `null` for anything that is not an array.
+ */
+export function normalizeDependsOn(raw, selfId = null) {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set();
+  const clean = [];
+  raw.forEach((value) => {
+    if (typeof value !== "string" || !ID_PATTERN.test(value) || value === selfId || seen.has(value)) return;
+    seen.add(value);
+    if (clean.length < DEPENDENCY_LIMIT) clean.push(value);
+  });
+  return clean;
+}
 
 export const LEGACY_ENTRY_NOTE = "Aus früherer Version übernommen";
 
@@ -130,8 +160,6 @@ export const IDEA_TITLE_MAX = 120;
 export const IDEA_NOTES_MAX = 500;
 export const IDEA_LIMIT = 2000;
 
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
-
 function cleanCategory(value) {
   return isCategoryKey(value) ? value : null;
 }
@@ -141,13 +169,17 @@ function cleanTime(value, fallback) {
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-/** Validates one stored idea (or goal, when `kind === "goal"`); returns null for anything unusable. */
+/** Preserve valid keys added by newer clients, independent of the local SVG catalog. */
+function cleanIcon(key) {
+  return typeof key === "string" && /^[a-z0-9-]{1,40}$/.test(key) ? key : null;
+}
+
 const IDEA_FIELDS = new Set([
-  "id", "title", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
+  "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
   "kind", "goalStatus", "targetDate", "convertedAt",
 ]);
-const TASK_FIELDS = new Set(["id", "title", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
+const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "day", "category", "priority", "estimate", "spent", "done",
+  "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
 const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
@@ -162,9 +194,8 @@ function withMeta(record, raw) {
 }
 
 export function normalizeIdea(raw, now = Date.now()) {
-  if (!raw || typeof raw !== "object" || typeof raw.title !== "string") return null;
+  if (!ideaSchema.safeParse(raw).success) return null;
   const title = raw.title.trim().slice(0, IDEA_TITLE_MAX);
-  if (!title || typeof raw.id !== "string" || !ID_PATTERN.test(raw.id)) return null;
   const createdAt = cleanTime(raw.createdAt, now);
   const converted = raw.convertedTo && typeof raw.convertedTo === "object"
     && typeof raw.convertedTo.taskId === "string" && ID_PATTERN.test(raw.convertedTo.taskId.split("~")[0])
@@ -175,6 +206,7 @@ export function normalizeIdea(raw, now = Date.now()) {
     id: raw.id,
     title,
     notes: String(raw.notes || "").slice(0, IDEA_NOTES_MAX),
+    icon: cleanIcon(raw.icon),
     category: cleanCategory(raw.category),
     archived: Boolean(raw.archived) || Boolean(converted),
     convertedTo: isGoalRecord ? null : converted,
@@ -295,7 +327,7 @@ export function createEmptyState() {
 
 export function normalizeState(raw) {
   const source = raw && raw.state ? raw.state : raw;
-  if (!source || typeof source !== "object" || !Array.isArray(source.tasks)) {
+  if (!stateSchema.safeParse(source).success) {
     throw new Error("Ungültiges Datenformat");
   }
 
@@ -307,7 +339,7 @@ export function normalizeState(raw) {
 
   const usedIds = new Set();
   const tasks = source.tasks.map((task, index) => {
-    if (!task || typeof task.title !== "string" || !task.title.trim()) {
+    if (!taskSchema.safeParse(task).success) {
       return null;
     }
 
@@ -337,17 +369,23 @@ export function normalizeState(raw) {
     const priority = Object.prototype.hasOwnProperty.call(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
     const repeat = day ? normalizeRepeat(task.repeat, day) : null;
 
+    // Separate field clocks may have selected both terminal states. Completion wins ties.
+    const cancelled = !repeat && Number.isFinite(task.cancelledAt)
+      && (!task.done || !Number.isFinite(task.completedAt) || task.cancelledAt > completedAt);
+    const done = Boolean(task.done) && !cancelled;
     const clean = {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
       day,
+      icon: cleanIcon(task.icon),
       category,
       priority,
       estimate,
       spent,
-      done: Boolean(task.done),
-      completedAt: Number.isFinite(completedAt) ? completedAt : (task.done ? Date.now() : null),
+      done,
+      cancelledAt: cancelled ? task.cancelledAt : null,
+      completedAt: done ? (Number.isFinite(completedAt) ? completedAt : Date.now()) : null,
       createdAt: Number.isFinite(createdAt) ? createdAt : Date.now() + index,
       // How often the task already wandered from a past day to a later one.
       deferrals: clamp(Math.round(Number(task.deferrals) || 0), 0, 999),
@@ -375,8 +413,8 @@ export function normalizeState(raw) {
   });
   const usedSessionIds = new Set();
   const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
-    .filter((session) => session && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap))
-      && Number(session.seconds) > 0)
+    .filter((session) => sessionSchema.safeParse(session).success
+      && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap)))
     .map((session) => {
       const reference = occurrenceReference(session.taskId, taskMap);
       const task = taskMap.get(session.taskId) || reference.task;
@@ -441,8 +479,8 @@ export function normalizeState(raw) {
       || (directTask && directTask.repeat ? { task: directTask, day: directTask.day } : null);
     const activeTask = directTask || reference.task;
     const activeDone = reference
-      ? Boolean(activeTask.repeat.occurrences[reference.day] && activeTask.repeat.occurrences[reference.day].done)
-      : activeTask.done;
+      ? Boolean(activeTask.repeat.occurrences[reference.day]?.done || activeTask.repeat.occurrences[reference.day]?.skipped)
+      : isSettled(activeTask);
     const startedAt = Number(source.activeTimer.startedAt);
     const now = Date.now();
     if (!activeDone && Number.isFinite(startedAt) && startedAt <= now + 60000 && startedAt >= now - 7 * 86400000) {
@@ -460,8 +498,8 @@ export function normalizeState(raw) {
       || (directTask && directTask.repeat ? { task: directTask, day: directTask.day } : null);
     const focusTask = directTask || (reference && reference.task);
     const focusDone = reference
-      ? Boolean(focusTask.repeat.occurrences[reference.day] && focusTask.repeat.occurrences[reference.day].done)
-      : (focusTask && focusTask.done);
+      ? Boolean(focusTask.repeat.occurrences[reference.day]?.done || focusTask.repeat.occurrences[reference.day]?.skipped)
+      : (focusTask && isSettled(focusTask));
     if (focusTask && !focusDone) {
       focusTaskId = reference && directTask ? `${focusTask.id}~${reference.day}` : source.focusTaskId;
     }

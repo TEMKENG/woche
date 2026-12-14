@@ -22,7 +22,7 @@ if (pkg.version) {
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
 
-const rootFiles = ["index.html", "styles.css", "favicon.svg", "woche.ico"];
+const rootFiles = ["index.html", "styles.css", "favicon.svg", "woche.ico", "MATERIAL-SYMBOLS-LICENSE.txt"];
 for (const file of rootFiles) {
   const src = join(root, file);
   if (existsSync(src)) {

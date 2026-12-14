@@ -253,6 +253,8 @@ jobs:
               "$APK_IN"
           else
             # Fallback self-signed key for small-circle sideloading when no permanent keystore secret is set.
+            # A new key per release means Android cannot install it over the previous version.
+            echo "::warning title=Android keystore missing::ANDROID_KEYSTORE_BASE64 is not set. The APK is signed with a one-time key and cannot be installed over an existing woche. app (users would have to uninstall and lose their data)."
             keytool -genkeypair -v -keystore temp.keystore -alias woche \
               -keyalg RSA -keysize 2048 -validity 3650 \
               -storepass wochepass -keypass wochepass \

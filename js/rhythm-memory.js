@@ -1,3 +1,4 @@
+import { isOpen } from "./state-model.js";
 import { fold } from "./quick-entry.js";
 import { dayNumber, fromDayNumber, isoWeekday } from "./recurrence.js";
 import { isISODate } from "./date-utils.js";
@@ -377,7 +378,7 @@ export function rhythmSuggestions({ tasks = [], sessions = [], todayKey, dismiss
   const openTokens = [];
   (Array.isArray(tasks) ? tasks : []).forEach((task) => {
     if (!task || typeof task.title !== "string") return;
-    if (task.repeat || !task.done) openTokens.push({ tokens: titleTokens(task.title), category: task.category });
+    if (task.repeat || isOpen(task)) openTokens.push({ tokens: titleTokens(task.title), category: task.category });
   });
 
   const suggestions = [];

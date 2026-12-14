@@ -1,3 +1,4 @@
+import { isOpen } from "./state-model.js";
 import { addDays, daysBetween, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
 import { factorFor } from "./insights.js";
 
@@ -23,7 +24,7 @@ export function collectLeftovers(tasks, todayKey, lookbackDays = LEFTOVER_LOOKBA
   if (!Array.isArray(tasks) || !isISODate(todayKey)) return [];
   const earliest = isoDate(addDays(parseISODate(todayKey), -lookbackDays));
   return tasks
-    .filter((task) => task && !task.repeat && !task.seriesId && !task.done
+    .filter((task) => task && !task.repeat && !task.seriesId && isOpen(task)
       && isISODate(task.day) && task.day < todayKey && task.day >= earliest)
     .sort((a, b) => a.day.localeCompare(b.day) || (a.createdAt || 0) - (b.createdAt || 0));
 }
@@ -147,7 +148,7 @@ export function applyDeferral(task, targetDay, todayKey) {
 }
 
 export function isWanderer(task, threshold = WANDERER_THRESHOLD) {
-  return Boolean(task) && !task.done && (Number(task.deferrals) || 0) >= threshold;
+  return Boolean(task) && isOpen(task) && (Number(task.deferrals) || 0) >= threshold;
 }
 
 /** Whole days since the task was created (local calendar), at least 0. */

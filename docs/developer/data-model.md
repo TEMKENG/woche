@@ -19,6 +19,8 @@ Das gesamte Fachmodell wird in `js/state-model.js` normalisiert und validiert. D
     "estimate": 45,              // Minuten (1..600)
     "spent": 0,                  // abgeleitet aus sessions via syncTrackedTime()
     "done": false,
+    "cancelledAt": null,
+    "icon": "book",
     "completedAt": null,         // Epoch-ms oder null
     "createdAt": 1763452800000,  // Epoch-ms
     "deferrals": 0,              // Anzahl Weiterverschiebungen von vergangenen Tagen (0..999)
@@ -66,7 +68,23 @@ Das gesamte Fachmodell wird in `js/state-model.js` normalisiert und validiert. D
 }
 ```
 
+### Aufgabenstatus und Stornierung
+
+| Zustand | Gespeicherte Werte | Wirkung |
+|---|---|---|
+| Offen | `done: false`, `cancelledAt: null` | Kann eingeplant werden; blockiert abhängige Aufgaben. |
+| Erledigt | `done: true`, `cancelledAt: null` | Zählt als Erfolg und gibt Nachfolger frei. |
+| Storniert | `done: false`, `completedAt: null`, `cancelledAt` in Epoch-Millisekunden | Gibt Nachfolger frei, zählt aber weder als Erfolg noch zur offenen Last. |
+
+`isOpen` steuert Planung und Fokus, `isSettled` die Freigabe und `isCancelled` die Stornoanzeige. Bei konkurrierenden Änderungen gewinnt der spätere Zeitstempel von `completedAt` und `cancelledAt`, bei Gleichstand der Abschluss. Reaktivieren schreibt ausdrücklich `cancelledAt: null` mit Feldrevision. Anders als beim Löschen entsteht kein Tombstone. Bereits gebuchte Zeit bleibt in `sessions`. Im Zielverlauf schrumpft die Gesamtzahl ab der Stornierung.
+
+### Icons für Aufgaben, Ideen und Ziele
+
+`icon` ist `null` oder ein Schlüssel im Format `^[a-z0-9-]{1,40}$`. Unbekannte gültige Schlüssel bleiben erhalten, erzeugen aber kein SVG. Idee und daraus entstandenes Ziel verwenden denselben Datensatz. Neue Aufgaben kopieren den Schlüssel einmal; spätere Änderungen am Ziel ändern bestehende Aufgaben nicht. Termine verwenden das Symbol der Serie ohne eigenen Override.
+
 ### Gerätelokaler Laufzustand (`woche.device.v1`)
+
+Der Filter „Stornierte ausblenden“ hat einen separaten lokalen Schlüssel `woche.hideCancelled` und wird nicht synchronisiert.
 
 Laufender Timer und gewählter Fokus liegen getrennt vom gemeinsamen Dokument, damit ein Browser keinen fremden Timer stoppt:
 
@@ -102,7 +120,7 @@ Wiederholungen sind als Regel direkt an der Aufgabe gespeichert (`js/recurrence.
 
 In `repeat.occurrences[ruleKey]` wird ein Eintrag **nur** persistiert, wenn etwas mit diesem Termin geschehen ist:
 - `done` / `completedAt` / `spent`
-- `skipped: true` (ausgelassener Termin)
+- `skipped: true` (stornierter Einzeltermin, nicht die gesamte Serie; kein eigenes `cancelledAt`)
 - `day: "YYYY-MM-DD"` (verschobener Einzeltermin)
 - Überschriebene Einzelfelder (`OVERRIDE_FIELDS`: `title`, `notes`, `estimate`, `priority`, `category`, `time`)
 - `snapshot`: speichert beim Abhaken die damaligen Werte, sodass spätere Änderungen an der Serienregel die historische Kalibrierung nicht umschreiben.
@@ -132,7 +150,8 @@ Alte App-Versionen kennen diese Collection und eigene Kategorie-Schlüssel noch 
 
 ## Normalisierung, Vorwärtskompatibilität & Migrationen
 
-- **Ein Validator für alles:** `normalizeState(raw)` läuft beim Laden aus `localStorage`, beim Abruf aus `/api/state` und beim JSON-Import. Ungültige Aufgaben oder Sessions ohne zugehörige Aufgabe werden sicher verworfen; fehlende Felder erhalten definierte Standardwerte.
+- **Zod Mini:** `src/validation.js` definiert die Grundformen für Aufgaben, Ideen und Ziele sowie Buchungen. `prepareImport` prüft zusätzlich die Exporthülle, Version und Listen und meldet ungültige Aufgaben oder Buchungen vor der Übernahme. Ältere Exporte dürfen optionale Listen weglassen. Die Schemaprüfung ersetzt nicht die Originaldaten durch reduzierte Objekte.
+- **Normalisierung:** `normalizeState(raw)` läuft beim Laden aus `localStorage`, beim Abruf aus `/api/state` und beim JSON-Import. Ungültige Aufgaben oder Sessions ohne zugehörige Aufgabe werden sicher verworfen; fehlende Felder erhalten definierte Standardwerte.
 - **Vorwärtskompatibilität (`passThrough`):** Unbekannte Felder an Aufgaben, Buchungen, Ideen und auf oberster Ebene werden von `passThrough()` (`js/sync-merge.js`) unverändert durchgereicht, damit ein älterer Tab keine Felder einer neueren Version löscht.
 - **Legacy-Migration `task.spent` → `sessions`:** Enthält ein alter Export `task.spent > 0` ohne deckende Buchungen, erzeugt `normalizeState()` automatisch eine manuelle Ausgleichsbuchung (`LEGACY_ENTRY_NOTE`) und gleicht `spent` danach über `syncTrackedTime()` ab.
 - **Migration ohne `meta`:** Datensätze älterer Exporte ohne `meta`-Block erhalten beim Merge implizit den Zeitstempel `0` (*„älter als jede echte Änderung“*), sodass beim Umstieg keine Scheinkonflikte entstehen.

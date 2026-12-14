@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Premium-Schliff (ui/premium-user-experience)
+   Measured weaknesses of the running app, fixed on top of the Wochenblatt
+   system: one header grammar for every view, no horizontal overflow between
+   621 and 1010 px, 44-px hit areas on touch, calmer calendar events, a styled
+   toast action, a cheaper dialog backdrop and lighter empty states.
+   Everything reads tokens, so light and dark stay in step.
+   ========================================================================== */
+
+/* ---- One header grammar: Kalender and Ideen speak like Tag and Woche ---- */
+
+.cal-header,
+.ideas-header {
+  padding-top: clamp(28px, 3.6vw, 44px);
+}
+
+.cal-header h1,
+.ideas-header h1 {
+  font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.ideas-header {
+  margin-bottom: var(--space-5);
+}
+
+.ideas-intro,
+.cal-intro {
+  max-width: 58ch;
+  line-height: 1.55;
+}
+
+/* ---- Topbar between phone and desktop: icons only, never wider than the window ---- */
+
+@media (min-width: 621px) and (max-width: 1010px) {
+  .topbar-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+
+  .view-switch {
+    justify-self: center;
+  }
+
+  .view-tab {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .view-tab span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .view-tab .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .btn-primary kbd {
+    display: none;
+  }
+}
+
+/* ---- Touch: every small control gets a 44-px hit area without moving the layout ---- */
+
+@media (pointer: coarse) {
+  .task-check,
+  .task-clone,
+  .task-move,
+  .day-add,
+  .day-task-check,
+  .day-task-action,
+  .reopen-btn {
+    position: relative;
+  }
+
+  .task-check::after,
+  .task-clone::after,
+  .task-move::after,
+  .day-add::after,
+  .day-task-check::after,
+  .day-task-action::after,
+  .reopen-btn::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .task-move {
+    opacity: 1;
+  }
+}
+
+/* ---- Kalender: fixed events as tinted paper, not black bars ---- */
+
+.cal-event {
+  border: 1px solid color-mix(in srgb, var(--cat) 34%, transparent);
+  border-left: 3px solid var(--cat);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--cat) 15%, var(--surface-strong));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.cal-event:hover,
+.cal-event:focus-visible {
+  background: color-mix(in srgb, var(--cat) 24%, var(--surface-strong));
+  box-shadow: var(--shadow-sm);
+}
+
+.cal-event-time {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.cal-conflict-mark {
+  color: var(--danger);
+}
+
+/* The legend swatch looks like the events it explains. */
+.cal-sum.is-fixed i {
+  border-left: 3px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface-strong));
+}
+
+/* ---- Rückblick: a long list fades out instead of being cut mid-line ---- */
+
+.completed-list,
+.session-list {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  padding-bottom: 22px;
+}
+
+/* ---- Toast: the action is a real button, readable in both themes ---- */
+
+/* left: 50% would cap the shrink-to-fit width at half the window: size by content instead. */
+.toast {
+  width: max-content;
+}
+
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 8px;
+  text-align: left;
+}
+
+.toast-action {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  background: var(--lime);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
+}
+
+.toast-action:hover {
+  background: color-mix(in srgb, var(--lime) 82%, #ffffff);
+}
+
+.toast-action:active {
+  transform: scale(0.97);
+}
+
+.toast-action:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .toast-action {
+    min-height: 40px;
+  }
+}
+
+/* ---- Dialogs: a paper veil instead of a heavy full-page blur ---- */
+
+.modal::backdrop {
+  background: color-mix(in srgb, var(--shadow-ink) 42%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* Long forms on phones: the save button stays reachable */
+@media (max-width: 620px) {
+  .modal .modal-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    background: var(--surface);
+    box-shadow: 0 -10px 18px -14px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+  }
+}
+
+/* ---- Tag: an empty "Erledigt" column does not take half the width ---- */
+
+.day-kanban:not(:has(.day-done-item)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.day-kanban:not(:has(.day-done-item)) .day-kanban-column.is-completed {
+  padding-top: var(--space-2);
+  opacity: 0.8;
+}
+
+/* ---- Small typographic polish ---- */
+
+.metric-value strong,
+.day-metric strong,
+.focus-clock,
+.forecast-day,
+.panel-count {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-action {
+    transition: none;
+  }
+}
+

@@ -1,0 +1,246 @@
+/* --------------------------------------------------------------------------
+   Zeiterfassung: bookings inside the task dialog
+   -------------------------------------------------------------------------- */
+
+.time-log {
+  margin: var(--space-2) 0 var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+.time-log-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.time-log-head h3 {
+  margin-top: var(--space-1);
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.time-log-total {
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-log-list {
+  display: grid;
+  max-height: 188px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.time-log-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.time-log-item.is-editing {
+  margin: 0 calc(var(--space-2) * -1);
+  padding-right: var(--space-2);
+  padding-left: var(--space-2);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--lime) 22%, transparent);
+}
+
+.time-log-source {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.time-log-source.is-manual {
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--lime) 30%, transparent);
+}
+
+.time-log-when {
+  display: grid;
+  min-width: 0;
+}
+
+.time-log-when small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-log-duration-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.time-log-action {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  background: transparent;
+}
+
+.time-log-action:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.time-log-action.is-danger:hover {
+  color: var(--danger);
+}
+
+.time-log-action .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.time-log-empty {
+  padding: var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.time-log-form {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+}
+
+.time-log-form .field {
+  margin: 0;
+}
+
+.time-log-quick {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+}
+
+.time-log-quick button {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: transparent;
+}
+
+.time-log-quick button:hover {
+  border-color: var(--ink);
+}
+
+.time-log-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.btn-ghost {
+  color: var(--muted);
+  background: transparent;
+}
+
+.btn-ghost:hover {
+  color: var(--ink);
+}
+
+.time-log-hint {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.time-log-hint.is-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* "Zeit eintragen" on finished work without bookings */
+.log-time-link {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.log-time-link:hover {
+  color: var(--ink);
+}
+
+/* Review: every booking opens its task */
+button.session-item {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.session-item:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.session-body {
+  display: grid;
+  min-width: 0;
+}
+
+.session-icon.is-manual {
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--lime) 30%, transparent);
+}
+
+@media (max-width: 620px) {
+  .time-log-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .time-log-note {
+    grid-column: 1 / -1;
+  }
+
+  .time-log-item {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .time-log-source {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+

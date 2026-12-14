@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - js/**
+      - src/**
+      - scripts/build-bundles.mjs
       - index.html
       - styles.css
       - serve.ps1
@@ -49,6 +51,8 @@ jobs:
           python-version: "3.12"
       - name: Install Node tools
         run: npm ci
+      - name: Generated bundles match src/
+        run: node scripts/build-bundles.mjs --check
       - name: Lint JavaScript
         run: npm run lint
       - name: Scan tracked source for secrets

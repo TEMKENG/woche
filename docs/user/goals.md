@@ -61,3 +61,9 @@ Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – e
 ## 5. Zielcockpit
 
 Mit **Cockpit** öffnest du für das gewählte Ziel eine umfassende Übersicht. Sie ist optional und verändert nichts, solange du keine Abhängigkeit bearbeitest. Details: [Zielcockpit](goal-cockpit.md).
+
+## Icons wählen
+
+Im Dialog einer Idee, eines Ziels oder einer Aufgabe **Icon wählen** öffnen. Nach einem Begriff suchen, etwa „Buch“, und das Symbol auswählen. **Kein Icon** entfernt es. Beim Umwandeln einer Idee bleibt das Icon erhalten. Neue Aufgaben kopieren es einmalig; spätere Änderungen am Ziel ändern bestehende Aufgaben nicht.
+
+Die 80 Symbole sind lokal eingebettet: Google Material Symbols Outlined, `@material-symbols/svg-400` 0.31.0, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Der Lizenztext liegt in `MATERIAL-SYMBOLS-LICENSE.txt` im Repository.

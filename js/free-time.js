@@ -1,3 +1,4 @@
+import { isOpen } from "./state-model.js";
 import { factorFor } from "./insights.js";
 
 /* ==========================================================================
@@ -93,7 +94,7 @@ export function suggestForGap(gapMinutes, tasks, { calibration = null, limit = M
   if (!(gapMinutes > 0)) return [];
   const skip = new Set(exclude);
   return (Array.isArray(tasks) ? tasks : [])
-    .filter((task) => task && !task.done && !task.time && !skip.has(task.id))
+    .filter((task) => task && isOpen(task) && !task.time && !skip.has(task.id))
     .map((task) => {
       const need = neededMinutes(task, calibration);
       return { task, need, fill: need / gapMinutes };
@@ -112,7 +113,7 @@ export function suggestForGap(gapMinutes, tasks, { calibration = null, limit = M
  */
 export function dayBalance(gaps, tasks, { calibration = null, exclude = [] } = {}) {
   const skip = new Set(exclude);
-  const open = (Array.isArray(tasks) ? tasks : []).filter((task) => task && !task.done && !task.time && !skip.has(task.id));
+  const open = (Array.isArray(tasks) ? tasks : []).filter((task) => task && isOpen(task) && !task.time && !skip.has(task.id));
   const largest = gaps.reduce((max, gap) => Math.max(max, gap.minutes), 0);
   const needs = open.map((task) => ({ task, need: neededMinutes(task, calibration) }));
   const needMinutes = needs.reduce((sum, entry) => sum + entry.need, 0);

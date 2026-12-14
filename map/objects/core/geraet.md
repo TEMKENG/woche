@@ -15,7 +15,7 @@ Ein laufender Timer auf einem Gerät darf nicht durch ein anderes Gerät übersc
 
 ## Shape
 
-- Gerätedaten werden lokal serialisiert: `js/app.js:687` (`activeTimer: state.activeTimer || null`); Merge behält lokale Werte: `js/sync-merge.js:362` (`mergeStates`), `js/sync-merge.js:440` (`result.activeTimer = local.activeTimer`).
+- Gerätedaten werden lokal serialisiert: `src/app/01-zustand-speicher-kern.js:588` (`activeTimer: state.activeTimer || null`); Merge behält lokale Werte: `js/sync-merge.js:362` (`mergeStates`), `js/sync-merge.js:440` (`result.activeTimer = local.activeTimer`).
 - Shared-Dokument entfernt die Gerätefelder: `js/sync-merge.js:490` (`DEVICE_FIELDS`).
 - Verifiziert: 2026-12-06, Branch `docs/icm-system-map`, Codebasis `b44f56d`.
 

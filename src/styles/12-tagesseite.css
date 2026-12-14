@@ -1,0 +1,440 @@
+/* --------------------------------------------------------------------------
+   Tagesseite (day view) – the day as a single page of the weekly paper
+   -------------------------------------------------------------------------- */
+
+.day-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+  gap: clamp(28px, 4vw, 58px);
+  align-items: stretch;
+  padding: clamp(28px, 3.6vw, 44px) 0 clamp(24px, 3vw, 36px);
+}
+
+.day-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.day-heading {
+  margin-top: var(--space-5);
+  font-family: var(--display);
+  font-size: clamp(48px, 5vw, 76px);
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+
+.day-heading em {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.day-focus-panel {
+  min-height: 0;
+}
+
+.day-focus-task {
+  margin-top: var(--space-4);
+}
+
+.day-focus-title {
+  margin-top: var(--space-1);
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #f4f1e7;
+}
+
+.day-focus-task p:not(.day-focus-title) {
+  margin-top: var(--space-1);
+  color: rgba(244, 241, 231, 0.72);
+  font-size: var(--fs-sm);
+}
+
+.day-focus-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+.day-focus-panel .focus-hint {
+  margin-top: var(--space-2);
+}
+
+/* Week strip: seven days as a ruled table of contents */
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: var(--space-6);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.day-strip-item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 84px;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-3) var(--space-3) var(--space-3);
+  border: 0;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+
+.day-strip-item:first-child {
+  border-left: 0;
+}
+
+.day-strip-item:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.day-strip-item.is-selected {
+  background: color-mix(in srgb, var(--lime) 18%, transparent);
+}
+
+.day-strip-item.is-selected::before {
+  position: absolute;
+  top: -2px;
+  right: var(--space-3);
+  width: 12px;
+  height: 28px;
+  content: "";
+  background: var(--lime);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.day-strip-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.day-strip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.day-strip-item strong {
+  font-family: var(--display);
+  font-size: var(--fs-3xl);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.day-strip-item small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-strip-progress {
+  display: block;
+  height: 2px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.day-strip-progress i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+/* Agenda + sidebar */
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+  padding-bottom: var(--space-6);
+}
+
+.day-agenda-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.day-agenda-head h2 {
+  margin-top: var(--space-1);
+  font-family: var(--display);
+  font-size: clamp(28px, 2.8vw, 38px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.day-side {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.day-side > section {
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+.day-side-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.day-side-head h3 {
+  margin-top: var(--space-1);
+  font-family: var(--display);
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.day-balance-caption {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-balance-main {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.day-ring {
+  position: relative;
+  display: grid;
+  width: 112px;
+  height: 112px;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--ink) calc(var(--score, 0) * 1%), color-mix(in srgb, var(--ink) 10%, transparent) 0);
+}
+
+.day-ring::after {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  content: "";
+  background: var(--bg);
+}
+
+.day-ring-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+}
+
+.day-ring-inner strong {
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.day-ring-inner span {
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.day-balance-stats {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.day-balance-stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.day-balance-stats span {
+  color: var(--muted);
+}
+
+.day-balance-stats strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.day-category-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.day-category-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.day-category-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.day-category-name .cat-icon {
+  color: var(--cat);
+}
+
+.day-category-track {
+  grid-column: 1 / -1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.day-category-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cat);
+}
+
+.day-category-empty {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 1010px) {
+  .day-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .day-side {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .day-hero {
+    gap: var(--space-5);
+    padding-top: var(--space-5);
+  }
+
+  .day-heading {
+    margin-top: var(--space-3);
+    font-size: clamp(40px, 12vw, 54px);
+  }
+
+  .day-strip-item {
+    min-height: 68px;
+    padding: var(--space-2) 6px;
+  }
+
+  .day-strip-item strong {
+    font-size: var(--fs-xl);
+  }
+
+  .day-strip-item small {
+    font-size: var(--fs-micro);
+  }
+
+  .day-strip-item.is-selected::before {
+    right: 4px;
+    width: 9px;
+    height: 20px;
+  }
+
+  .day-kanban {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Inverted elements keep dark ink on light accents in both themes */
+.focus-btn,
+.brand-mark span {
+  color: var(--on-accent);
+}
+
+.brand-mark span {
+  background: var(--on-accent);
+}
+
+.btn-primary kbd {
+  border-color: color-mix(in srgb, var(--surface) 25%, transparent);
+  color: color-mix(in srgb, var(--surface) 78%, transparent);
+  background: color-mix(in srgb, var(--surface) 12%, transparent);
+}
+
+.day-focus-task .focus-select-label {
+  position: static;
+  display: block;
+}
+
+.day-focus-footer .focus-done {
+  width: 46px;
+  height: 46px;
+}
+
+@media (max-width: 620px) {
+  .day-kanban-column {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+
+.estimate-hint {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 620px) {
+  .hero-sub {
+    display: none;
+  }
+}
+
+.shell {
+  overflow-x: clip;
+}
+
+/* Narrow columns: keep card controls on one line and the date clear of the summary */
+.task-top {
+  flex-wrap: nowrap;
+}
+
+.day-label {
+  flex: none;
+}
+
+.day-summary {
+  flex: 1;
+  min-width: 0;
+}
+

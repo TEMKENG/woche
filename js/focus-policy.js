@@ -1,3 +1,4 @@
+import { isOpen, isCancelled } from "./state-model.js";
 /*
  * Fokus-Regel: Im Fokusmodus startet nur, was für den heutigen Kalendertag
  * geplant ist. Reine Funktionen ohne DOM.
@@ -11,7 +12,7 @@
 
 /** True when the task may be picked or started in the focus today. */
 export function isFocusable(task, todayKey) {
-  return Boolean(task) && !task.done && task.day === todayKey;
+  return Boolean(task) && isOpen(task) && task.day === todayKey;
 }
 
 /** Open tasks planned for today, in the given order. */
@@ -25,13 +26,14 @@ export function focusCandidates(tasks, todayKey) {
  * today, else the first open task of today, else none.
  */
 export function resolveFocus({ activeTask = null, focusTaskId = null, candidates = [] } = {}) {
-  if (activeTask) return activeTask;
+  if (isOpen(activeTask)) return activeTask;
   return candidates.find((task) => task.id === focusTaskId) || candidates[0] || null;
 }
 
 /** Why a task cannot be focused, as a short German reason (or "" when it can). */
 export function focusBlockReason(task, todayKey) {
   if (!task) return "Wähle zuerst eine Aufgabe für den Fokus.";
+  if (isCancelled(task)) return "Diese Aufgabe wurde storniert.";
   if (task.done) return "Diese Aufgabe ist bereits erledigt.";
   if (!task.day) return "Diese Aufgabe ist noch nicht eingeplant. Plane sie für heute ein, um sie im Fokus zu starten.";
   if (task.day < todayKey) return "Diese Aufgabe ist liegen geblieben. Hol sie erst auf heute, dann kannst du sie fokussieren.";

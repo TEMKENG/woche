@@ -1,0 +1,436 @@
+/* ==========================================================================
+   Zielcockpit (dashboard dialog)
+   ========================================================================== */
+
+.dashboard-dialog {
+  width: min(1240px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+}
+
+.dashboard-card {
+  position: relative;
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.dashboard-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+}
+
+.dashboard-body {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  padding: 0 clamp(16px, 3vw, 36px) clamp(20px, 3vw, 36px);
+}
+
+.dash-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(20px, 3vw, 32px) 56px var(--space-3) 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.dash-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.dash-kind {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  color: var(--on-accent);
+  background: var(--lime);
+  font-size: var(--fs-micro);
+  font-weight: 750;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.dash-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.dash-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dash-nav a {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dash-nav a:hover,
+.dash-nav a:focus-visible {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  outline: none;
+}
+
+.dash-section {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(20px, 3vw, 32px) 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 150px;
+}
+
+.dash-section:last-child {
+  border-bottom: 0;
+}
+
+.dash-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.dash-section-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+}
+
+.dash-section-head p,
+.dash-note,
+.dash-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.dash-section h4 {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 750;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* Lagebild */
+.dash-overview {
+  grid-template-columns: auto minmax(0, 1.25fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.dash-ring-wrap {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.dash-ring {
+  position: relative;
+  width: 172px;
+  height: 172px;
+  margin: 0;
+}
+
+.dash-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.dash-ring circle {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.dash-ring .dash-ring-track {
+  stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+  stroke-linecap: butt;
+}
+
+.dash-ring .dash-ring-done {
+  stroke: var(--lime-deep);
+  transition: stroke-dasharray var(--dur-slow) var(--ease-out);
+}
+
+.dash-ring .dash-ring-time {
+  stroke: var(--blue);
+  stroke-width: 7;
+}
+
+.dash-ring .dash-ring-track.is-inner {
+  stroke-width: 7;
+}
+
+.dash-ring figcaption {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.dash-ring figcaption strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 2.6rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.dash-ring figcaption small {
+  font-size: 0.5em;
+}
+
+.dash-ring figcaption span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.dash-ring-legend,
+.dash-seg-legend,
+.dash-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  list-style: none;
+}
+
+.dash-ring-legend {
+  display: grid;
+  max-width: 200px;
+}
+
+.dash-ring-legend li,
+.dash-seg-legend li,
+.dash-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-ring-legend i,
+.dash-seg-legend i,
+.dash-chart-legend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dash-ring-legend .is-done { background: var(--lime-deep); }
+.dash-ring-legend .is-time { background: var(--blue); }
+
+.dash-overview-main {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dash-segments {
+  display: flex;
+  gap: 3px;
+  height: 18px;
+}
+
+.dash-segments.is-empty {
+  align-items: center;
+  height: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.dash-seg {
+  min-width: 6px;
+  border-radius: 5px;
+}
+
+.dash-seg.is-done,
+.dash-seg-legend .is-done { background: var(--lime-deep); }
+.dash-seg.is-planned,
+.dash-seg-legend .is-planned { background: var(--blue); }
+.dash-seg.is-overdue,
+.dash-seg-legend .is-overdue { background: var(--orange); }
+.dash-seg.is-unplanned,
+.dash-seg-legend .is-unplanned {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.dash-seg-legend strong {
+  color: var(--ink);
+}
+
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--line);
+}
+
+.dash-kpi {
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.dash-kpi dt {
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.dash-kpi dd {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+
+.dash-kpi dd strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-kpi dd small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.dash-kpi.is-warn dd strong {
+  color: var(--danger);
+}
+
+.dash-insights > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-insights > ul > li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.dash-insights > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--grey);
+}
+
+.dash-insights > ul > li.is-good::before { background: var(--green); }
+.dash-insights > ul > li.is-warn::before { background: var(--orange); }
+.dash-insights > ul > li.is-neutral::before { background: var(--lime-deep); }
+.dash-insights > ul > li.is-muted { color: var(--muted); }
+
+.dash-next {
+  margin-top: var(--space-4);
+}
+
+.dash-next ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+}
+
+.dash-next button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface);
+  counter-increment: next;
+}
+
+.dash-next button::before {
+  content: counter(next);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--lime);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+}
+
+.dash-next button:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-strong);
+}
+
+.dash-next button span {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-next button small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+

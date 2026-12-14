@@ -2,9 +2,9 @@
 
 ## Inputs
 - Working (this run): `./` (nur die vom Auftrag betroffenen Seiten und Assets).
-- Reference (every run): `../AGENTS.md`
-- Reference (every run): `../agent.md`
-- Reference (every run): `decisions/index.md`
+- Reference (nur bei Bedarf): `../AGENTS.md`
+- Reference (nur bei Bedarf): `../agent.md`
+- Reference (nur bei Bedarf): `decisions/index.md`
 
 Nicht alle Screenshots, generierten Referenzen oder Handbücher pauschal laden.
 

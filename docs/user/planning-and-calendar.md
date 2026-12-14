@@ -229,3 +229,9 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - Öffne **Rückblick** (`4`), um deine abgeschlossene Woche in Ruhe zu betrachten: Erledigungsquote, gesamte Fokuszeit, deinen stärksten Tag, Fokuszeit pro Tag (geplant gegen erfasst), Verteilung nach Kategorien, alle erledigten Aufgaben und das vollständige Zeitprotokoll.
 - Erledigte Aufgaben ohne Zeitbuchung bieten direkt **Zeit eintragen** an; mit **Wieder öffnen** holst du eine Aufgabe bei Bedarf zurück.
 - Mit `←` und `→` blätterst du in frühere Wochen.
+
+## Stornieren statt löschen
+
+Öffne eine offene Aufgabe und wähle **Stornieren**. Bei einer Serie betrifft das nur den ausgewählten Termin. Gebuchte Zeit bleibt erhalten. Die Aufgabe bleibt markiert, zählt aber nicht mehr für Fortschritt und Planung. Folgeaufgaben mit keinen weiteren offenen Voraussetzungen sind frei. Der Rückblick zählt Stornierungen separat.
+
+Nutze **Rückgängig** in der Meldung oder öffne die Aufgabe später und wähle **Reaktivieren**. Mit **Stornierte ausblenden** im Menü blendest du sie nur auf diesem Gerät aus.

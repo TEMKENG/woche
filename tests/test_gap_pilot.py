@@ -80,7 +80,8 @@ def test_balance_reports_overbooking_and_unfit(page):
 # --- Tagesansicht --------------------------------------------------------------------
 
 def test_next_gap_and_suggestions_in_day_view(page):
-    boot(page, day_state(), at=at(14, 50))
+    # Angebrochene Minuten werden aufgerundet; die Ladezeit darf die Lücke nicht verkürzen.
+    boot(page, day_state(), at=at(14, 50), fixed_time=True)
     assert page.is_visible("#gapPilot")
     assert "Jetzt frei bis 16:00" in page.text_content("#gapPilotTitle")
     ids = page.eval_on_selector_all("[data-gap-pick]", "els => els.map(e => e.dataset.gapPick)")

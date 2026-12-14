@@ -21,7 +21,7 @@ Du kannst `woche.` wie jedes andere Programm direkt auf deinem Computer oder And
 ### Gut zu wissen
 - **Automatischer Start mit Windows:** Bei der Windows-Installation (`.exe` und `.msi`) wird `woche.` direkt in den Windows-Autostart eingetragen und bei einer Deinstallation sauber wieder entfernt. Du kannst den Autostart jederzeit unter *Windows-Einstellungen → Apps → Autostart* ein- oder ausschalten.
 - **Bestehende Daten bleiben erhalten:** Wenn du `woche.` vorher auf demselben Windows-PC im Browser genutzt hast, übernimmt die installierte Desktop-App deine Aufgaben, Zeiten und Ideen sofort automatisch.
-- **Automatische Updates (Desktop):** Sobald am Ende einer Woche eine neue Version erscheint, weist dich `woche.` nach dem Start ruhig per Hinweis darauf hin – ein Klick auf **„Aktualisieren“** installiert das Update direkt.
+- **Automatische Updates (Desktop):** Sobald am Ende einer Woche eine neue Version erscheint, weist dich `woche.` nach dem Start ruhig per Hinweis darauf hin – ein Klick auf **„Aktualisieren“** installiert das Update direkt. Auf Android zeigt der Hinweis **„Update laden“** und lädt die neue `.apk` direkt herunter. Öffne sie nach dem Download und bestätige **„Aktualisieren“**; deine Daten bleiben erhalten. Beim ersten Mal fragt Android einmalig, ob die App (bzw. der Browser) Apps installieren darf.
 - **Beenden:** Einfach das Fenster schließen oder oben rechts auf **`…`** → **App beenden** klicken.
 
 ---
@@ -95,7 +95,7 @@ Sobald du mit deinen eigenen Aufgaben starten möchtest:
 
 ### Tagesrahmen festlegen
 
-Der [Lückenlotse](planning-and-calendar.md#lückenlotse-was-passt-in-die-nächste-freie-lücke) rechnet standardmäßig zwischen **07:00 und 22:00 Uhr** mit freier Zeit. Wenn dein Tag früher beginnt oder früher endet, klicke in der Tagesansicht im Lückenlotsen auf **Tagesrahmen 07:00–22:00** und stelle Beginn und Ende nach deinem Rhythmus ein.
+Der [Lückenlotse](planning-and-calendar.md#luckenlotse-was-passt-in-die-nachste-freie-lucke) rechnet standardmäßig zwischen **07:00 und 22:00 Uhr** mit freier Zeit. Wenn dein Tag früher beginnt oder früher endet, klicke in der Tagesansicht im Lückenlotsen auf **Tagesrahmen 07:00–22:00** und stelle Beginn und Ende nach deinem Rhythmus ein.
 
 ---
 

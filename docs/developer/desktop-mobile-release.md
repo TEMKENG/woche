@@ -14,7 +14,7 @@
   - **Linux:** `~/.local/share/woche/state.json`
   - **Android:** App-privates Datenverzeichnis (`app_data_dir()/state.json`)
 - **Nahtlose Brücke:** `js/shared-store.js` erkennt automatisch `window.__TAURI__.core.invoke` und nutzt in der Tauri-App die nativen Rust-Commands (`state_pull`, `state_push`, `list_backups`, `read_backup`). Im Browser bleibt der bisherige HTTP-Betrieb über `serve.ps1` unverändert aktiv.
-- **Auto-Updater (Desktop):** Beim Start prüft `js/app.js` nach 4 Sekunden leise auf neue GitHub Releases (`latest.json`) und zeigt bei Bedarf einen unaufdringlichen Toast mit **„Aktualisieren“**-Button.
+- **Auto-Updater (Desktop):** Beim Start prüft `js/app.js` nach 4 Sekunden leise auf neue GitHub Releases (`latest.json`) und zeigt bei Bedarf einen unaufdringlichen Toast mit **„Aktualisieren“**-Button. Ohne aktiven Updater (Android, unsignierte Builds) fragt `js/release-check.js` stattdessen die GitHub-API nach dem neuesten Release und bietet **„Herunterladen“** mit Link zur Release-Seite an.
 
 ---
 
@@ -80,8 +80,15 @@ Das wöchentliche Release funktioniert auch **ohne** zusätzliche Secrets sofort
 
 Sobald beide gesetzt sind, signiert `release.yml` automatisch alle Desktop-Bundles und veröffentlicht `latest.json` für den eingebauten Auto-Updater.
 
-### B) Fester Android-Keystore (optional, für Updates ohne Neuinstallation)
-Ohne festen Keystore signiert CI die APK mit einem temporären Schlüssel (dann muss man vor einem Android-Update die Vorversion kurz deinstallieren). Mit einem festen Keystore lassen sich neue APKs direkt drüberinstallieren:
+### B) Fester Android-Keystore (nötig für Updates ohne Neuinstallation)
+Ohne festen Keystore signiert CI die APK bei jedem Release mit einem neuen Einmal-Schlüssel und gibt eine Warnung aus. Android lehnt das Drüberinstallieren dann ab, man müsste die Vorversion deinstallieren und verliert dabei die App-Daten. Mit einem festen Keystore installiert Android neue APKs über die bestehende App, die Daten bleiben erhalten. Der In-App-Hinweis „Update laden“ (`js/release-check.js`) lädt die APK dafür direkt aus dem Release.
+
+Zwei Bedingungen gelten für jedes Update: dieselbe Signatur und ein höherer `versionCode`. Den `versionCode` leitet Tauri aus der Version in `package.json` ab (`Major·1 000 000 + Minor·1 000 + Patch`); er steigt also mit jeder Tagesversion. Den Keystore und seine Passwörter sicher außerhalb des Repos aufbewahren: Geht er verloren, lässt sich keine installierte App mehr aktualisieren.
+Am einfachsten erledigt das ein Skript: Es legt den Keystore außerhalb des Repos an (`%USERPROFILE%\.woche-signing\`), fragt das Passwort ab und setzt die vier Secrets per `gh`:
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsndroid-keystore-einrichten.ps1
+```
+Von Hand geht es so:
 ```bash
 keytool -genkeypair -v -keystore woche-android.keystore -alias woche \
   -keyalg RSA -keysize 2048 -validity 10000

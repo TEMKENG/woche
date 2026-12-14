@@ -1,0 +1,290 @@
+/* ==========================================================================
+   Mehrwochen-Bugwellen-Simulator & Wellenbrecher (im Wochen-Wetter)
+   ========================================================================== */
+
+.bow-wave-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--orange) 32%, var(--line));
+}
+
+.bow-wave-summary {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.bow-wave-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bow-wave-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.bow-wave-item strong {
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .bow-wave-item .triage-btn {
+    min-height: 44px;
+  }
+}
+
+/* Keep the 6-tab topbar switch overflow-free on 320-420px phones. */
+@media (max-width: 620px) {
+  .topbar {
+    overflow-x: clip;
+  }
+
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-inline: 12px;
+    min-width: 0;
+  }
+
+  .view-switch {
+    min-width: 0;
+    max-width: 100%;
+    justify-self: stretch;
+    justify-content: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .view-switch::-webkit-scrollbar {
+    display: none;
+  }
+
+  .view-tab {
+    flex: 0 0 auto;
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+  }
+}
+
+/* Complete-task time capture dialog */
+.complete-dialog-card {
+  max-width: 480px;
+}
+
+.complete-task-name {
+  margin: 0 0 var(--space-3);
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.complete-existing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.complete-running-timer {
+  color: var(--accent-ink);
+}
+
+.complete-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.complete-quick {
+  margin-top: calc(var(--space-1) * -1);
+}
+
+.complete-hint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.complete-meta-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.complete-error {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+/* Optional scheduling for goal & idea tasks */
+.task-schedule-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.task-schedule-hint {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.field-links-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.idea-tasks-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.linked-task-item,
+.goal-task-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.linked-task-check {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.linked-task-check:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.linked-task-check:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.linked-task-item.is-done .linked-task-check,
+.goal-task-item.is-done .linked-task-check {
+  background: color-mix(in srgb, var(--green) 18%, var(--surface));
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.linked-task-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.linked-task-open:hover {
+  background: var(--bg-deep);
+}
+
+.linked-task-open:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.linked-task-open.is-done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.linked-task-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linked-task-day,
+.goal-task-day.is-unscheduled {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--muted-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.linked-task-day.is-unscheduled,
+.goal-task-day.is-unscheduled {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-deep);
+  color: var(--ink-soft);
+}
+
+.linked-task-plan {
+  flex: none;
+  font-size: var(--fs-xs);
+  padding-inline: 10px;
+}
+
+@media (pointer: coarse) {
+  .linked-task-check,
+  .linked-task-open,
+  .linked-task-plan {
+    min-height: 44px;
+  }
+
+  .linked-task-check {
+    min-width: 44px;
+  }
+}
+

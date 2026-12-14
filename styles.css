@@ -1,3 +1,4 @@
+/* GENERIERT aus src/styles/*.css – nicht hier bearbeiten. Teil ändern, dann `npm run build`. */
 /* Hallmark · built: the project · redesign: polish · scope: app */
 /* ==========================================================================
    woche. — a calm weekly tracker
@@ -3377,6 +3378,38 @@ body .view.is-entering-prev {
   }
 }
 
+
+:is(.task-card, .day-task, .cal-chip, .cal-event, .cal-item, .dash-node).is-cancelled {
+  opacity: .68;
+  filter: grayscale(1);
+}
+.is-cancelled :is(.task-title, .cal-event-title, .cal-chip-title),
+:is(.cal-item, .day-task).is-cancelled span { text-decoration: line-through; }
+.dash-node.is-cancelled rect { stroke-dasharray: 5 4; }
+.linked-task-item.is-cancelled .linked-task-title { text-decoration: line-through; opacity: .68; }
+
+.record-icon {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -.16em;
+  margin-inline-end: .3em;
+  flex: none;
+}
+.cal-chip-title .record-icon, .cal-event-title .record-icon { width: 13px; height: 13px; }
+.icon-picker { grid-column: 1 / -1; min-width: 0; font-size: .9rem; }
+.icon-picker summary { cursor: pointer; padding: .3rem 0; }
+.icon-picker input { width: min(60%, 18rem); padding: .5rem; }
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  max-height: 10rem;
+  overflow: auto;
+  padding: 4px;
+  gap: 4px;
+}
+.icon-grid button { background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; min-height: 40px; cursor: pointer; }
+.icon-grid button:is(:hover, :focus-visible, [aria-pressed="true"]) { border-color: currentColor; }
+.icon-grid .record-icon { margin: 0; font-size: 20px; }
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */

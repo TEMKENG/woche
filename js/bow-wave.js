@@ -1,3 +1,4 @@
+import { isSettled } from "./state-model.js";
 /**
  * @module bow-wave
  * @description Multi-week Bow-Wave Simulator & Wave-Breakers ("Mehrwochen-Bugwellen-Simulator").
@@ -190,7 +191,7 @@ export function findWaveBreakers(context, wave, { maxSuggestions = 2 } = {}) {
   for (const day of congestedDays) {
     const dayTasks = (context.byDay && context.byDay.get(day)) || [];
     for (const task of dayTasks) {
-      if (!task || task.done || isFixed(task) || task.isOccurrence || task.seriesId || task.repeat) continue;
+      if (!task || isSettled(task) || isFixed(task) || task.isOccurrence || task.seriesId || task.repeat) continue;
       const minutes = Math.round(neededMinutes(task, context.calibration));
       if (minutes <= 0) continue;
       candidates.push({ task, fromDay: day, minutes });
