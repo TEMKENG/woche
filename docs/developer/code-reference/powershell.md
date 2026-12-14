@@ -21,7 +21,7 @@
   Bevorzugter Loopback-Port (Standard: 4173; weicht bei Belegung auf freie Ports aus).
 ```
 
-**Definierte Funktionen (15):** `Get-ExistingWocheServer`, `Test-PortInUse`, `Stop-ExistingWocheServer`, `Get-JsonSerializer`, `Get-BytesETag`, `Get-StateSnapshot`, `Test-StateDocument`, `Save-Backup`, `Write-StateAtomically`, `Send-Json`, `Send-ApiError`, `Read-RequestHead`, `Read-RequestBody`, `Invoke-StateApi`, `Send-HttpResponse`
+**Definierte Funktionen (15):** `Test-PortInUse`, `Get-ExistingWocheServer`, `Stop-ExistingWocheServer`, `Get-JsonSerializer`, `Get-BytesETag`, `Get-StateSnapshot`, `Test-StateDocument`, `Save-Backup`, `Write-StateAtomically`, `Send-Json`, `Send-ApiError`, `Read-RequestHead`, `Read-RequestBody`, `Invoke-StateApi`, `Send-HttpResponse`
 
 ## `autostart.ps1`
 

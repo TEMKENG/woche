@@ -18,6 +18,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Documentation
+
+- **Handbücher und API-Referenz:** Stornieren, Icons, Zod und der lokale Doku-Start sind beschrieben. GitHub Pages erzeugt die Referenz beim Build neu und prüft interne Sprungziele.
+
 ### Improved
 
 - **Datenprüfung:** Zod prüft lokal gespeicherte Daten und Importe nach gemeinsamen Regeln, damit ungültige Einträge erkannt und ältere Sicherungen weiterhin gelesen werden.

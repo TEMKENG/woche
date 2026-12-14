@@ -4,6 +4,10 @@ repo_name: TEMKENG/woche
 repo_url: https://github.com/TEMKENG/woche
 edit_uri: edit/develop/docs/
 
+validation:
+  links:
+    anchors: warn
+
 theme:
   name: material
   language: de
@@ -78,6 +82,7 @@ nav:
       - Entwicklungsumgebung: developer/development-setup.md
       - Architektur & Projektstruktur: developer/architecture.md
       - System Map für Agenten: developer/system-map.md
+      - Technische Verträge: developer/vertraege.md
       - Datenmodell & Migrationen: developer/data-model.md
       - Persistenz & Synchronisierung: developer/persistence-and-synchronization.md
       - Lokale Server-API: developer/api-reference.md

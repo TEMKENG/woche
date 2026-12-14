@@ -20,7 +20,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | Neues JS-Modul | Abschnitt „Erweiterungs-Regeln“ in `vertraege.md` | `tests/test_server.py` + Modultest |
 | Server/Store | `serve.ps1` bzw. `src-tauri/src/storage.rs` bereichsweise | `npm run test:affected`; `cargo test --lib storage` |
 | Tagesabschluss | [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md) | `tests/test_changelog_day.py` |
-| Nur Doku | betroffene Datei | keine Tests |
+| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `mkdocs.yml` | `python -m mkdocs build --strict` |
 
 ## Datei-Landkarte
 
@@ -59,12 +59,13 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
-| `.github/workflows/docs.yml` | MkDocs-Doku: `mkdocs build --strict` bei Doku-PRs; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
+| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und MkDocs strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
 
 ## Prüfbefehle
 
 ```bash
 npm run build            # src/ → js/app.js, styles.css, src/INDEX.md
+npm run docs:api         # Referenzen nach Codeänderungen aktualisieren
 npm run build:check      # in Pre-Commit-Hook und CI
 npm run test:affected    # schlägt pytest-Dateien zur aktuellen Änderung vor
 npm run test:smoke       # test_flows + test_server

@@ -1,6 +1,6 @@
 # Entwicklungsumgebung einrichten
 
-`woche.` hat **keinen Build-Schritt**, **kein TypeScript**, **keine Datenbank** und **keine Laufzeit-Abhängigkeiten**. Ausgeliefert werden direkt die Quelldateien (`index.html`, `styles.css`, `js/*.js`). Werkzeuge werden ausschließlich für Linting, Secret-Scanning und automatisierte Tests benötigt.
+Zum Starten reichen die eingecheckten Browserdateien. Nach Änderungen an `src/` erzeugt `npm run build` die Ausgabedateien neu. Die App benötigt zur Laufzeit weder Node.js noch eine Internetverbindung für Zod oder die Icons.
 
 ---
 
@@ -10,7 +10,7 @@
 |---|---|
 | **Windows + PowerShell 5.1** (oder PowerShell 7) | Ausführen des lokalen Servers `serve.ps1` |
 | **Microsoft Edge** (oder **Google Chrome**) | Browser-Tests über Playwright (kein separater Browser-Download nötig) |
-| **Node.js** (empfohlen v20+; CI nutzt v26) | ESLint (`npm run lint`) und Secretlint (`npm run secret-scan`) |
+| **Node.js** (empfohlen v20+; CI nutzt v26) | Frontend-Build, API-Referenz, ESLint (`npm run lint`) und Secretlint (`npm run secret-scan`) |
 | **Python 3.12+** | `pytest`, Playwright, `audit.py`, `readme_screenshots.py` |
 
 ---
@@ -18,13 +18,30 @@
 ## Abhängigkeiten installieren
 
 ```powershell
-# 1. Node-Werkzeuge (ESLint + Secretlint)
+# 1. Node-Werkzeuge und reproduzierbarer Build
 npm ci
+npm run build
+npm run build:check
 
 # 2. Python-Testumgebung
 python -m venv .venv
 .venv\Scripts\pip install -r tests\requirements.txt
 ```
+
+### Dokumentation lokal prüfen
+
+Im Projektordner mit demselben Python-Interpreter installieren und starten:
+
+```powershell
+python -m pip install -r requirements-docs.txt
+npm run docs:api
+python -m mkdocs build --strict
+python -m mkdocs serve
+```
+
+Die Vorschau läuft unter [localhost:8000](http://127.0.0.1:8000/). Mit `Strg+C` beenden. Ist der Port belegt, `python -m mkdocs serve -a 127.0.0.1:8001` verwenden. Markdown wird automatisch neu geladen; nach Codeänderungen die Referenz erneut erzeugen.
+
+### Weitere Werkzeuge
 
 Optional für lokale PowerShell-Prüfung (entspricht dem CI-Schritt):
 

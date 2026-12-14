@@ -2,7 +2,7 @@
 
 **Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build-Schritt – alle Daten bleiben auf deinem Computer und stehen dort allen Browsern über eine gemeinsame lokale Datei zur Verfügung.
+`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build zum Starten – alle Daten bleiben auf deinem Computer und stehen dort allen Browsern über eine gemeinsame lokale Datei zur Verfügung.
 
 ![Tagesansicht von woche. mit Fokus-Timer, Tagesleiste, Schnellzeile und Lückenlotse](docs/user/assets/screenshots/day-view.png)
 
@@ -55,13 +55,22 @@ Hier findest du die technische Architektur, das Datenmodell, die Synchronisierun
 - [Desktop-, Android- & Weekly-Release (Tauri v2)](docs/developer/desktop-mobile-release.md)
 - [Änderungsprotokoll (`CHANGELOG.md`)](CHANGELOG.md)
 
-### Dokumentationswebsite lokal bauen (MkDocs Material)
+### Dokumentationswebsite lokal starten (MkDocs Material)
 
-```bash
-pip install -r requirements-docs.txt
-npm run docs:api
-mkdocs serve
-mkdocs build --strict
+Im Projektordner einmalig `python -m pip install -r requirements-docs.txt` ausführen. Für die Vorschau der vorhandenen Seiten genügt danach:
+
+```powershell
+python -m mkdocs serve
 ```
 
-Die Website wird bei jedem Push nach `develop` mit Änderungen unter `docs/` oder `mkdocs.yml` automatisch über GitHub Pages veröffentlicht (Workflow `.github/workflows/docs.yml`).
+[http://127.0.0.1:8000/](http://127.0.0.1:8000/) öffnen. Änderungen an Markdown-Dateien lädt der Browser automatisch nach. Mit `Strg+C` beenden.
+
+Nach Codeänderungen die [Referenz](docs/developer/code-reference/index.md) aktualisieren und die Website prüfen (Node-Abhängigkeiten zuvor mit `npm ci` installieren):
+
+```powershell
+npm run build
+npm run docs:api
+python -m mkdocs build --strict
+```
+
+Der [Doku-Workflow](.github/workflows/docs.yml) erzeugt die API-Referenz vor dem Build neu. Pull Requests prüfen die Website, veröffentlichen sie aber nicht. Relevante Pushes auf `develop` und manuelle Läufe auf `develop` veröffentlichen die Website auf GitHub Pages.
