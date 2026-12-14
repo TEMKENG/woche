@@ -4,7 +4,7 @@ Pflegeregeln: [AGENTS.md](AGENTS.md). Diese Datei bewusst kurz halten (< 9.300 B
 
 ## Produkt und Stack
 
-Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework oder Bundler** (`npm run build` verkettet nur Quellteile). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
+Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` mit Zod Mini per esbuild → `js/validation.js`). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
 
 ## Aufgaben-Router: was lesen, was prüfen
 
@@ -34,7 +34,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `src/CONTEXT.md` | ICM-Bereichsvertrag für die Quellteile (Inputs/Process/Outputs/Check). |
 | `src/INDEX.md` | Generierter Symbolindex: Funktion bzw. CSS-Abschnitt → Teil-Datei. |
 | `scripts/build-bundles.mjs`, `scripts/affected-tests.mjs` | Bündel bauen/prüfen (`--check` in Hook und CI); betroffene Tests zu einer Änderung vorschlagen. |
-| `js/state-model.js` | Statusprädikate, normalizeDependsOn, Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
+| `src/validation.js`, `js/state-model.js` | Statusprädikate, normalizeDependsOn, Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
 | `js/sync-merge.js` | `meta`/Revisionen, feldgenauer Record-/Occurrence-Merge, Tombstones, Gerätefelder, Shared-Dokument/Fingerprint. |
 | `js/shared-store.js` | Gemeinsames Transportinterface: HTTP `/api/state`/Backups **oder** native Tauri-IPC; besitzt ETag, keine Fach-Mergelogik. |
 | `js/time-entries.js`, `js/day-clock.js` | Buchungen/Summen/Mitternachtssplit und Tageswechsel bei Timeout/Resume. |

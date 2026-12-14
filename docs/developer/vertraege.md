@@ -14,6 +14,12 @@ Nur lesen, wenn die Aufgabe Zustand/Schema, Synchronisierung, Dialoge, Release o
 - Reine Fachmodule bleiben **ohne DOM/Storage/implizite Zeit**; Eingaben wie `todayKey`/Uhrzeit injizieren. `renderAll()` baut einmal Index/Planungskontext und zeichnet nur sichtbare Ansicht; `renderAll({allViews:true})` für gezielte Tests.
 - Browserkeys: gemeinsames Dokument `woche.tracker.v1`; `woche.device.v1` für `activeTimer`/`focusTaskId`. View/Theme/Calendar/Dayframe/Triage/Backup-Erinnerung/Rhythm-Snooze sind separate gerätelokale Einstellungen. Gerätefelder nicht zum Shared-State machen.
 
+### Datenvalidierung
+
+`src/validation.js` ist die Quelle der Zod-Mini-Schemas. `npm run build` erzeugt das lokale ES-Modul `js/validation.js` inklusive MIT-Lizenz. Nach `npm ci` prüft `npm run build:check` auch dieses Modul. Keine externe Laufzeitquelle.
+
+Beim Laden prüft `normalizeState` die Aufgabenliste und überspringt ungültige Einträge. `prepareImport` prüft zusätzlich Exportkennung, Version, Listen und Referenzen mit deutschen Fehlermeldungen. Zod prüft nur die Eingabe; die Normalisierung arbeitet mit den Originaldatensätzen, damit `passThrough` unbekannte Felder und Revisionen erhält. Fachregeln für Serien, Termine und Abhängigkeiten bleiben in den Fachmodulen.
+
 ## Persistenz und Synchronisierung
 
 1. Browser lädt/normalisiert `localStorage`; native App oder HTTP-API dient als gemeinsame **lokale** Datei. `saveState` liest vor Schreiben erneut, stempelt Änderungen und mergt; Storage-Events mergen statt blind zu ersetzen (Echo-Schutz).

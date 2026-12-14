@@ -1,3 +1,4 @@
+import { ID_PATTERN, stateSchema, taskSchema, ideaSchema, sessionSchema } from "./validation.js";
 import { addDays, isISODate, isoDate, parseISODate, startOfWeek } from "./date-utils.js";
 import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
@@ -159,8 +160,6 @@ export const IDEA_TITLE_MAX = 120;
 export const IDEA_NOTES_MAX = 500;
 export const IDEA_LIMIT = 2000;
 
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
-
 function cleanCategory(value) {
   return isCategoryKey(value) ? value : null;
 }
@@ -195,9 +194,8 @@ function withMeta(record, raw) {
 }
 
 export function normalizeIdea(raw, now = Date.now()) {
-  if (!raw || typeof raw !== "object" || typeof raw.title !== "string") return null;
+  if (!ideaSchema.safeParse(raw).success) return null;
   const title = raw.title.trim().slice(0, IDEA_TITLE_MAX);
-  if (!title || typeof raw.id !== "string" || !ID_PATTERN.test(raw.id)) return null;
   const createdAt = cleanTime(raw.createdAt, now);
   const converted = raw.convertedTo && typeof raw.convertedTo === "object"
     && typeof raw.convertedTo.taskId === "string" && ID_PATTERN.test(raw.convertedTo.taskId.split("~")[0])
@@ -329,7 +327,7 @@ export function createEmptyState() {
 
 export function normalizeState(raw) {
   const source = raw && raw.state ? raw.state : raw;
-  if (!source || typeof source !== "object" || !Array.isArray(source.tasks)) {
+  if (!stateSchema.safeParse(source).success) {
     throw new Error("Ungültiges Datenformat");
   }
 
@@ -341,7 +339,7 @@ export function normalizeState(raw) {
 
   const usedIds = new Set();
   const tasks = source.tasks.map((task, index) => {
-    if (!task || typeof task.title !== "string" || !task.title.trim()) {
+    if (!taskSchema.safeParse(task).success) {
       return null;
     }
 
@@ -415,8 +413,8 @@ export function normalizeState(raw) {
   });
   const usedSessionIds = new Set();
   const sessions = (Array.isArray(source.sessions) ? source.sessions : [])
-    .filter((session) => session && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap))
-      && Number(session.seconds) > 0)
+    .filter((session) => sessionSchema.safeParse(session).success
+      && (taskMap.has(session.taskId) || occurrenceReference(session.taskId, taskMap)))
     .map((session) => {
       const reference = occurrenceReference(session.taskId, taskMap);
       const task = taskMap.get(session.taskId) || reference.task;

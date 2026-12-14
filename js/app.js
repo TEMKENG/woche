@@ -1,4 +1,5 @@
 // GENERIERT aus src/app/*.js – nicht hier bearbeiten. Teil ändern, dann `npm run build`.
+import { importSource, taskSchema, ideaSchema, sessionSchema, ID_PATTERN } from "./validation.js";
 import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
@@ -8267,36 +8268,10 @@ async function quitApp() {
 }
 
 function prepareImport(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error("Die Datei enthält kein woche.-Datenobjekt.");
-  }
-  if (payload.app !== undefined && payload.app !== "woche") {
-    throw new Error("Diese Datei stammt nicht aus woche.");
-  }
-
-  const source = payload.state && typeof payload.state === "object" ? payload.state : payload;
-  const version = payload.version ?? source.version;
-  if (version !== undefined && Number(version) !== 1) {
-    throw new Error("Diese Exportversion wird nicht unterstützt.");
-  }
-  if (!Array.isArray(source.tasks)) {
-    throw new Error("Der Export enthält keine gültige Aufgabenliste.");
-  }
-  if (source.sessions !== undefined && !Array.isArray(source.sessions)) {
-    throw new Error("Der Export enthält keine gültige Zeiterfassungsliste.");
-  }
-  // Older exports have no ideas at all; that is fine and gives an empty inbox.
-  if (source.ideas !== undefined && !Array.isArray(source.ideas)) {
-    throw new Error("Der Export enthält keine gültige Ideenliste.");
-  }
-
-  if (source.categoryDefinitions !== undefined && !Array.isArray(source.categoryDefinitions)) {
-    throw new Error("Der Export enthält keine gültige Kategorienliste.");
-  }
-
+  const source = importSource(payload);
   const validGoalOrIdeaIds = new Set(
     (Array.isArray(source.ideas) ? source.ideas : [])
-      .filter((item) => item && typeof item.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.id))
+      .filter((item) => ideaSchema.safeParse(item).success)
       .map((item) => item.id),
   );
 
@@ -8306,10 +8281,10 @@ function prepareImport(payload) {
       (typeof task?.goalId === "string" && validGoalOrIdeaIds.has(task.goalId))
       || (typeof task?.ideaId === "string" && validGoalOrIdeaIds.has(task.ideaId))
     );
-    if (!task || typeof task.title !== "string" || !task.title.trim() || (!isISODate(task.day) && !hasParent)) {
+    if (!taskSchema.safeParse(task).success || (!isISODate(task.day) && !hasParent)) {
       throw new Error("Mindestens eine Aufgabe hat keinen gültigen Titel oder Tag.");
     }
-    if (typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)) {
+    if (typeof task.id === "string" && ID_PATTERN.test(task.id)) {
       if (taskIds.has(task.id)) throw new Error("Der Export enthält doppelte Aufgaben-IDs.");
       taskIds.add(task.id);
     }
@@ -8330,8 +8305,7 @@ function prepareImport(payload) {
   };
 
   for (const session of source.sessions || []) {
-    if (!session || !findTaskReference(session.taskId)
-      || !Number.isFinite(Number(session.seconds)) || Number(session.seconds) <= 0) {
+    if (!sessionSchema.safeParse(session).success || !findTaskReference(session.taskId)) {
       throw new Error("Mindestens eine Zeiterfassung ist unvollständig oder gehört zu keiner Aufgabe.");
     }
   }
@@ -8341,7 +8315,7 @@ function prepareImport(payload) {
     const activeTask = activeReference && activeReference.task;
     const activeDay = activeReference && activeReference.occurrence
       ? activeReference.day
-      : (activeTask.repeat ? activeTask.day : null);
+      : (activeTask?.repeat ? activeTask.day : null);
     const occurrence = activeDay && activeTask.repeat
       ? activeTask.repeat.occurrences && activeTask.repeat.occurrences[activeDay]
       : null;

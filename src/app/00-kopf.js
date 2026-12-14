@@ -1,3 +1,4 @@
+import { importSource, taskSchema, ideaSchema, sessionSchema, ID_PATTERN } from "./validation.js";
 import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {

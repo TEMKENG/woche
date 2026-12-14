@@ -6,7 +6,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Enthält |
 |---|---|---|
-| `00-kopf.js` | 171 | – |
+| `00-kopf.js` | 172 | – |
 | `01-zustand-speicher-kern.js` | 630 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 253 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
@@ -36,7 +36,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `27-schnellzeile.js` | 187 | quickIndex, quickBaseDay, quickDraft, renderQuickChips, resetQuickEntry, newTaskFromDraft, saveQuickEntry, openQuickInDialog, focusQuickEntry |
 | `28-zeiterfassung-dialog.js` | 186 | timeLogTask, defaultEntryDate, setTimeLogMessage, resetTimeEntryForm, formatEntryDurationInput, sortedEntries, renderTimeLog, afterBookingChange, saveTimeEntry, editTimeEntry, deleteTimeEntry, undoDeleteTimeEntry |
 | `29-veraltete-dialoge.js` | 486 | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, saveOccurrenceFromForm, deleteEditingTask |
-| `30-daten-import-export.js` | 332 | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
+| `30-daten-import-export.js` | 305 | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
 | `31a-events-fokus-dialoge.js` | 476 | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 384 | visibleTask |
 | `31c-events-tastatur-sync-tag.js` | 283 | applyDeviceState, syncLiveTicker, handleDayChange |

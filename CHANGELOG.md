@@ -18,6 +18,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Improved
+
+- **Datenprüfung:** Zod prüft lokal gespeicherte Daten und Importe nach gemeinsamen Regeln, damit ungültige Einträge erkannt und ältere Sicherungen weiterhin gelesen werden.
+
 ### Added
 
 - **Icons:** 80 offline verfügbare Symbole für Aufgaben, Ziele und Ideen. Neue Aufgaben übernehmen das Symbol ihrer Vorlage als unabhängige Kopie.
