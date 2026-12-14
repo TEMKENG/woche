@@ -18,6 +18,14 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+Noch nichts übernommen.
+
+---
+
+## [0.1.2] – 2026-12-14
+
+Übernommen in `develop`: [`ba29d97`].
+
 ### Documentation
 
 - **Handbücher und API-Referenz:** Stornieren, Icons, Zod und der lokale Doku-Start sind beschrieben. GitHub Pages erzeugt die Referenz beim Build neu und prüft interne Sprungziele.
@@ -278,3 +286,4 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`bf73900`]: https://github.com/TEMKENG/woche/commit/bf73900
 [`c53db0a`]: https://github.com/TEMKENG/woche/commit/c53db0a
 [`dd7bb2f`]: https://github.com/TEMKENG/woche/commit/dd7bb2f
+[`ba29d97`]: https://github.com/TEMKENG/woche/commit/ba29d97
