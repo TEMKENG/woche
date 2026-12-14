@@ -28,7 +28,7 @@ function snapshotPlacement(tasks) {
 function restorePlacement(previous, movedTo = null) {
   previous.forEach(({ id, day, time = null, deferrals }) => {
     const task = state.tasks.find((item) => item.id === id);
-    if (!task || task.done) return;
+    if (!task || isSettled(task)) return;
     if (movedTo && movedTo.get(id) !== task.day) return;
     task.day = day;
     task.time = day ? time : null;
@@ -48,7 +48,7 @@ function openTasksByDay(days) {
         const occurrence = createTaskOccurrence(task, key);
         if (!occurrence.done && result[day]) result[day].push(occurrence);
       });
-    } else if (!task.done && result[task.day]) {
+    } else if (isOpen(task) && result[task.day]) {
       result[task.day].push(task);
     }
   });

@@ -1,3 +1,5 @@
+import { importSource, taskSchema, ideaSchema, sessionSchema, ID_PATTERN } from "./validation.js";
+import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
   MONTHS,
@@ -31,6 +33,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
 import { buildCategoryIndex, fold, parseQuickEntry } from "./quick-entry.js";

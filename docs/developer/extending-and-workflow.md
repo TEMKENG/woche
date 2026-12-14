@@ -9,16 +9,16 @@ Diese Anleitung zeigt anhand realer Muster aus der Codebasis, wie du `woche.` sa
 ### 1. Ein neues reines Fachmodul hinzufügen (Beispiel: `js/plan-impact.js`)
 
 1. **Modul anlegen:** Erstelle `js/<mein-modul>.js` ohne DOM-, `localStorage`- oder `window`-Zugriffe (alle Abhängigkeiten wie `todayKey`, `tasks`, `nowMinutes` als Parameter übergeben).
-2. **In `serve.ps1` freischalten:** Trage `"<mein-modul>.js"` in `$allowedModules` (`serve.ps1`, Zeile 462) ein – sonst liefert der Server `404`.
+2. **In `serve.ps1` freischalten:** Trage `"<mein-modul>.js"` in `$allowedModules` ein – sonst liefert der Server `404`.
 3. **In `tests/test_server.py` registrieren:** Ergänze `"<mein-modul>"` in `BROWSER_MODULES`, damit `test_browser_modules_are_served` die Auslieferung prüft.
-4. **In `js/app.js` einbinden & für Tests exportieren:** Importiere die Funktionen oben in `js/app.js` und hänge sie am Dateiende in `Object.assign(window, { … })` an, sodass `page.evaluate(...)` sie direkt testen kann.
+4. **Controller:** Import in `src/app/00-kopf.js` ergänzen, bei Bedarf in `src/app/32-init.js` für Browser-Tests freigeben. Danach `npm run build` ausführen.
 5. **ESLint & CI:** `npm run lint`, `tests/eslint.config.mjs` (`js/**/*.js`) und `.github/workflows/quality.yml` (`js/**`) erfassen das neue Modul automatisch.
 
 ### 2. Ein neues Aufgabenfeld einführen (Beispiel: `task.deadline`)
 
-1. **Validierung:** Feld in `normalizeState()` (`js/state-model.js`) validieren und seinen Schlüssel in `TASK_FIELDS` aufnehmen (unbekannte Felder bleiben über `passThrough()` zwar erhalten, aber ungeprüft).
+1. **Validierung:** Basisschema in `src/validation.js` prüfen. Feld in `normalizeState()` (`js/state-model.js`) validieren und seinen Schlüssel in `TASK_FIELDS` aufnehmen (unbekannte Felder bleiben über `passThrough()` zwar erhalten, aber ungeprüft).
 2. **Merge:** `js/sync-merge.js` stempelt und mergt neue skalare Top-Level-Felder auf `tasks`, `sessions` oder `ideas` **automatisch** feldweise. *(Wichtig: Flache skalare Felder bevorzugen; verschachtelte Objekte werden als Ganzes verglichen.)*
-3. **Aufgabendialog-Konfliktschutz:** Wird das Feld im `#taskDialog` bearbeitet, trage es in `DIALOG_FIELDS` (und ggf. `OCCURRENCE_DIALOG_FIELDS`) sowie in `dialogRecordValues()`, `dialogFormValues()` und `FIELD_LABELS` in `js/app.js` ein.
+3. **Aufgabendialog-Konfliktschutz:** Wird das Feld im `#taskDialog` bearbeitet, trage es in `DIALOG_FIELDS` (und ggf. `OCCURRENCE_DIALOG_FIELDS`) sowie in `dialogRecordValues()`, `dialogFormValues()` und `FIELD_LABELS` in `src/app/` ein.
 4. **Export / Import & Migration:** Prüfen, dass ältere Exporte ohne das Feld mit sicherem Standardwert (`null` / `0`) laden. `state.version` bleibt `1`.
 
 ### 3. Kategorien erweitern
@@ -31,9 +31,9 @@ Nur für eine neue mitgelieferte Standardkategorie: `DEFAULT_CATEGORIES` in `js/
 
 - Nach jeder Zustandsänderung `saveState()` und `renderAll()` aufrufen – **nie** beim Rendern speichern.
 - Destruktive oder verschiebende Aktionen mit **Toast + ID-basiertem Rückgängig** versehen (vor dem Zurücksetzen prüfen, ob die Aufgabe noch unverändert ist – keine alten Objekte blind zurückschreiben).
-- Neue `<dialog>`-Fenster in `closeDialogNow()` (`js/app.js`) registrieren, damit `Esc` und `Alt+Q` konsistent funktionieren.
+- Neue `<dialog>`-Fenster in `closeDialogNow()` (`src/app/22-fenster-schliessen-tastatur.js`) registrieren, damit `Esc` und `Alt+Q` konsistent funktionieren.
 - Den Fokus beim Öffnen eines Dialogs **synchron** direkt nach `showModal()` setzen (kein verzögertes `setTimeout`, um Fokus-Rennen zu vermeiden).
-- Bestehende Designsystem-Tokens (`styles.css`: `--bg`, `--surface`, `--ink`, `--lime`, `--sand`, `--danger`, `--focus-ring`) für Hell- und Dunkelmodus sowie `prefers-reduced-motion` nutzen.
+- Bestehende Designsystem-Tokens (`src/styles/01-basis-und-tokens.css`: `--bg`, `--surface`, `--ink`, `--lime`, `--sand`, `--danger`, `--focus-ring`) für Hell- und Dunkelmodus sowie `prefers-reduced-motion` nutzen.
 
 ---
 

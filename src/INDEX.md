@@ -6,39 +6,39 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Enthält |
 |---|---|---|
-| `00-kopf.js` | 169 | – |
+| `00-kopf.js` | 172 | – |
 | `01-zustand-speicher-kern.js` | 630 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
-| `03-derived-data.js` | 244 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
+| `03-derived-data.js` | 253 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
 | `04-render-chrome-hero.js` | 122 | refreshPlanningContext, getPlanningContext, renderViewContent, renderAll, renderWeekChrome, renderHero |
-| `05-render-day-view.js` | 304 | renderDayView, renderDayStrip, fillFocusSelect, renderDayFocusSelect, renderDayFocus, dayTaskMarkup, renderDayTasks, renderDayBalance |
+| `05-render-day-view.js` | 312 | renderDayView, renderDayStrip, fillFocusSelect, renderDayFocusSelect, renderDayFocus, dayTaskMarkup, renderDayTasks, renderDayBalance |
 | `06-render-focus-panel.js` | 75 | renderFocus |
 | `07-fokus-suche.js` | 189 | focusSearchText, filterFocusTasks, focusCategoryHints, chooseFocusCategory, focusSearchBoxes, focusSearchCandidates, renderFocusSearch, renderFocusSearchBox, clearFocusSearch, pickFocusResult |
-| `08-kalender.js` | 255 | calendarRange, shiftCalendar, setCalendarMode, calendarTitle, isOverdue, isDailySeries, calendarTaskLabel, renderCalendar, calendarChip, renderCalendarGrid, renderCalendarMonth, scheduleTask, slotMinutes |
-| `09-render-week-board.js` | 135 | timeChip, repeatBadge, taskCardMarkup, renderBoard |
+| `08-kalender.js` | 257 | calendarRange, shiftCalendar, setCalendarMode, calendarTitle, isOverdue, isDailySeries, calendarTaskLabel, renderCalendar, calendarChip, renderCalendarGrid, renderCalendarMonth, scheduleTask, slotMinutes |
+| `09-render-week-board.js` | 137 | timeChip, repeatBadge, taskCardMarkup, renderBoard |
 | `10-render-wochen-wetter.js` | 252 | formatFactor, formatRange, leftoverTasks, currentForecast, forecastHeadline, renderForecastDays, renderForecastFactors, renderForecast, renderBowWave, carryOverLeftovers |
 | `11-luckenlotse.js` | 154 | loadDayFrame, saveDayFrame, minutesNow, gapLabel, gapPilotModel, renderGapPilot, pickGapSuggestion |
 | `12-fristen-kipppunkt.js` | 183 | deadlineModel, kippText, deadlineMeta, renderDayDeadlines, handleDeadlineClick, fillDeadline, syncDeadlineField, renderDeadlineHint |
 | `13-weichenstellung.js` | 329 | wandererBadge, snapshotPlacement, restorePlacement, openTasksByDay, triagePlan, triageDayLabel, isTriageCollapsed, applyTriageCollapsed, toggleTriageCollapsed, renderDayTriage, focusTriageRow, moveLeftover, letGoTask, distributeLeftovers, handleTriageClick, selectedEstimateMinutes, updateEstimateHint |
-| `14-render-review.js` | 225 | buildReviewSummary, renderReview |
-| `15-render-helpers.js` | 267 | updateDocumentTitle, updateLiveUI, syncOvertime, recordTitle, restoreDeletedRecord, reportMergeConflicts, raiseToast, showToast, celebrateAt |
+| `14-render-review.js` | 226 | buildReviewSummary, renderReview |
+| `15-render-helpers.js` | 268 | updateDocumentTitle, updateLiveUI, syncOvertime, recordTitle, restoreDeletedRecord, reportMergeConflicts, raiseToast, showToast, celebrateAt |
 | `16-views-weeks.js` | 133 | syncViewTabs, withTransition, renderKeyboardHints, showView, applyView, switchView, shiftWeek, shiftDay, shiftPeriod, goToToday, selectDay |
 | `17-wiederkehr-gedachtnis.js` | 223 | loadRhythmDismissals, writeRhythmDismissals, currentRhythmSuggestions, rhythmBySignature, rhythmDayLabel, rhythmItemMarkup, rhythmProgress, renderRhythm, renderDayRhythmHint, openRhythmPanel, planRhythm, setRhythmDismissal, lowerFirst, handleRhythmClick |
 | `18-board-interactions.js` | 303 | setTaskDone, setCompleteError, renderCompleteExistingSummary, updateCompleteDialogTimerStatus, closeCompleteTaskDialog, requestTaskCompletion, confirmTaskCompletion, moveOccurrence, moveTask |
-| `19-sehendes-umplanen.js` | 408 | impactShortLabel, impactTone, impactRoomMinutes, impactSummaryText, impactDropBadgeText, renderMoveDetail, unscheduleTask, renderMoveDialog, previewMoveDay, openMoveDialog, closeMoveDialog, taskDialogDraft, renderTaskDialogImpact, applyBoardDragImpact, clearBoardDragImpact, applyDayStripDragImpact, clearDayStripDragImpact, jumpToWeekDay |
+| `19-sehendes-umplanen.js` | 409 | impactShortLabel, impactTone, impactRoomMinutes, impactSummaryText, impactDropBadgeText, renderMoveDetail, unscheduleTask, renderMoveDialog, previewMoveDay, openMoveDialog, closeMoveDialog, taskDialogDraft, renderTaskDialogImpact, applyBoardDragImpact, clearBoardDragImpact, applyDayStripDragImpact, clearDayStripDragImpact, jumpToWeekDay |
 | `20-focus-timer.js` | 84 | startTimer, stopTimer, toggleTimer, activateFocusTask |
-| `21-ideen-inbox.js` | 361 | ideaById, renderIdeasTabCount, ideaAge, parentTaskStatus, taskMosaicMarkup, parentTaskRowMarkup, parentTaskGroupsMarkup, rememberTaskGroups, taskFilterMarkup, applyParentTaskFilter, statsMarkup, setAtlasDetail, focusAtlasDetail, handleAtlasKeys, ideaMetaParts, ideaRowMarkup, ideaDetailMarkup, renderIdeas, addIdea, captureIdeaFromInput, populateIdeaCategorySelect, openIdeaDialog, ideaFormSnapshot |
-| `22-fenster-schliessen-tastatur.js` | 287 | isCloseShortcut, topOpenDialog, dialogIsDirty, hideCloseGuard, showCloseGuard, closeDialogNow, requestCloseDialog, closeIdeaDialog, saveIdeaFromDialog, setIdeaArchived, deleteIdea, convertIdea, selectIdea, handleIdeaListClick |
-| `23-ziele-system.js` | 706 | goalById, goalBadgeMarkup, renderGoalsTabCount, populateGoalCategorySelect, populateTaskGoalSelect, populateTaskIdeaSelect, convertIdeaToGoalAndOpen, runwayStatus, runwaySummaryMarkup, goalRowMarkup, goalCardMarkup, renderGoals, selectGoal, renderGoalDialogRunway, renderWeekPoolButton, renderPoolDialog, openPoolDialog, closePoolDialog, openGoalDialog, closeGoalDialog, saveGoalFromDialog, deleteGoal |
+| `21-ideen-inbox.js` | 364 | ideaById, renderIdeasTabCount, ideaAge, parentTaskStatus, taskMosaicMarkup, parentTaskRowMarkup, parentTaskGroupsMarkup, rememberTaskGroups, taskFilterMarkup, applyParentTaskFilter, statsMarkup, setAtlasDetail, focusAtlasDetail, handleAtlasKeys, ideaMetaParts, ideaRowMarkup, ideaDetailMarkup, renderIdeas, addIdea, captureIdeaFromInput, populateIdeaCategorySelect, openIdeaDialog, ideaFormSnapshot |
+| `22-fenster-schliessen-tastatur.js` | 288 | isCloseShortcut, topOpenDialog, dialogIsDirty, hideCloseGuard, showCloseGuard, closeDialogNow, requestCloseDialog, closeIdeaDialog, saveIdeaFromDialog, setIdeaArchived, deleteIdea, convertIdea, selectIdea, handleIdeaListClick |
+| `23-ziele-system.js` | 709 | goalById, goalBadgeMarkup, renderGoalsTabCount, populateGoalCategorySelect, populateTaskGoalSelect, populateTaskIdeaSelect, convertIdeaToGoalAndOpen, runwayStatus, runwaySummaryMarkup, goalRowMarkup, goalCardMarkup, renderGoals, selectGoal, renderGoalDialogRunway, renderWeekPoolButton, renderPoolDialog, openPoolDialog, closePoolDialog, openGoalDialog, closeGoalDialog, saveGoalFromDialog, deleteGoal |
 | `24-zielcockpit.js` | 295 | openDashboard, closeDashboard, renderDashboard, revealDashboardNode, applyDashboardFilter, highlightDashboardChain, setTaskDependencies, addTaskDependency, updateDashboardCursor, handleDashboardClick |
-| `25-task-dialog.js` | 426 | refreshCategoryCatalog, renderCategoryManager, openCategoryDialog, updateCategory, visibleTaskTitles, copyTitles, populateCategorySelect, defaultDayForNewTask, renderDayPicker, renderDayOrigin, selectedScheduleMode, hasTaskParentSelection, syncTaskScheduleControls, setScheduleMode, setModalDay, openTaskDialog, selectedTiming, fillTiming, syncTiming |
-| `26-wiederholung-dialog.js` | 191 | selectedWeekdays, setWeekdays, presetForRule, fillRepeatForm, readRepeatForm, syncRepeatForm, renderRepeatNote, renderScope, skipEditingOccurrence, endSeriesAtEditingOccurrence, enterCloneMode |
+| `25-task-dialog.js` | 479 | iconValue, setIconPicker, refreshCategoryCatalog, renderCategoryManager, openCategoryDialog, updateCategory, visibleTaskTitles, copyTitles, populateCategorySelect, defaultDayForNewTask, renderDayPicker, renderDayOrigin, selectedScheduleMode, hasTaskParentSelection, syncTaskScheduleControls, setScheduleMode, setModalDay, openTaskDialog, selectedTiming, fillTiming, syncTiming |
+| `26-wiederholung-dialog.js` | 196 | selectedWeekdays, setWeekdays, presetForRule, fillRepeatForm, readRepeatForm, syncRepeatForm, renderRepeatNote, renderScope, configureCancelButton, changeCancellation, endSeriesAtEditingOccurrence, enterCloneMode |
 | `27-schnellzeile.js` | 187 | quickIndex, quickBaseDay, quickDraft, renderQuickChips, resetQuickEntry, newTaskFromDraft, saveQuickEntry, openQuickInDialog, focusQuickEntry |
-| `28-zeiterfassung-dialog.js` | 185 | timeLogTask, defaultEntryDate, setTimeLogMessage, resetTimeEntryForm, formatEntryDurationInput, sortedEntries, renderTimeLog, afterBookingChange, saveTimeEntry, editTimeEntry, deleteTimeEntry, undoDeleteTimeEntry |
-| `29-veraltete-dialoge.js` | 483 | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, saveOccurrenceFromForm, deleteEditingTask |
-| `30-daten-import-export.js` | 332 | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
+| `28-zeiterfassung-dialog.js` | 186 | timeLogTask, defaultEntryDate, setTimeLogMessage, resetTimeEntryForm, formatEntryDurationInput, sortedEntries, renderTimeLog, afterBookingChange, saveTimeEntry, editTimeEntry, deleteTimeEntry, undoDeleteTimeEntry |
+| `29-veraltete-dialoge.js` | 486 | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, saveOccurrenceFromForm, deleteEditingTask |
+| `30-daten-import-export.js` | 305 | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
 | `31a-events-fokus-dialoge.js` | 476 | handleFocusSelectChange, clearDropTargets |
-| `31b-events-ziehen-umplanen.js` | 366 | – |
+| `31b-events-ziehen-umplanen.js` | 384 | visibleTask |
 | `31c-events-tastatur-sync-tag.js` | 283 | applyDeviceState, syncLiveTicker, handleDayChange |
 | `32-init.js` | 209 | checkForDesktopUpdate, checkForReleaseNotice |
 
@@ -54,7 +54,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `06-review.css` | 668 | – |
 | `07-modal.css` | 357 | – |
 | `08-shutdown-screen.css` | 78 | – |
-| `09-gemeinsame-komponenten.css` | 309 | Lesebändchen: a lime ribbon hangs from today's column · Card actions that previously had no styling · Review panels now use h2 (correct heading order) · Keyboard focus mirrors hover so cards never feel inert · Entrance stagger plays once on boot, never on re-render · Check: the tick is drawn, the card exhales · Drag & drop: the card that just landed glows once · Toast: the undo window is visible as a draining line · Theme switch in the data menu · Touch: every control reaches a comfortable target |
+| `09-gemeinsame-komponenten.css` | 341 | Lesebändchen: a lime ribbon hangs from today's column · Card actions that previously had no styling · Review panels now use h2 (correct heading order) · Keyboard focus mirrors hover so cards never feel inert · Entrance stagger plays once on boot, never on re-render · Check: the tick is drawn, the card exhales · Drag & drop: the card that just landed glows once · Toast: the undo window is visible as a draining line · Theme switch in the data menu · Touch: every control reaches a comfortable target |
 | `10-responsive.css` | 996 | – |
 | `11-wochen-wetter.css` | 261 | – |
 | `12-tagesseite.css` | 440 | Week strip: seven days as a ruled table of contents · Agenda + sidebar |

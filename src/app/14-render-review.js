@@ -35,7 +35,8 @@ function buildReviewSummary(tasks, done, focusSeconds) {
 }
 
 function renderReview() {
-  const tasks = weekTasks();
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
+  document.getElementById("reviewCancelled").textContent = `${weekTasks().length - tasks.length} storniert`;
   const doneTasks = tasks.filter((task) => task.done);
   const openCount = tasks.length - doneTasks.length;
   const focusSeconds = weekFocusSeconds();

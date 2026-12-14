@@ -9,7 +9,7 @@
 function deadlineModel() {
   const todayKey = isoDate(new Date());
   const days = deadlineDays(state.tasks, todayKey);
-  const withDeadline = state.tasks.filter((task) => hasDeadline(task) && !task.done);
+  const withDeadline = state.tasks.filter((task) => hasDeadline(task) && isOpen(task));
   if (!withDeadline.length) return new Map();
 
   const calibration = buildCalibration(state.tasks);
@@ -21,13 +21,13 @@ function deadlineModel() {
     const byDay = tasksInRange(days[0], days[days.length - 1]);
     days.forEach((day) => {
       const tasks = byDay.get(day) || [];
-      const fixed = tasks.filter((task) => isFixed(task) && !task.done);
+      const fixed = tasks.filter((task) => isFixed(task) && isOpen(task));
       const gaps = computeGaps({ blocks: fixed.map(blockOf), frame, now: day === todayKey ? minutesNow() : null });
       const gapMinutes = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
       const fixedMinutes = fixed.reduce((sum, task) => sum + task.estimate, 0);
       // Flexible work already planned that day, except tasks with a deadline: those are being planned here.
       const plannedMinutes = tasks
-        .filter((task) => !isFixed(task) && !task.done && !hasDeadline(task))
+        .filter((task) => !isFixed(task) && isOpen(task) && !hasDeadline(task))
         .reduce((sum, task) => sum + neededMinutes({ ...task, spent: getTaskSeconds(task) }, calibration), 0);
       usableByDay.set(day, usableMinutes({ gapMinutes, fixedMinutes, plannedMinutes, capacityMinutes }));
     });
@@ -55,7 +55,7 @@ function kippText(entry, { short = false } = {}) {
 
 /** The quiet line on a task in the day list. */
 function deadlineMeta(task) {
-  if (!hasDeadline(task) || task.done) return "";
+  if (!hasDeadline(task) || isSettled(task)) return "";
   const entry = ui.deadlines.get(task.id);
   if (!entry) return "";
   const urgent = needsAttention(entry);

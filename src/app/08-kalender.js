@@ -42,7 +42,7 @@ function calendarTitle(days) {
 
 /** Open single task on a past day. Series occurrences are never "left over": the next one replaces them. */
 function isOverdue(task, todayKey) {
-  return Boolean(task && !task.done && !task.seriesId && isISODate(task.day) && task.day < todayKey);
+  return Boolean(task && isOpen(task) && !task.seriesId && isISODate(task.day) && task.day < todayKey);
 }
 
 /** Every-day series fill every month cell; the month view folds them into one line. */
@@ -55,6 +55,7 @@ function calendarTaskLabel(task) {
   if (isFixed(task)) parts.unshift(timeRangeLabel(task));
   if (task.priority === "high") parts.push("hohe Priorität");
   if (task.seriesId) parts.push("wiederkehrend");
+  if (isCancelled(task)) parts.push("storniert");
   if (task.done) parts.push("erledigt");
   return parts.join(", ");
 }
@@ -63,6 +64,7 @@ function renderCalendar() {
   if (!dom.calendarView) return;
   const days = calendarRange();
   const byDay = tasksInRange(days[0], days[days.length - 1]);
+  byDay.forEach((tasks, day) => byDay.set(day, tasks.filter(visibleTask)));
   const todayKey = isoDate(new Date());
   dom.calendarLabel.textContent = calendarTitle(days);
   dom.calendarKw.textContent = ui.calendarMode === "month" ? "Monat" : `KW ${getISOWeek(parseISODate(days[0]))}`;
@@ -102,12 +104,12 @@ function renderCalendar() {
 
 function calendarChip(task, todayKey) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
-  const classes = ["cal-chip", task.done ? "is-done" : "", isOverdue(task, todayKey) ? "is-overdue" : ""].join(" ");
+  const classes = ["cal-chip", isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : "", isOverdue(task, todayKey) ? "is-overdue" : ""].join(" ");
   return `
     <button type="button" class="${classes}" style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" draggable="true"
       title="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? " – überfällig" : ""}" aria-label="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? ", überfällig" : ""}">
       <span class="cal-chip-dot" aria-hidden="true"></span>
-      <span class="cal-chip-title">${escapeHtml(task.title)}</span>
+      <span class="cal-chip-title">${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
       ${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}
       ${task.seriesId ? '<span class="cal-repeat" aria-hidden="true">↻</span>' : ""}
     </button>`;
@@ -155,7 +157,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
       const conflict = block.conflicts.length
         ? ` – überschneidet sich mit ${block.conflicts.map((id) => `„${titles.get(id)}“`).join(", ")}` : "";
       const overdue = isOverdue(task, todayKey);
-      const classes = ["cal-event", task.done ? "is-done" : "", overdue ? "is-overdue" : "", conflict ? "has-conflict" : "",
+      const classes = ["cal-event", isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : "", overdue ? "is-overdue" : "", conflict ? "has-conflict" : "",
         block.end - block.start <= 30 ? "is-short" : ""].join(" ");
       return `
         <button type="button" class="${classes}" data-cal-task="${escapeHtml(task.id)}" draggable="true"
@@ -163,7 +165,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
           title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}${escapeHtml(conflict)}"
           aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}${escapeHtml(conflict)}">
           <span class="cal-event-time">${escapeHtml(timeRangeLabel(task))}${task.seriesId ? ' <span aria-hidden="true">↻</span>' : ""}${conflict ? ' <span class="cal-conflict-mark" aria-hidden="true">⚠</span>' : ""}</span>
-          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${escapeHtml(task.title)}</span>
+          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
         </button>`;
     }).join("");
     const nowLine = day === todayKey && nowMinutes >= range.start * 60 && nowMinutes <= range.end * 60
@@ -192,18 +194,18 @@ function renderCalendarMonth(days, byDay, todayKey) {
   const cells = days.map((day) => {
     const date = parseISODate(day);
     const all = byDay.get(day) || [];
-    const daily = all.filter(isDailySeries);
-    const items = all.filter((task) => !isDailySeries(task));
+    const daily = all.filter((task) => !isCancelled(task) && isDailySeries(task));
+    const items = all.filter((task) => isCancelled(task) || !isDailySeries(task));
     const dailyLine = daily.length
       ? `<button type="button" class="cal-item is-daily" data-cal-goto="${day}" title="${escapeHtml(daily.map((task) => `${task.time ? `${task.time} ` : ""}${task.title}`).join(", "))}">
           <i aria-hidden="true"></i><span>↻ ${daily.length} täglich</span></button>` : "";
     const shown = items.slice(0, 3).map((task) => {
       const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
       const overdue = isOverdue(task, todayKey);
-      return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
+      return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
         style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}"
         aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}">
-        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${escapeHtml(task.title)}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
+        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
       </button>`;
     }).join("");
     const more = items.length > 3 ? `<button type="button" class="cal-more" data-cal-goto="${day}">+ ${items.length - 3} weitere</button>` : "";

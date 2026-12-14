@@ -95,13 +95,14 @@ function syncOvertime(task, percent) {
       duration: 8000,
       action: () => {
         const current = taskById(task.id);
-        if (current && !current.done) requestTaskCompletion(current);
+        if (current && isOpen(current)) requestTaskCompletion(current);
       },
     });
   }
 }
 
 const FIELD_LABELS = {
+  icon: "Icon",
   title: "Titel",
   notes: "Notiz",
   day: "Tag",

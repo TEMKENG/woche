@@ -5,8 +5,10 @@ Vollständige Übersicht aller relevanten Quelldateien, Skripte, Konfigurationen
 | Datei / Bereich | Architekturbaustein | Zweck & Verantwortungsbereich |
 |---|---|---|
 | `index.html` | Frontend-Shell | Semantische HTML5-Struktur für alle 6 Ansichten (Tag, Woche, Kalender, Rückblick, Ideen, Ziele), SVG-Icon-Sprite und Dialoge (`#taskDialog`, `#ideaDialog`, `#goalDialog`, `#moveDialog`). |
-| `styles.css` | Designsystem & Layout | Token-basiertes CSS („Wochenblatt“ Hell- & „Nachtausgabe“ Dunkelmodus), responsive Layouts ab 320 px, 44×44 px Touch-Ziele und `prefers-reduced-motion`. |
-| `js/app.js` | Controller & State-Orchestrierung | Zentraler UI-Controller, View-Lifecycle, Dialog-Konfliktschutz, Multi-Tab-/Shared-Sync, Fokus-Timer, Ziele- & Bugwellen-Anbindung. |
+| `src/styles/` → `styles.css` | Designsystem & Layout | Token-basiertes CSS („Wochenblatt“ Hell- & „Nachtausgabe“ Dunkelmodus), responsive Layouts ab 320 px, 44×44 px Touch-Ziele und `prefers-reduced-motion`. |
+| `src/app/` → `js/app.js` | Controller & State-Orchestrierung | Zentraler UI-Controller, View-Lifecycle, Dialog-Konfliktschutz, Multi-Tab-/Shared-Sync, Fokus-Timer, Ziele- & Bugwellen-Anbindung. |
+| `src/validation.js` → `js/validation.js` | Datenprüfung | Zod-Mini-Schemas für Laden und Import. Offline-Modul erzeugt durch `scripts/build-validation.mjs`. |
+| `js/icons.js` | Symbole | Lokale Material Symbols, Suchbegriffe und sichere SVG-Ausgabe für Aufgaben, Ideen und Ziele. |
 | `js/state-model.js` | Datenmodell & Normalisierung | Validierung und Migration von `tasks`, `sessions`, `ideas` (inkl. Ziele mit `kind: "goal"`), Kategorien, Prioritäten und `passThrough`. |
 | `js/sync-merge.js` | Revisions- & Merge-Engine | Feldweises `stampChanges()`, `mergeStates()`, Grabsteine (`tombstones`) und `applyInPlace()` für konfliktarme Multi-Tab- & Datei-Synchronisierung. |
 | `js/shared-store.js` | Persistenz-Client | ETag/`If-Match`-Client für `serve.ps1` (`/api/state`, `/api/backups`) mit automatischer Tauri-IPC-Brücke (`window.__TAURI__`). |

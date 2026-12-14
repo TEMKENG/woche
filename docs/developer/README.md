@@ -1,6 +1,6 @@
 # Entwicklerdokumentation für `woche.`
 
-Zentrale technische Dokumentation für Entwickler und Maintainer von `woche.` – ohne Build-Schritt, ohne Laufzeit-Abhängigkeiten, als native ES-Module mit lokalem PowerShell-Server.
+Technischer Einstieg für `woche.`: native ES-Module, lokal eingebettete Validierung und zwei Betriebswege (PowerShell-Server oder Tauri).
 
 ---
 
@@ -10,6 +10,7 @@ Zentrale technische Dokumentation für Entwickler und Maintainer von `woche.` �
 |---|---|
 | [Entwicklungsumgebung](development-setup.md) | Voraussetzungen, Node.js & Python einrichten, lokaler Start, Umgebungsvariablen und Befehle |
 | [Architektur & Projektstruktur](architecture.md) | Gesamtarchitektur, Mermaid-Diagramm, Modulübersicht (19 ES-Module unter `js/`), Kernprinzipien und Dateistruktur |
+| [Technische Verträge](vertraege.md) | Schema v1, Gerätezustand, Sync und Erweiterungsregeln |
 | [Datenmodell & Migrationen](data-model.md) | JSON-Schema (`tasks`, `sessions`, `ideas`, `meta`, `tombstones`), gerätelokaler Zustand, 15 Kategorien, `normalizeState` und `passThrough` |
 | [Persistenz & Synchronisierung](persistence-and-synchronization.md) | `localStorage`, gemeinsame lokale Datei (`state.json`), ETag/`If-Match`, `412`, feldbasierter Merge, Grabsteine, Dialog-Konflikte und Backups |
 | [Lokale Server-API](api-reference.md) | `serve.ps1`-Endpunkte, Datei-Whitelist, Sicherheitsmodell (Host, Origin, `X-Woche-Client`, CSP, Limits) |

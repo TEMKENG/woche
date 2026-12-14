@@ -3,8 +3,8 @@
    -------------------------------------------------------------------------- */
 
 function renderFocus() {
-  const tasks = weekTasks();
-  const openTasks = tasks.filter((task) => !task.done);
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
+  const openTasks = tasks.filter((task) => isOpen(task));
   const todayKey = isoDate(new Date());
   // Only today's open tasks can be picked; rendering never changes the stored focus.
   const todayTasks = todayFocusCandidates();

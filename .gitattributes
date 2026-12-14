@@ -9,3 +9,4 @@
 js/app.js -diff linguist-generated=true
 styles.css -diff linguist-generated=true
 src/INDEX.md linguist-generated=true
+js/validation.js -diff linguist-generated=true

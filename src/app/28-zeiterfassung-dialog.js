@@ -45,6 +45,7 @@ function sortedEntries(taskId) {
 function renderTimeLog() {
   const task = timeLogTask();
   dom.timeLog.hidden = !task;
+  document.getElementById("timeLogForm").hidden = isCancelled(task);
   if (!task) return;
 
   const entries = sortedEntries(task.id);

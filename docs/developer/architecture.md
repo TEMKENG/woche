@@ -1,6 +1,6 @@
 # Architektur & Projektstruktur
 
-`woche.` ist eine Local-First-Webanwendung in reinem HTML, CSS und nativen ES-Modulen (Vanilla JavaScript) mit einem minimalen lokalen HTTP-Server in PowerShell (`serve.ps1`).
+`woche.` läuft lokal im Browser mit PowerShell-Server oder als Tauri-App. Beide Varianten verwenden dieselben HTML-, CSS- und JavaScript-Dateien.
 
 ---
 
@@ -9,7 +9,7 @@
 | Bereich | Technik |
 |---|---|
 | Oberfläche | Semantisches HTML5 (`<dialog>`), CSS3 (Custom Properties, `color-mix`, Hell-/Dunkelmodus), inline SVG-Sprite |
-| Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein Framework, kein Bundler |
+| Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein UI-Framework, esbuild nur für Zod Mini und die Schemas |
 | Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` gerätelokaler Laufzustand), lokale Datei `%LOCALAPPDATA%\woche\state.json`, JSON-Export/-Import |
 | Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `serve.ps1` (`js/shared-store.js`) |
 | Lokaler Server | `serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
@@ -79,12 +79,20 @@ flowchart LR
 
 ---
 
+## Vom Quelltext zur App
+
+`npm run build` verkettet die nummerierten Teile aus `src/app/` und `src/styles/` zu `js/app.js` und `styles.css` und aktualisiert `src/INDEX.md`. `scripts/build-validation.mjs` bündelt nur `src/validation.js` mit Zod Mini als `js/validation.js`. Diese Ausgaben nicht von Hand bearbeiten. `npm run build:check` prüft sie ohne Schreibzugriff.
+
+Der Controller prüft Importe vor der Vorschau. `js/state-model.js` verwendet dieselben Basisschemas beim Laden und führt die fachliche Normalisierung aus. Nur `js/icons.js` kennt die lokalen Symbolpfade. Die gespeicherten Schlüssel bleiben unabhängig vom Katalog. Siehe [Datenmodell](data-model.md) und [Verträge](vertraege.md).
+
 ## Projektstruktur
 
 ```text
 index.html                         Oberfläche, Dialoge und SVG-Icon-Sprite
 styles.css                         Designsystem („Wochenblatt“ / „Nachtausgabe“), Layout, Responsive
-js/                                Anwendungscode (19 native ES-Module, ohne Build)
+js/                                Native ES-Module
+  validation.js                    Generierte Zod-Schemas für Laden und Import
+  icons.js                         Lokale SVG-Pfade, Suchbegriffe und sichere Ausgabe
   app.js                           Controller: Rendering, Dialoge, Timer, Persistenz, Sync, Events
   state-model.js                   15 Kategorien, Schema, normalizeState, passThrough, Seed
   sync-merge.js                    Revisionen (meta), Grabsteine (tombstones), feldbasierter Merge

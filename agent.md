@@ -1,10 +1,10 @@
 # woche. — Repository-Landkarte für Agenten
 
-Pflegeregeln: [AGENTS.md](AGENTS.md). Diese Datei bewusst kurz halten (Ziel < 9 KB); Detailverträge stehen in [docs/developer/vertraege.md](docs/developer/vertraege.md).
+Pflegeregeln: [AGENTS.md](AGENTS.md). Diese Datei bewusst kurz halten (< 9.300 Bytes); Detailverträge stehen in [docs/developer/vertraege.md](docs/developer/vertraege.md).
 
 ## Produkt und Stack
 
-Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework oder Bundler** (`npm run build` verkettet nur Quellteile). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
+Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` mit Zod Mini per esbuild → `js/validation.js`). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
 
 ## Aufgaben-Router: was lesen, was prüfen
 
@@ -13,11 +13,14 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | UI/Optik einer Ansicht | Zeile in `src/INDEX.md` → passender Teil in `src/styles/`, ggf. Render-Teil in `src/app/` | `npm run build`, `npm run test:affected` |
 | Verhalten/Bugfix im Controller | `src/INDEX.md` → betroffener Teil in `src/app/`; reines Fachmodul in `js/` direkt | `npm run build`, `npm run test:affected` |
 | Reines Fachmodul (`js/goals.js` usw.) | das Modul + seine Testdatei | `python -m pytest tests/test_<modul>.py -q -x` |
-| Neues Feld / Schema / Sync | `docs/developer/vertraege.md`, `js/state-model.js`, `js/sync-merge.js` | volle Suite `python -m pytest tests -q` |
+| Neues Feld / Schema | [Neues Feld / Schema](skills/woche-schema-feld/SKILL.md) | volle Suite |
+| Ansicht / Dialog | [Ansicht / Dialog](skills/woche-ansicht-dialog/SKILL.md) | Build + betroffene Tests |
+| Release | [Release](skills/woche-release/SKILL.md) | Build-Check, Lint, Secret-Scan |
+| Sync-Fehlersuche | [Sync-Fehlersuche](skills/woche-sync-debug/SKILL.md) | Merge-Tests |
 | Neues JS-Modul | Abschnitt „Erweiterungs-Regeln“ in `vertraege.md` | `tests/test_server.py` + Modultest |
 | Server/Store | `serve.ps1` bzw. `src-tauri/src/storage.rs` bereichsweise | `npm run test:affected`; `cargo test --lib storage` |
-| Tagesabschluss/Release | Skill `woche-tagesabschluss` | `tests/test_changelog_day.py` |
-| Nur Doku | betroffene Datei | keine Tests |
+| Tagesabschluss | [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md) | `tests/test_changelog_day.py` |
+| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `mkdocs.yml` | `python -m mkdocs build --strict` |
 
 ## Datei-Landkarte
 
@@ -31,7 +34,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `src/CONTEXT.md` | ICM-Bereichsvertrag für die Quellteile (Inputs/Process/Outputs/Check). |
 | `src/INDEX.md` | Generierter Symbolindex: Funktion bzw. CSS-Abschnitt → Teil-Datei. |
 | `scripts/build-bundles.mjs`, `scripts/affected-tests.mjs` | Bündel bauen/prüfen (`--check` in Hook und CI); betroffene Tests zu einer Änderung vorschlagen. |
-| `js/state-model.js` | Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
+| `src/validation.js`, `js/state-model.js` | Statusprädikate, normalizeDependsOn, Schema/Seed/Normalisierung, Kategorien, bekannte Felder, Legacy-Zeitbuchungsmigration, Goal-Referenzen und `passThrough`. |
 | `js/sync-merge.js` | `meta`/Revisionen, feldgenauer Record-/Occurrence-Merge, Tombstones, Gerätefelder, Shared-Dokument/Fingerprint. |
 | `js/shared-store.js` | Gemeinsames Transportinterface: HTTP `/api/state`/Backups **oder** native Tauri-IPC; besitzt ETag, keine Fach-Mergelogik. |
 | `js/time-entries.js`, `js/day-clock.js` | Buchungen/Summen/Mitternachtssplit und Tageswechsel bei Timeout/Resume. |
@@ -40,9 +43,9 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `js/{quick-entry,ideas,goals}.js` | Schnellzeile, Ideen-Inbox, Idee→Ziel→Aufgaben (inkl. `ideaId`/ungeplante Entwürfe) und abgeleiteter Ziel-Fortschritt. |
 | `js/insights.js` | Kalibrierung, Zeitfaktor, Kapazität/Forecast, deterministische Monte-Carlo-Prognose. |
 | `js/{free-time,deadline,leftover-triage,plan-impact}.js` | Lückenlotse, Frist-Kipppunkte, Weichenstellung, gemeinsamer Planungskontext und Sehendes Umplanen. |
-| `js/goal-dashboard.js`, `js/goal-dashboard-view.js` | Zielcockpit: reines Modell (Kennzahlen, Verlauf, Historie nur aus `createdAt`/`completedAt`/`sessions`/`meta`, Abhängigkeitsgraph, Zyklusprüfung, `normalizeDependsOn`) und reines Markup (HTML/SVG-Strings). Controller in `app.js` öffnet `#dashboardDialog` und bearbeitet nur `task.dependsOn`. |
+| `js/goal-dashboard.js`, `js/goal-dashboard-view.js` | Zielcockpit: Kennzahlen, Verlauf, Abhängigkeitsgraph und Markup. |
 | `js/{rhythm-memory,bow-wave,goal-runway}.js` | Wiederkehr-Gedächtnis, Vorwärtssimulation/Wellenbrecher und Ziel-Flugbahn/EDF-Vorrats-Allokator; reine Ableitung ohne eigenen Persistenz-Server. |
-| `js/release-check.js` | Versionshinweis in der App ohne Desktop-Updater (Android, unsignierte Builds): fragt `releases/latest` ab; auf Android öffnet der Hinweis direkt die APK aus den Release-Assets (nur `github.com/TEMKENG/woche/releases/download/`). Drüberinstallieren klappt nur mit festem Android-Keystore in CI (Einrichtung: `scripts/android-keystore-einrichten.ps1`). Tests: `tests/test_release_check.py`. |
+| `js/release-check.js` | Versionshinweis und Android-APK-Link; `tests/test_release_check.py`. |
 | `js/utils.js` | Kleine gemeinsame Primitives, HTML-Escaping/IDs. |
 | `serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
 | `start.bat`, `start-hidden.vbs`, `beenden.*`, `autostart*` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
@@ -56,12 +59,13 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
-| `.github/workflows/docs.yml` | MkDocs-Doku: `mkdocs build --strict` bei Doku-PRs; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
+| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und MkDocs strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
 
 ## Prüfbefehle
 
 ```bash
 npm run build            # src/ → js/app.js, styles.css, src/INDEX.md
+npm run docs:api         # Referenzen nach Codeänderungen aktualisieren
 npm run build:check      # in Pre-Commit-Hook und CI
 npm run test:affected    # schlägt pytest-Dateien zur aktuellen Änderung vor
 npm run test:smoke       # test_flows + test_server

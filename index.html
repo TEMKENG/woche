@@ -113,6 +113,7 @@
             <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
           </button>
           <div class="menu" id="dataMenu" role="menu" hidden>
+            <label><input id="hideCancelled" type="checkbox"> Stornierte ausblenden</label>
             <div class="menu-label" id="themeLabel">Darstellung</div>
             <div class="menu-theme" role="radiogroup" aria-labelledby="themeLabel">
               <button type="button" role="radio" aria-checked="true" data-theme-choice="system">System</button>
@@ -753,6 +754,7 @@
         <article class="kpi-card">
           <span class="kpi-label">Erledigt</span>
           <strong class="kpi-value" id="reviewDone">0</strong>
+          <span class="kpi-sub" id="reviewCancelled"></span>
           <span class="kpi-sub" id="reviewDoneSub">von 0 Aufgaben</span>
         </article>
         <article class="kpi-card">
@@ -896,6 +898,12 @@
         <span>Idee</span>
         <input type="text" id="ideaTitle" maxlength="160" placeholder="z. B. Familienausflug an den See #reisen" autocomplete="off" required>
       </label>
+      <details class="icon-picker" id="ideaIcon">
+        <summary>Icon wählen</summary>
+        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-grid"></div>
+      </details>
       <label class="field">
         <span>Notiz <small class="field-optional">optional</small></span>
         <textarea id="ideaNotes" maxlength="500" rows="3" placeholder="Was du später noch wissen willst"></textarea>
@@ -946,6 +954,12 @@
         <span>Ziel</span>
         <input type="text" id="goalTitle" maxlength="120" placeholder="z. B. Eigene App entwickeln" autocomplete="off" required>
       </label>
+      <details class="icon-picker" id="goalIcon">
+        <summary>Icon wählen</summary>
+        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-grid"></div>
+      </details>
 
       <label class="field">
         <span>Beschreibung <small class="field-optional">optional</small></span>
@@ -1020,6 +1034,12 @@
         <span>Aufgabe</span>
         <input type="text" id="taskTitle" name="title" maxlength="120" placeholder="z. B. Konzept fertigstellen" autocomplete="off" required>
       </label>
+      <details class="icon-picker" id="taskIcon">
+        <summary>Icon wählen</summary>
+        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-grid"></div>
+      </details>
 
       <fieldset class="field day-field">
         <legend>Tag &amp; Planung</legend>
@@ -1144,7 +1164,7 @@
           </div>
           <p class="occurrence-scope-hint" aria-live="polite"></p>
           <div class="occurrence-actions" id="occurrenceActions" hidden>
-            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Diesen Termin überspringen</button>
+            <button type="button" class="btn btn-ghost btn-small" id="skipOccurrenceBtn">Termin stornieren</button>
             <button type="button" class="btn btn-ghost btn-small" id="endSeriesBtn">Serie ab hier beenden</button>
           </div>
         </div>
@@ -1244,6 +1264,7 @@
       </section>
 
       <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelTaskBtn" hidden></button>
         <button type="button" class="btn btn-ghost-danger" id="deleteTaskBtn" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
           <span id="deleteTaskLabel">Löschen</span>

@@ -31,6 +31,7 @@ function ideaAge(createdAt) {
 const ATLAS_MOSAIC_LIMIT = 240;
 
 function parentTaskStatus(task, todayKey) {
+  if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
   if (!task.day) return "unplanned";
   return task.day < todayKey ? "overdue" : "planned";
@@ -63,21 +64,21 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
   const tTitle = escapeHtml(task.title);
   const status = parentTaskStatus(task, todayKey);
   const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
-  const waiting = !task.done && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
+  const waiting = isOpen(task) && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
     const other = taskById(id);
-    return other && !other.done;
+    return other && isOpen(other);
   });
   return `
     <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-row-task="${tid}" data-task-title="${escapeHtml(fold(task.title))}">
-      <button type="button" class="linked-task-check" data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
+      <button type="button" class="linked-task-check" ${isCancelled(task) ? "disabled" : ""} data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${tTitle}</span>
+        <span class="goal-task-title linked-task-title">${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
-      ${!task.day && !task.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+      ${!task.day && isOpen(task) ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
     </li>`;
 }
 
@@ -184,7 +185,7 @@ function ideaRowMarkup(idea) {
   return `
     <li class="idea-row atlas-item ${idea.archived ? "is-archived" : ""} ${selected ? "is-selected" : ""}" data-idea-row="${id}">
       <button type="button" class="atlas-row idea-open" data-idea-select="${id}" aria-current="${selected ? "true" : "false"}" aria-describedby="idea-meta-${id}">
-        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${categoryIcon(idea.category || "sonstiges")}</span>
+        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${renderIcon(idea.icon) || categoryIcon(idea.category || "sonstiges")}</span>
         <span class="atlas-row-main">
           <strong>${title}</strong>
           <small class="idea-meta" id="idea-meta-${id}">${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</small>
@@ -213,6 +214,7 @@ function ideaDetailMarkup(idea) {
   const groups = [
     ["open", "Offen", openLinked],
     ["done", "Erledigt", doneLinked],
+    ["cancelled", "Storniert", state.tasks.filter((t) => t.ideaId === idea.id && isCancelled(t) && visibleTask(t))],
   ];
   const percent = linked.length ? Math.round((doneLinked.length / linked.length) * 100) : 0;
   return `
@@ -220,11 +222,11 @@ function ideaDetailMarkup(idea) {
       <button type="button" class="atlas-back" data-atlas-back="ideas"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ideen</button>
       <header class="atlas-card-head">
         <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
-        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${title}</button></h2>
+        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${renderIcon(idea.icon)}${title}</button></h2>
         ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
-      ${linked.length ? `
+      ${groups.some(([, , items]) => items.length) ? `
         <section class="atlas-progress" aria-label="Fortschritt: ${percent} Prozent">
           <div class="goal-progress-row"><span>${doneLinked.length} von ${linked.length} ${plural(linked.length, "Aufgabe", "Aufgaben")} erledigt</span><strong>${percent} %</strong></div>
           ${taskMosaicMarkup(linked)}
@@ -291,8 +293,8 @@ function renderIdeas() {
 }
 
 /** Adds a parked idea (with undo) and returns it. */
-function addIdea({ title, notes = "", category = null }) {
-  const idea = createIdea({ id: uid("idea"), title, notes, category });
+function addIdea({ title, icon = null, notes = "", category = null }) {
+  const idea = createIdea({ icon, id: uid("idea"), title, notes, category });
   if (!idea) return null;
   state.ideas = state.ideas || [];
   state.ideas.push(idea);
@@ -336,6 +338,7 @@ function openIdeaDialog(ideaId = null) {
   dom.ideaTitle.setCustomValidity("");
   dom.ideaDialogKicker.textContent = idea ? (idea.archived ? "Archivierte Idee" : "Idee") : "Idee parken";
   dom.ideaDialogHeading.textContent = idea ? "Idee ansehen und bearbeiten" : "Was geht dir durch den Kopf?";
+  setIconPicker("idea", idea?.icon);
   dom.ideaTitle.value = idea ? idea.title : "";
   dom.ideaNotes.value = idea ? idea.notes : "";
   dom.ideaCategory.value = idea && idea.category ? idea.category : "";
@@ -356,6 +359,6 @@ function openIdeaDialog(ideaId = null) {
 }
 
 function ideaFormSnapshot() {
-  return JSON.stringify([dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
+  return JSON.stringify([iconValue("idea"), dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
 }
 

@@ -16,10 +16,9 @@
  * (YYYY-MM-DD, local) and `now` (ms) are always passed in.
  */
 
-/** Upper bound for prerequisites per task; keeps the graph readable and the record small. */
-export const DEPENDENCY_LIMIT = 24;
+import { isCancelled, isOpen, isSettled } from "./state-model.js";
+export { DEPENDENCY_LIMIT, normalizeDependsOn } from "./state-model.js";
 
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const DAY_MS = 86400000;
 /** Changes within this window after creation/completion count as part of that event. */
 const SAME_EVENT_MS = 60000;
@@ -78,22 +77,6 @@ function weekStart(key) {
   return localDayKey(date.getTime());
 }
 
-/**
- * Cleans a stored `dependsOn` value: unique, valid IDs, never the task itself,
- * at most {@link DEPENDENCY_LIMIT}. Returns `null` for anything that is not an array.
- */
-export function normalizeDependsOn(raw, selfId = null) {
-  if (!Array.isArray(raw)) return null;
-  const seen = new Set();
-  const clean = [];
-  raw.forEach((value) => {
-    if (typeof value !== "string" || !ID_PATTERN.test(value) || value === selfId || seen.has(value)) return;
-    seen.add(value);
-    if (clean.length < DEPENDENCY_LIMIT) clean.push(value);
-  });
-  return clean;
-}
-
 /** IDs a task builds on (empty array when none). */
 export function dependencyIds(task) {
   return task && Array.isArray(task.dependsOn) ? task.dependsOn.filter((id) => typeof id === "string") : [];
@@ -132,6 +115,7 @@ export function parentTasks(parent, tasks) {
  * and still open; `unplanned` means no day yet.
  */
 export function taskStatus(task, todayKey) {
+  if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
   if (!task.day) return "unplanned";
   if (task.day < todayKey) return "overdue";
@@ -220,9 +204,13 @@ export function collectHistory(tasks, sessions, { now }) {
 export function buildTimeline(tasks, { todayKey, now }) {
   const createdDays = [];
   const doneDays = [];
+  const cancelledDays = [];
   tasks.forEach((task) => {
     const created = validStamp(task.createdAt);
-    if (created && created <= now) createdDays.push(localDayKey(created));
+    if (created && created <= now) {
+      createdDays.push(localDayKey(created));
+      if (isCancelled(task) && task.cancelledAt <= now) cancelledDays.push(localDayKey(Math.max(created, task.cancelledAt)));
+    }
     const completed = task.done ? validStamp(task.completedAt) : null;
     if (completed && completed <= now && (!created || completed >= created - SAME_EVENT_MS)) {
       doneDays.push(localDayKey(completed));
@@ -235,6 +223,8 @@ export function buildTimeline(tasks, { todayKey, now }) {
   const step = span > 180 ? 7 : 1;
   createdDays.sort();
   doneDays.sort();
+  cancelledDays.sort();
+  let removed = 0;
   const points = [];
   let ci = 0;
   let di = 0;
@@ -242,7 +232,8 @@ export function buildTimeline(tasks, { todayKey, now }) {
   for (;;) {
     while (ci < createdDays.length && createdDays[ci] <= key) ci += 1;
     while (di < doneDays.length && doneDays[di] <= key) di += 1;
-    points.push({ day: key, created: ci, done: di });
+    while (removed < cancelledDays.length && cancelledDays[removed] <= key) removed += 1;
+    points.push({ day: key, created: ci - removed, done: di });
     if (key >= todayKey) break;
     const next = addDays(key, step);
     key = next > todayKey ? todayKey : next;
@@ -391,13 +382,13 @@ export function dependencyChain(graph, id) {
 export function buildDashboardModel({ parent, tasks, sessions, todayKey, now }) {
   const own = parentTasks(parent, tasks);
   const byId = new Map((Array.isArray(tasks) ? tasks : []).map((task) => [task.id, task]));
-  const counts = { total: own.length, done: 0, open: 0, planned: 0, unplanned: 0, overdue: 0, blocked: 0, ready: 0 };
+  const counts = { total: own.filter((task) => !isCancelled(task)).length, done: 0, open: 0, planned: 0, unplanned: 0, overdue: 0, blocked: 0, ready: 0 };
   const items = own.map((task) => {
     const status = taskStatus(task, todayKey);
     const prerequisites = dependencyIds(task).filter((id) => byId.has(id));
-    const waitingOn = task.done ? [] : prerequisites.filter((id) => !byId.get(id).done);
-    counts[status === "done" ? "done" : status] += 1;
-    if (!task.done) {
+    const waitingOn = isSettled(task) ? [] : prerequisites.filter((id) => isOpen(byId.get(id)));
+    if (!isCancelled(task)) counts[status] += 1;
+    if (isOpen(task)) {
       counts.open += 1;
       if (waitingOn.length) counts.blocked += 1;
       else counts.ready += 1;
@@ -419,7 +410,7 @@ export function buildDashboardModel({ parent, tasks, sessions, todayKey, now }) 
     sessionCount += 1;
     if (typeof session.date === "string" && (!lastSessionDay || session.date > lastSessionDay)) lastSessionDay = session.date;
   });
-  const openEstimateMinutes = items.filter((item) => !item.task.done)
+  const openEstimateMinutes = items.filter((item) => isOpen(item.task))
     .reduce((sum, item) => sum + Math.max(0, Number(item.task.estimate) || 0), 0);
 
   const history = collectHistory(own, sessions, { now });
@@ -435,7 +426,7 @@ export function buildDashboardModel({ parent, tasks, sessions, todayKey, now }) 
   const lastEvent = history.events[0] || null;
 
   const nextUp = items
-    .filter((item) => !item.task.done && !item.waitingOn.length)
+    .filter((item) => isOpen(item.task) && !item.waitingOn.length)
     .sort((a, b) => {
       const rank = { overdue: 0, planned: 1, unplanned: 2 };
       if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];

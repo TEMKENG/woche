@@ -262,7 +262,25 @@ dom.occurrenceScope.addEventListener("change", (event) => {
   if (!input || !ui.editingId) return;
   openTaskDialog(ui.editingId, null, { scope: input.value });
 });
-dom.skipOccurrenceBtn.addEventListener("click", skipEditingOccurrence);
+const cancelTaskBtn = document.getElementById("cancelTaskBtn");
+[cancelTaskBtn, dom.skipOccurrenceBtn].forEach((button) => {
+  button.addEventListener("click", () => {
+    const id = ui.editingId;
+    closeTaskDialog();
+    changeCancellation(id, button.dataset.cancel === "true");
+  });
+});
+const hideCancelled = document.getElementById("hideCancelled");
+try {
+  hideCancelled.checked = localStorage.getItem("woche.hideCancelled") === "true";
+} catch { /* Storage may be disabled. */ }
+hideCancelled.addEventListener("change", () => {
+  try { localStorage.setItem("woche.hideCancelled", String(hideCancelled.checked)); } catch { /* Session only. */ }
+  renderAll();
+});
+function visibleTask(task) {
+  return !hideCancelled.checked || !isCancelled(task);
+}
 dom.endSeriesBtn.addEventListener("click", endSeriesAtEditingOccurrence);
 dom.repeatWindowStart.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
 dom.repeatWindowEnd.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
@@ -297,7 +315,7 @@ dom.dayTriageToggle.addEventListener("click", toggleTriageCollapsed);
 dom.completeTaskBtn.addEventListener("click", () => {
   const task = editingTaskOrNotify();
   if (!task) return;
-  const done = !task.done;
+  const done = isOpen(task);
   closeTaskDialog();
   if (done) requestTaskCompletion(task);
   else setTaskDone(task, false);

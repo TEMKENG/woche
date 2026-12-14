@@ -143,14 +143,16 @@ def test_skip_occurrence_with_undo_and_persistence(page):
     boot(page, make_state([karate()]), query="?view=week")
     page.click(f"#board [data-task-id='k~{FRI}'] .task-title")
     page.click("#skipOccurrenceBtn")
-    assert f"k~{FRI}" not in board_ids(page)
+    assert not page.errors, page.errors
+    assert stored(page)["tasks"][0]["repeat"]["occurrences"][FRI]["skipped"]
+    assert page.locator(f"#board .is-cancelled[data-task-id='k~{FRI}']").count() == 1
     page.reload()
-    assert f"k~{FRI}" not in board_ids(page)
+    assert "storniert" in page.locator(f"#board [data-task-id='k~{FRI}']").inner_text()
     assert stored(page)["tasks"][0]["repeat"]["occurrences"][FRI]["skipped"] is True
     page.evaluate(f"openTaskDialog('k~{MON}')")
     page.click("#skipOccurrenceBtn")
     page.locator(".toast-action").click()
-    assert f"k~{MON}" in board_ids(page)
+    assert page.locator(f"#board .is-cancelled[data-task-id='k~{MON}']").count() == 0
 
 
 def test_series_edit_does_not_rewrite_completed_occurrence(page):

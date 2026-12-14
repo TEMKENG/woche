@@ -103,36 +103,40 @@ function renderScope(task) {
       ? `Änderungen gelten nur für den Termin am ${formatDayLong(parseISODate(task.day))}.`
       : "Änderungen gelten für alle offenen Termine. Erledigte Termine behalten ihren Stand.";
   }
-  dom.skipOccurrenceBtn.disabled = Boolean(task.done || task.spent > 0);
-  dom.skipOccurrenceBtn.title = dom.skipOccurrenceBtn.disabled
-    ? "Erledigte oder bereits gebuchte Termine lassen sich nicht überspringen."
-    : "Nur diesen Termin auslassen";
+  dom.skipOccurrenceBtn.disabled = Boolean(task.done);
+  configureCancelButton(dom.skipOccurrenceBtn, task);
 }
 
-function skipEditingOccurrence() {
-  const task = ui.editingId ? taskById(ui.editingId) : null;
-  if (!task || !task.seriesId || task.done || task.spent > 0) return;
-  const series = taskSeries(task);
-  const key = task.occurrenceKey;
-  const previous = series.repeat.occurrences[key] ? { ...series.repeat.occurrences[key] } : null;
-  series.repeat.occurrences[key] = { ...(previous || { done: false, completedAt: null, spent: 0 }), skipped: true };
-  if (state.focusTaskId === task.id) state.focusTaskId = null;
+function configureCancelButton(button, task) {
+  button.textContent = isCancelled(task) ? "Reaktivieren" : "Stornieren";
+  button.title = isCancelled(task) ? "Wieder als offen einplanen" : "Bleibt sichtbar, zählt nicht zur Planung";
+  button.dataset.cancel = String(!isCancelled(task));
+}
+
+function changeCancellation(id, cancel) {
+  let task = taskById(id);
+  if (!task || (task.repeat && !task.seriesId) || task.done || isCancelled(task) === cancel) return;
+  if (cancel && state.activeTimer?.taskId === id) {
+    stopTimer({ silent: true });
+    task = taskById(id);
+    if (!isOpen(task)) return;
+  }
+  if (task.seriesId) task.skipped = cancel;
+  else task.cancelledAt = cancel ? Date.now() : null;
+  if (cancel && state.focusTaskId === id) state.focusTaskId = null;
   state.isDemo = false;
   saveState();
-  closeTaskDialog();
   renderAll();
-  showToast(`Termin am ${formatDayLong(parseISODate(task.day))} übersprungen.`, {
+  if (!cancel) {
+    showToast("Aufgabe reaktiviert.");
+    return;
+  }
+  const freed = state.tasks.filter((next) => isOpen(next) && next.dependsOn?.includes(id)
+    && next.dependsOn.every((key) => isSettled(taskById(key)))).length;
+  showToast(`Storniert. ${freed} ${plural(freed, "Folgeaufgabe", "Folgeaufgaben")} freigegeben.`, {
     label: "Rückgängig",
     duration: 6000,
-    action: () => {
-      const live = taskById(series.id);
-      if (!live || !live.repeat) return;
-      if (previous) live.repeat.occurrences[key] = previous;
-      else delete live.repeat.occurrences[key];
-      saveState();
-      renderAll();
-      showToast("Termin ist wieder da.");
-    },
+    action: () => changeCancellation(id, false),
   });
 }
 
@@ -180,6 +184,7 @@ function enterCloneMode() {
   dom.taskDialogHeading.textContent = "Kopie anlegen";
   dom.saveTaskBtn.textContent = "Kopie speichern";
   dom.deleteTaskBtn.hidden = true;
+  cancelTaskBtn.hidden = true;
   dom.duplicateTaskBtn.hidden = true;
   dom.completeTaskBtn.hidden = true;
   fillRepeatForm(null, ui.modalDay);

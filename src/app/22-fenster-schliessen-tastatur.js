@@ -98,20 +98,21 @@ function saveIdeaFromDialog(event) {
     return;
   }
   const category = dom.ideaCategory.value || parsed.category || null;
+  const icon = iconValue("idea");
   const notes = dom.ideaNotes.value.trim();
   const idea = ui.editingIdeaId ? ideaById(ui.editingIdeaId) : null;
   if (ui.editingIdeaId && !idea) {
     // Deleted in another tab meanwhile: keep the text as a new idea instead of losing it.
     closeIdeaDialog();
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
   closeIdeaDialog();
   if (!idea) {
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
-  Object.assign(idea, { title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
+  Object.assign(idea, { icon, title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
   saveState();
   renderAll();
   showToast("Idee gespeichert.");

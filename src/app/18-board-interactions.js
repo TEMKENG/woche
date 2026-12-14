@@ -5,7 +5,7 @@
 function setTaskDone(task, done, event, options = {}) {
   if (!task) return;
   const currentTask = taskById(task.id);
-  if (!currentTask) return;
+  if (!currentTask || isCancelled(currentTask)) return;
   task = currentTask;
 
   if (done && state.activeTimer && state.activeTimer.taskId === task.id) {
@@ -105,7 +105,7 @@ function closeCompleteTaskDialog() {
 function requestTaskCompletion(task, event = null) {
   if (!task) return;
   const currentTask = taskById(task.id);
-  if (!currentTask) return;
+  if (!currentTask || isCancelled(currentTask)) return;
   if (currentTask.done) {
     setTaskDone(currentTask, false, event);
     return;
@@ -157,7 +157,7 @@ function confirmTaskCompletion(event) {
   event.preventDefault();
   if (ui.completingBusy) return;
   const task = ui.completingTaskId ? taskById(ui.completingTaskId) : null;
-  if (!task || task.done) {
+  if (!task || isSettled(task)) {
     closeCompleteTaskDialog();
     return;
   }

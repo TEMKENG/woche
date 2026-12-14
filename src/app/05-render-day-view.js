@@ -7,8 +7,8 @@ function renderDayView() {
   const dayKey = isoDate(day);
   const today = isoDate(new Date());
   const isToday = dayKey === today;
-  const tasks = tasksForDay(dayKey);
-  const openTasks = tasks.filter((task) => !task.done);
+  const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
+  const openTasks = tasks.filter((task) => isOpen(task));
   const doneTasks = tasks.filter((task) => task.done);
   const focusSeconds = trackedOn([dayKey]);
   const plannedSeconds = tasks.reduce((total, task) => total + (task.estimate * 60), 0);
@@ -46,6 +46,14 @@ function renderDayView() {
   renderGapPilot(dayKey, tasks);
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
+  const cancelled = tasksForDay(dayKey).filter((task) => isCancelled(task) && visibleTask(task));
+  if (cancelled.length) {
+    if (!openTasks.length) dom.dayTaskList.innerHTML = "";
+    dom.dayTaskList.insertAdjacentHTML("beforeend", cancelled.map((task) => `
+      <button type="button" class="day-task is-cancelled" data-day-edit-id="${escapeHtml(task.id)}">
+        <span>${renderIcon(task.icon)}${escapeHtml(task.title)} · storniert</span>
+      </button>`).join(""));
+  }
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
   // The day has its own focus search box; it must not wait for the week view to be drawn.
   renderFocusSearch();
@@ -59,7 +67,7 @@ function renderDayStrip(selectedDay) {
 
   dom.dayStrip.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
-    const tasks = tasksForDay(dayKey);
+    const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
     const done = tasks.filter((task) => task.done).length;
     const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
     const isSelected = dayKey === selectedKey;
@@ -119,7 +127,7 @@ function renderDayFocusSelect(selected) {
   if (!dom.dayFocusTaskSelect) return;
   const dayKey = isoDate(ui.anchor);
   const isToday = dayKey === isoDate(new Date());
-  const dayTasks = tasksForDay(dayKey).filter((task) => !task.done);
+  const dayTasks = tasksForDay(dayKey).filter((task) => isOpen(task));
   const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
   const groups = [];
   if (activeTask && !dayTasks.some((task) => task.id === activeTask.id)) {
@@ -203,13 +211,13 @@ function dayTaskMarkup(task) {
       <div class="day-task-body">
         <div class="day-task-kicker">
           ${timeChip(task)}
-          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${escapeHtml(category.label)}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
-        <h3>${escapeHtml(task.title)}</h3>
+        <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
@@ -259,7 +267,7 @@ function renderDayTasks(openTasks, doneTasks) {
         <div class="day-done-item">
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
-            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
+            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${renderIcon(task.icon)}${escapeHtml(task.title)}</strong></button>
             <span>${escapeHtml(category.label)} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>

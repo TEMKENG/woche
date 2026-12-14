@@ -1,4 +1,6 @@
 // GENERIERT aus src/app/*.js – nicht hier bearbeiten. Teil ändern, dann `npm run build`.
+import { importSource, taskSchema, ideaSchema, sessionSchema, ID_PATTERN } from "./validation.js";
+import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
   MONTHS,
@@ -32,6 +34,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
 import { buildCategoryIndex, fold, parseQuickEntry } from "./quick-entry.js";
@@ -1053,7 +1056,7 @@ function prepareTaskIndex() {
 
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      expandSeries(task, days[0], days[days.length - 1]).forEach(({ key, day }) => {
+      expandSeries(task, days[0], days[days.length - 1], true).forEach(({ key, day }) => {
         tasksByDate.get(day).push(createTaskOccurrence(task, key));
       });
     } else if (tasksByDate.has(task.day)) {
@@ -1084,7 +1087,7 @@ function tasksInRange(fromKey, toKey) {
   for (let day = parseISODate(fromKey); isoDate(day) <= toKey; day = addDays(day, 1)) result.set(isoDate(day), []);
   state.tasks.forEach((task) => {
     if (task.repeat) {
-      expandSeries(task, fromKey, toKey).forEach(({ key, day }) => {
+      expandSeries(task, fromKey, toKey, true).forEach(({ key, day }) => {
         if (result.has(day)) result.get(day).push(createTaskOccurrence(task, key));
       });
     } else if (result.has(task.day)) {
@@ -1125,6 +1128,7 @@ function createTaskOccurrence(series, key) {
   return {
     id,
     seriesId: series.id,
+    get icon() { return series.icon ?? null; },
     occurrenceKey: key,
     createdAt: series.createdAt,
     repeat: series.repeat,
@@ -1144,6 +1148,14 @@ function createTaskOccurrence(series, key) {
       tidy();
     },
     get moved() { return Boolean(getRecord() && getRecord().day); },
+    get skipped() { return Boolean(getRecord()?.skipped); },
+    set skipped(value) {
+      if (value) ensureRecord().skipped = true;
+      else if (getRecord()) {
+        delete getRecord().skipped;
+        tidy();
+      }
+    },
     get done() { return Boolean(getRecord() && getRecord().done); },
     set done(done) {
       if (done) {
@@ -1246,7 +1258,7 @@ function guardFocusable(task) {
   const today = isoDate(new Date());
   if (isFocusable(task, today)) return true;
   const reason = focusBlockReason(task, today);
-  if (task && !task.done && !task.seriesId && !task.repeat) {
+  if (task && isOpen(task) && !task.seriesId && !task.repeat) {
     showToast(reason, { label: "Auf heute legen", action: () => planTaskForToday(task.id) });
   } else {
     showToast(reason);
@@ -1258,7 +1270,7 @@ function guardFocusable(task) {
 function planTaskForToday(taskId) {
   const task = taskById(taskId);
   const today = isoDate(new Date());
-  if (!task || task.done || task.repeat || task.seriesId || task.day === today) return;
+  if (!task || isSettled(task) || task.repeat || task.seriesId || task.day === today) return;
   if (task.day < today) {
     moveLeftover(task, today, `„${task.title}“ auf heute geholt.`);
     return;
@@ -1387,7 +1399,7 @@ function renderWeekChrome() {
 }
 
 function renderHero() {
-  const tasks = weekTasks();
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
   const done = tasks.filter((task) => task.done).length;
   const open = tasks.length - done;
   const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
@@ -1412,8 +1424,8 @@ function renderDayView() {
   const dayKey = isoDate(day);
   const today = isoDate(new Date());
   const isToday = dayKey === today;
-  const tasks = tasksForDay(dayKey);
-  const openTasks = tasks.filter((task) => !task.done);
+  const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
+  const openTasks = tasks.filter((task) => isOpen(task));
   const doneTasks = tasks.filter((task) => task.done);
   const focusSeconds = trackedOn([dayKey]);
   const plannedSeconds = tasks.reduce((total, task) => total + (task.estimate * 60), 0);
@@ -1451,6 +1463,14 @@ function renderDayView() {
   renderGapPilot(dayKey, tasks);
   renderDayFocus(tasks);
   renderDayTasks(openTasks, doneTasks);
+  const cancelled = tasksForDay(dayKey).filter((task) => isCancelled(task) && visibleTask(task));
+  if (cancelled.length) {
+    if (!openTasks.length) dom.dayTaskList.innerHTML = "";
+    dom.dayTaskList.insertAdjacentHTML("beforeend", cancelled.map((task) => `
+      <button type="button" class="day-task is-cancelled" data-day-edit-id="${escapeHtml(task.id)}">
+        <span>${renderIcon(task.icon)}${escapeHtml(task.title)} · storniert</span>
+      </button>`).join(""));
+  }
   renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeconds, progress);
   // The day has its own focus search box; it must not wait for the week view to be drawn.
   renderFocusSearch();
@@ -1464,7 +1484,7 @@ function renderDayStrip(selectedDay) {
 
   dom.dayStrip.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
-    const tasks = tasksForDay(dayKey);
+    const tasks = tasksForDay(dayKey).filter((task) => !isCancelled(task));
     const done = tasks.filter((task) => task.done).length;
     const progress = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
     const isSelected = dayKey === selectedKey;
@@ -1524,7 +1544,7 @@ function renderDayFocusSelect(selected) {
   if (!dom.dayFocusTaskSelect) return;
   const dayKey = isoDate(ui.anchor);
   const isToday = dayKey === isoDate(new Date());
-  const dayTasks = tasksForDay(dayKey).filter((task) => !task.done);
+  const dayTasks = tasksForDay(dayKey).filter((task) => isOpen(task));
   const activeTask = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
   const groups = [];
   if (activeTask && !dayTasks.some((task) => task.id === activeTask.id)) {
@@ -1608,13 +1628,13 @@ function dayTaskMarkup(task) {
       <div class="day-task-body">
         <div class="day-task-kicker">
           ${timeChip(task)}
-          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${categoryIcon(task.category)}${escapeHtml(category.label)}</span>
+          <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
           ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
-        <h3>${escapeHtml(task.title)}</h3>
+        <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
         ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
@@ -1664,7 +1684,7 @@ function renderDayTasks(openTasks, doneTasks) {
         <div class="day-done-item">
           <span class="day-done-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <div class="day-done-body">
-            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${escapeHtml(task.title)}</strong></button>
+            <button type="button" class="day-done-open" data-day-edit-id="${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${renderIcon(task.icon)}${escapeHtml(task.title)}</strong></button>
             <span>${escapeHtml(category.label)} · ${seconds > 0 ? formatTracked(seconds) : "ohne erfasste Zeit"}</span>
             ${seconds > 0 ? "" : `<button type="button" class="log-time-link" data-log-time-id="${escapeHtml(task.id)}">Zeit eintragen</button>`}
           </div>
@@ -1712,8 +1732,8 @@ function renderDayBalance(tasks, doneTasks, openTasks, focusSeconds, plannedSeco
    -------------------------------------------------------------------------- */
 
 function renderFocus() {
-  const tasks = weekTasks();
-  const openTasks = tasks.filter((task) => !task.done);
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
+  const openTasks = tasks.filter((task) => isOpen(task));
   const todayKey = isoDate(new Date());
   // Only today's open tasks can be picked; rendering never changes the stored focus.
   const todayTasks = todayFocusCandidates();
@@ -1870,7 +1890,7 @@ function focusSearchBoxes() {
 /** Open tasks the search of a panel looks through: the shown day or the shown week. */
 function focusSearchCandidates(scope) {
   const tasks = scope === "day" ? tasksForDay(isoDate(ui.anchor)) : weekTasks();
-  return tasks.filter((task) => !task.done);
+  return tasks.filter((task) => isOpen(task));
 }
 
 function renderFocusSearch() {
@@ -1961,7 +1981,7 @@ function clearFocusSearch({ refocus = null } = {}) {
 
 function pickFocusResult(taskId, box = null) {
   const task = taskById(taskId);
-  if (!task || task.done || state.activeTimer) return;
+  if (!task || isSettled(task) || state.activeTimer) return;
   if (!guardFocusable(task)) return;
   state.focusTaskId = task.id;
   ui.focusQuery = "";
@@ -2015,7 +2035,7 @@ function calendarTitle(days) {
 
 /** Open single task on a past day. Series occurrences are never "left over": the next one replaces them. */
 function isOverdue(task, todayKey) {
-  return Boolean(task && !task.done && !task.seriesId && isISODate(task.day) && task.day < todayKey);
+  return Boolean(task && isOpen(task) && !task.seriesId && isISODate(task.day) && task.day < todayKey);
 }
 
 /** Every-day series fill every month cell; the month view folds them into one line. */
@@ -2028,6 +2048,7 @@ function calendarTaskLabel(task) {
   if (isFixed(task)) parts.unshift(timeRangeLabel(task));
   if (task.priority === "high") parts.push("hohe Priorität");
   if (task.seriesId) parts.push("wiederkehrend");
+  if (isCancelled(task)) parts.push("storniert");
   if (task.done) parts.push("erledigt");
   return parts.join(", ");
 }
@@ -2036,6 +2057,7 @@ function renderCalendar() {
   if (!dom.calendarView) return;
   const days = calendarRange();
   const byDay = tasksInRange(days[0], days[days.length - 1]);
+  byDay.forEach((tasks, day) => byDay.set(day, tasks.filter(visibleTask)));
   const todayKey = isoDate(new Date());
   dom.calendarLabel.textContent = calendarTitle(days);
   dom.calendarKw.textContent = ui.calendarMode === "month" ? "Monat" : `KW ${getISOWeek(parseISODate(days[0]))}`;
@@ -2075,12 +2097,12 @@ function renderCalendar() {
 
 function calendarChip(task, todayKey) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
-  const classes = ["cal-chip", task.done ? "is-done" : "", isOverdue(task, todayKey) ? "is-overdue" : ""].join(" ");
+  const classes = ["cal-chip", isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : "", isOverdue(task, todayKey) ? "is-overdue" : ""].join(" ");
   return `
     <button type="button" class="${classes}" style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" draggable="true"
       title="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? " – überfällig" : ""}" aria-label="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? ", überfällig" : ""}">
       <span class="cal-chip-dot" aria-hidden="true"></span>
-      <span class="cal-chip-title">${escapeHtml(task.title)}</span>
+      <span class="cal-chip-title">${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
       ${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}
       ${task.seriesId ? '<span class="cal-repeat" aria-hidden="true">↻</span>' : ""}
     </button>`;
@@ -2128,7 +2150,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
       const conflict = block.conflicts.length
         ? ` – überschneidet sich mit ${block.conflicts.map((id) => `„${titles.get(id)}“`).join(", ")}` : "";
       const overdue = isOverdue(task, todayKey);
-      const classes = ["cal-event", task.done ? "is-done" : "", overdue ? "is-overdue" : "", conflict ? "has-conflict" : "",
+      const classes = ["cal-event", isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : "", overdue ? "is-overdue" : "", conflict ? "has-conflict" : "",
         block.end - block.start <= 30 ? "is-short" : ""].join(" ");
       return `
         <button type="button" class="${classes}" data-cal-task="${escapeHtml(task.id)}" draggable="true"
@@ -2136,7 +2158,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
           title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}${escapeHtml(conflict)}"
           aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}${escapeHtml(conflict)}">
           <span class="cal-event-time">${escapeHtml(timeRangeLabel(task))}${task.seriesId ? ' <span aria-hidden="true">↻</span>' : ""}${conflict ? ' <span class="cal-conflict-mark" aria-hidden="true">⚠</span>' : ""}</span>
-          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${escapeHtml(task.title)}</span>
+          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
         </button>`;
     }).join("");
     const nowLine = day === todayKey && nowMinutes >= range.start * 60 && nowMinutes <= range.end * 60
@@ -2165,18 +2187,18 @@ function renderCalendarMonth(days, byDay, todayKey) {
   const cells = days.map((day) => {
     const date = parseISODate(day);
     const all = byDay.get(day) || [];
-    const daily = all.filter(isDailySeries);
-    const items = all.filter((task) => !isDailySeries(task));
+    const daily = all.filter((task) => !isCancelled(task) && isDailySeries(task));
+    const items = all.filter((task) => isCancelled(task) || !isDailySeries(task));
     const dailyLine = daily.length
       ? `<button type="button" class="cal-item is-daily" data-cal-goto="${day}" title="${escapeHtml(daily.map((task) => `${task.time ? `${task.time} ` : ""}${task.title}`).join(", "))}">
           <i aria-hidden="true"></i><span>↻ ${daily.length} täglich</span></button>` : "";
     const shown = items.slice(0, 3).map((task) => {
       const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
       const overdue = isOverdue(task, todayKey);
-      return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
+      return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
         style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}"
         aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}">
-        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${escapeHtml(task.title)}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
+        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
       </button>`;
     }).join("");
     const more = items.length > 3 ? `<button type="button" class="cal-more" data-cal-goto="${day}">+ ${items.length - 3} weitere</button>` : "";
@@ -2253,24 +2275,25 @@ function taskCardMarkup(task, index) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
   const seconds = getTaskSeconds(task);
   const isActive = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
-  const actual = (seconds > 0 || isActive) && !task.done
+  const actual = (seconds > 0 || isActive) && isOpen(task)
     ? `<span class="task-actual ${isActive ? "is-live" : ""}" data-task-elapsed="${escapeHtml(task.id)}" title="Erfasste Fokuszeit">${formatTracked(seconds)}</span>`
-    : (seconds > 0 && task.done
+    : (seconds > 0 && isSettled(task)
       ? `<span class="task-actual" title="Erfasste Fokuszeit">${formatTracked(seconds)}</span>`
       : "");
 
   return `
     <article
-      class="task-card ${isFixed(task) ? "is-fixed" : ""} ${task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
+      class="task-card ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
-      draggable="true"
-      aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – ${task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
+      draggable="${!isCancelled(task)}"
+      aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – ${isCancelled(task) ? "storniert" : task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
     >
       <div class="task-top">
         <button
           type="button"
+          ${isCancelled(task) ? "disabled" : ""}
           class="task-check ${task.done ? "is-checked" : ""}"
           data-check-id="${escapeHtml(task.id)}"
           aria-label="${task.done ? "Als offen markieren" : "Als erledigt markieren"}"
@@ -2283,14 +2306,14 @@ function taskCardMarkup(task, index) {
         ${task.seriesId ? repeatBadge(task, true) : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         ${wandererBadge(task, true)}
-        ${!task.done ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
+        ${isOpen(task) ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
           <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
         </button>` : ""}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
       </div>
-      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${escapeHtml(task.title)}</h3>
+      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</h3>
       <div class="task-meta">
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
@@ -2311,7 +2334,8 @@ function renderBoard() {
 
   dom.board.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
-    const dayTasks = tasksForDay(dayKey);
+    const visibleTasks = tasksForDay(dayKey).filter(visibleTask);
+    const dayTasks = visibleTasks.filter((task) => !isCancelled(task));
     const doneCount = dayTasks.filter((task) => task.done).length;
     const estimateSeconds = dayTasks.reduce((total, task) => total + (task.estimate * 60), 0);
     const progress = dayTasks.length ? Math.round((doneCount / dayTasks.length) * 100) : 0;
@@ -2329,8 +2353,8 @@ function renderBoard() {
         ? `Auslastung: knapp (${formatDuration(load.loadMinutes * 60, "short")} offen)`
         : (load.openCount ? `Auslastung: passt (${formatDuration(load.loadMinutes * 60, "short")} offen)` : "Noch frei"));
 
-    const cards = dayTasks.map((task, index) => taskCardMarkup(task, index)).join("");
-    const empty = !dayTasks.length
+    const cards = visibleTasks.map((task, index) => taskCardMarkup(task, index)).join("");
+    const empty = !visibleTasks.length
       ? `<div class="day-empty"><span>Nichts geplant</span><small>Platz für etwas Neues</small></div>`
       : "";
 
@@ -2409,7 +2433,7 @@ function currentForecast() {
   const openByDay = {};
   days.forEach((day) => {
     openByDay[day] = tasksForDay(day)
-      .filter((task) => !task.done)
+      .filter((task) => isOpen(task))
       .map((task) => ({ id: task.id, category: task.category, estimate: task.estimate, spent: Number(task.spent) || 0 }));
   });
   return { calibration, capacity, forecast: forecastWeek({ days, openByDay, todayKey, calibration, capacity }) };
@@ -2652,7 +2676,7 @@ function gapPilotModel(dayKey, tasks) {
   const frame = cached ? cached.frame : loadDayFrame();
   const now = isToday ? (cached ? cached.nowMinutes : minutesNow()) : null;
   const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
-  const blocks = tasks.filter(isFixed).map(blockOf);
+  const blocks = tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf);
 
   // A running timer on a flexible task keeps the user busy until its realistic end.
   const running = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
@@ -2664,7 +2688,7 @@ function gapPilotModel(dayKey, tasks) {
   }
 
   const gaps = computeGaps({ blocks, frame, now });
-  const flexible = tasks.filter((task) => !isFixed(task) && !task.done);
+  const flexible = tasks.filter((task) => !isFixed(task) && isOpen(task));
   const next = gaps[0] || null;
   const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
@@ -2754,7 +2778,7 @@ function renderGapPilot(dayKey, tasks) {
 
 function pickGapSuggestion(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   if (state.activeTimer) {
     showToast("Der Timer läuft noch – erst stoppen, dann die nächste Aufgabe wählen.");
     return;
@@ -2778,7 +2802,7 @@ function pickGapSuggestion(taskId) {
 function deadlineModel() {
   const todayKey = isoDate(new Date());
   const days = deadlineDays(state.tasks, todayKey);
-  const withDeadline = state.tasks.filter((task) => hasDeadline(task) && !task.done);
+  const withDeadline = state.tasks.filter((task) => hasDeadline(task) && isOpen(task));
   if (!withDeadline.length) return new Map();
 
   const calibration = buildCalibration(state.tasks);
@@ -2790,13 +2814,13 @@ function deadlineModel() {
     const byDay = tasksInRange(days[0], days[days.length - 1]);
     days.forEach((day) => {
       const tasks = byDay.get(day) || [];
-      const fixed = tasks.filter((task) => isFixed(task) && !task.done);
+      const fixed = tasks.filter((task) => isFixed(task) && isOpen(task));
       const gaps = computeGaps({ blocks: fixed.map(blockOf), frame, now: day === todayKey ? minutesNow() : null });
       const gapMinutes = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
       const fixedMinutes = fixed.reduce((sum, task) => sum + task.estimate, 0);
       // Flexible work already planned that day, except tasks with a deadline: those are being planned here.
       const plannedMinutes = tasks
-        .filter((task) => !isFixed(task) && !task.done && !hasDeadline(task))
+        .filter((task) => !isFixed(task) && isOpen(task) && !hasDeadline(task))
         .reduce((sum, task) => sum + neededMinutes({ ...task, spent: getTaskSeconds(task) }, calibration), 0);
       usableByDay.set(day, usableMinutes({ gapMinutes, fixedMinutes, plannedMinutes, capacityMinutes }));
     });
@@ -2824,7 +2848,7 @@ function kippText(entry, { short = false } = {}) {
 
 /** The quiet line on a task in the day list. */
 function deadlineMeta(task) {
-  if (!hasDeadline(task) || task.done) return "";
+  if (!hasDeadline(task) || isSettled(task)) return "";
   const entry = ui.deadlines.get(task.id);
   if (!entry) return "";
   const urgent = needsAttention(entry);
@@ -2980,7 +3004,7 @@ function snapshotPlacement(tasks) {
 function restorePlacement(previous, movedTo = null) {
   previous.forEach(({ id, day, time = null, deferrals }) => {
     const task = state.tasks.find((item) => item.id === id);
-    if (!task || task.done) return;
+    if (!task || isSettled(task)) return;
     if (movedTo && movedTo.get(id) !== task.day) return;
     task.day = day;
     task.time = day ? time : null;
@@ -3000,7 +3024,7 @@ function openTasksByDay(days) {
         const occurrence = createTaskOccurrence(task, key);
         if (!occurrence.done && result[day]) result[day].push(occurrence);
       });
-    } else if (!task.done && result[task.day]) {
+    } else if (isOpen(task) && result[task.day]) {
       result[task.day].push(task);
     }
   });
@@ -3316,7 +3340,8 @@ function buildReviewSummary(tasks, done, focusSeconds) {
 }
 
 function renderReview() {
-  const tasks = weekTasks();
+  const tasks = weekTasks().filter((task) => !isCancelled(task));
+  document.getElementById("reviewCancelled").textContent = `${weekTasks().length - tasks.length} storniert`;
   const doneTasks = tasks.filter((task) => task.done);
   const openCount = tasks.length - doneTasks.length;
   const focusSeconds = weekFocusSeconds();
@@ -3601,13 +3626,14 @@ function syncOvertime(task, percent) {
       duration: 8000,
       action: () => {
         const current = taskById(task.id);
-        if (current && !current.done) requestTaskCompletion(current);
+        if (current && isOpen(current)) requestTaskCompletion(current);
       },
     });
   }
 }
 
 const FIELD_LABELS = {
+  icon: "Icon",
   title: "Titel",
   notes: "Notiz",
   day: "Tag",
@@ -4134,7 +4160,7 @@ function handleRhythmClick(event) {
 function setTaskDone(task, done, event, options = {}) {
   if (!task) return;
   const currentTask = taskById(task.id);
-  if (!currentTask) return;
+  if (!currentTask || isCancelled(currentTask)) return;
   task = currentTask;
 
   if (done && state.activeTimer && state.activeTimer.taskId === task.id) {
@@ -4234,7 +4260,7 @@ function closeCompleteTaskDialog() {
 function requestTaskCompletion(task, event = null) {
   if (!task) return;
   const currentTask = taskById(task.id);
-  if (!currentTask) return;
+  if (!currentTask || isCancelled(currentTask)) return;
   if (currentTask.done) {
     setTaskDone(currentTask, false, event);
     return;
@@ -4286,7 +4312,7 @@ function confirmTaskCompletion(event) {
   event.preventDefault();
   if (ui.completingBusy) return;
   const task = ui.completingTaskId ? taskById(ui.completingTaskId) : null;
-  if (!task || task.done) {
+  if (!task || isSettled(task)) {
     closeCompleteTaskDialog();
     return;
   }
@@ -4549,7 +4575,7 @@ function renderMoveDetail(task, evaluation) {
 
 function unscheduleTask(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done || task.repeat || task.seriesId) return false;
+  if (!task || isSettled(task) || task.repeat || task.seriesId) return false;
   if (!task.goalId && !task.ideaId) return false;
   if (!isISODate(task.day)) return false;
 
@@ -4572,7 +4598,7 @@ function unscheduleTask(taskId) {
 function renderMoveDialog() {
   if (!dom.moveDialog || !dom.moveDialog.open || !ui.movingTaskId) return;
   const task = taskById(ui.movingTaskId);
-  if (!task || task.done) {
+  if (!task || isSettled(task)) {
     closeMoveDialog();
     return;
   }
@@ -4668,7 +4694,7 @@ function previewMoveDay(dayKey, { updateCustom = true } = {}) {
 
 function openMoveDialog(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done || !dom.moveDialog) return;
+  if (!task || isSettled(task) || !dom.moveDialog) return;
   const hasDay = isISODate(task.day);
   ui.movingTaskId = task.id;
   ui.moveWeekAnchor = hasDay ? parseISODate(task.day) : new Date();
@@ -4707,6 +4733,7 @@ function taskDialogDraft() {
     priority: dom.taskPriority.value || "normal",
     spent: task && !ui.cloneMode ? getTaskSeconds(task) : 0,
     done: Boolean(task && !ui.cloneMode && task.done),
+    cancelledAt: task && !ui.cloneMode && isCancelled(task) ? (task.cancelledAt ?? 0) : null,
     deadline,
     repeat: isSeries ? { frequency: dom.taskRepeat.value } : null,
   };
@@ -4719,7 +4746,7 @@ function renderTaskDialogImpact() {
     return;
   }
   const draft = taskDialogDraft();
-  if (draft.done) {
+  if (isSettled(draft)) {
     dom.taskImpactHint.hidden = true;
     return;
   }
@@ -4751,7 +4778,7 @@ function renderTaskDialogImpact() {
 
 function applyBoardDragImpact(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   const ctx = getPlanningContext();
   const days = weekDays().map(isoDate);
   const map = evaluateWeekTargets(ctx, task, days);
@@ -4784,7 +4811,7 @@ function clearBoardDragImpact() {
 
 function applyDayStripDragImpact(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   const ctx = getPlanningContext();
   const days = weekDays(atNoon(ui.anchor)).map(isoDate);
   const map = evaluateWeekTargets(ctx, task, days);
@@ -4906,7 +4933,7 @@ function toggleTimer() {
 }
 
 function activateFocusTask(task) {
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   if (!(state.activeTimer && state.activeTimer.taskId === task.id) && !guardFocusable(task)) return;
 
   if (state.activeTimer) {
@@ -4955,6 +4982,7 @@ function ideaAge(createdAt) {
 const ATLAS_MOSAIC_LIMIT = 240;
 
 function parentTaskStatus(task, todayKey) {
+  if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
   if (!task.day) return "unplanned";
   return task.day < todayKey ? "overdue" : "planned";
@@ -4987,21 +5015,21 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
   const tTitle = escapeHtml(task.title);
   const status = parentTaskStatus(task, todayKey);
   const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
-  const waiting = !task.done && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
+  const waiting = isOpen(task) && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
     const other = taskById(id);
-    return other && !other.done;
+    return other && isOpen(other);
   });
   return `
     <li class="goal-task-item linked-task-item ${task.done ? "is-done" : ""} ${!task.day ? "is-unscheduled" : ""} is-${status}" data-row-task="${tid}" data-task-title="${escapeHtml(fold(task.title))}">
-      <button type="button" class="linked-task-check" data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
+      <button type="button" class="linked-task-check" ${isCancelled(task) ? "disabled" : ""} data-${prefix}-complete-task="${tid}" aria-label="${escapeHtml(task.done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`)}" aria-pressed="${task.done}">
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${tTitle}</span>
+        <span class="goal-task-title linked-task-title">${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
-      ${!task.day && !task.done ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
+      ${!task.day && isOpen(task) ? `<button type="button" class="triage-btn is-quiet linked-task-plan" data-${prefix}-schedule-task="${tid}" aria-label="„${tTitle}“ einplanen">Einplanen</button>` : ""}
     </li>`;
 }
 
@@ -5108,7 +5136,7 @@ function ideaRowMarkup(idea) {
   return `
     <li class="idea-row atlas-item ${idea.archived ? "is-archived" : ""} ${selected ? "is-selected" : ""}" data-idea-row="${id}">
       <button type="button" class="atlas-row idea-open" data-idea-select="${id}" aria-current="${selected ? "true" : "false"}" aria-describedby="idea-meta-${id}">
-        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${categoryIcon(idea.category || "sonstiges")}</span>
+        <span class="atlas-glyph" ${category ? `style="--cat:${category.color};--cat-ink:${category.ink}"` : ""} aria-hidden="true">${renderIcon(idea.icon) || categoryIcon(idea.category || "sonstiges")}</span>
         <span class="atlas-row-main">
           <strong>${title}</strong>
           <small class="idea-meta" id="idea-meta-${id}">${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</small>
@@ -5137,6 +5165,7 @@ function ideaDetailMarkup(idea) {
   const groups = [
     ["open", "Offen", openLinked],
     ["done", "Erledigt", doneLinked],
+    ["cancelled", "Storniert", state.tasks.filter((t) => t.ideaId === idea.id && isCancelled(t) && visibleTask(t))],
   ];
   const percent = linked.length ? Math.round((doneLinked.length / linked.length) * 100) : 0;
   return `
@@ -5144,11 +5173,11 @@ function ideaDetailMarkup(idea) {
       <button type="button" class="atlas-back" data-atlas-back="ideas"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ideen</button>
       <header class="atlas-card-head">
         <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
-        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${title}</button></h2>
+        <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${renderIcon(idea.icon)}${title}</button></h2>
         ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
-      ${linked.length ? `
+      ${groups.some(([, , items]) => items.length) ? `
         <section class="atlas-progress" aria-label="Fortschritt: ${percent} Prozent">
           <div class="goal-progress-row"><span>${doneLinked.length} von ${linked.length} ${plural(linked.length, "Aufgabe", "Aufgaben")} erledigt</span><strong>${percent} %</strong></div>
           ${taskMosaicMarkup(linked)}
@@ -5215,8 +5244,8 @@ function renderIdeas() {
 }
 
 /** Adds a parked idea (with undo) and returns it. */
-function addIdea({ title, notes = "", category = null }) {
-  const idea = createIdea({ id: uid("idea"), title, notes, category });
+function addIdea({ title, icon = null, notes = "", category = null }) {
+  const idea = createIdea({ icon, id: uid("idea"), title, notes, category });
   if (!idea) return null;
   state.ideas = state.ideas || [];
   state.ideas.push(idea);
@@ -5260,6 +5289,7 @@ function openIdeaDialog(ideaId = null) {
   dom.ideaTitle.setCustomValidity("");
   dom.ideaDialogKicker.textContent = idea ? (idea.archived ? "Archivierte Idee" : "Idee") : "Idee parken";
   dom.ideaDialogHeading.textContent = idea ? "Idee ansehen und bearbeiten" : "Was geht dir durch den Kopf?";
+  setIconPicker("idea", idea?.icon);
   dom.ideaTitle.value = idea ? idea.title : "";
   dom.ideaNotes.value = idea ? idea.notes : "";
   dom.ideaCategory.value = idea && idea.category ? idea.category : "";
@@ -5280,7 +5310,7 @@ function openIdeaDialog(ideaId = null) {
 }
 
 function ideaFormSnapshot() {
-  return JSON.stringify([dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
+  return JSON.stringify([iconValue("idea"), dom.ideaTitle.value.trim(), dom.ideaNotes.value.trim(), dom.ideaCategory.value]);
 }
 
 /* --------------------------------------------------------------------------
@@ -5383,20 +5413,21 @@ function saveIdeaFromDialog(event) {
     return;
   }
   const category = dom.ideaCategory.value || parsed.category || null;
+  const icon = iconValue("idea");
   const notes = dom.ideaNotes.value.trim();
   const idea = ui.editingIdeaId ? ideaById(ui.editingIdeaId) : null;
   if (ui.editingIdeaId && !idea) {
     // Deleted in another tab meanwhile: keep the text as a new idea instead of losing it.
     closeIdeaDialog();
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
   closeIdeaDialog();
   if (!idea) {
-    addIdea({ title: parsed.title, notes, category });
+    addIdea({ title: parsed.title, notes, category, icon });
     return;
   }
-  Object.assign(idea, { title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
+  Object.assign(idea, { icon, title: parsed.title, notes: notes.slice(0, 500), category, updatedAt: Date.now() });
   saveState();
   renderAll();
   showToast("Idee gespeichert.");
@@ -5780,7 +5811,7 @@ function goalRowMarkup(entry, runway) {
       <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
         <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
         <span class="atlas-row-main">
-          <strong>${escapeHtml(goal.title)}</strong>
+          <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
           <small>${meta}</small>
         </span>
         <span class="atlas-row-pct">${flag}${progress.total ? `${progress.percent}%` : "–"}</span>
@@ -5816,6 +5847,7 @@ function goalCardMarkup(goal, runway = null) {
     ["planned", "Eingeplant", open.filter((t) => t.day)],
     ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
     ["done", "Erledigt", done],
+    ["cancelled", "Storniert", state.tasks.filter((t) => t.goalId === goal.id && isCancelled(t) && visibleTask(t))],
   ];
 
   return `
@@ -5827,7 +5859,7 @@ function goalCardMarkup(goal, runway = null) {
           ${catChip}
           ${targetChip}
         </div>
-        <h2 class="atlas-title goal-card-title">${title}</h2>
+        <h2 class="atlas-title goal-card-title">${renderIcon(goal.icon)}${title}</h2>
         ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
@@ -5843,7 +5875,7 @@ function goalCardMarkup(goal, runway = null) {
         ${allLinked.length ? taskMosaicMarkup(allLinked) : `<div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div class="goal-progress-fill" style="width:0%"></div></div>`}
       </section>
       ${runwaySummaryMarkup(goal, runway)}
-      ${allLinked.length ? `
+      ${groups.some(([, , items]) => items.length) ? `
         <div class="atlas-task-tools">
           ${taskFilterMarkup(goal.id, allLinked.length)}
           <button type="button" class="triage-btn copy-titles" data-copy-titles="${id}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Aufgabentitel kopieren</button>
@@ -5882,9 +5914,9 @@ function renderGoals() {
   if (dom.goalsStats) {
     const activeGoals = allGoals.filter((goal) => (goal.goalStatus || "active") === "active");
     const activeIds = new Set(activeGoals.map((goal) => goal.id));
-    const activeTasks = (state.tasks || []).filter((task) => activeIds.has(task.goalId));
+    const activeTasks = (state.tasks || []).filter((task) => !isCancelled(task) && activeIds.has(task.goalId));
     const doneTasks = activeTasks.filter((task) => task.done).length;
-    const unplanned = activeTasks.filter((task) => !task.done && !task.day).length;
+    const unplanned = activeTasks.filter((task) => isOpen(task) && !task.day).length;
     dom.goalsStats.innerHTML = statsMarkup([
       ["Aktive Ziele", activeGoals.length],
       ["Offene Aufgaben", activeTasks.length - doneTasks, unplanned ? `${unplanned} ohne Tag` : ""],
@@ -6056,6 +6088,7 @@ function openGoalDialog(goalId = null) {
   dom.goalTitle.setCustomValidity("");
   dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : "Neues Ziel";
   dom.goalDialogHeading.textContent = goal ? goal.title : "Woran möchtest du länger arbeiten?";
+  setIconPicker("goal", goal?.icon);
   dom.goalTitle.value = goal ? goal.title : "";
   dom.goalNotes.value = goal ? goal.notes : "";
   dom.goalCategory.value = goal && goal.category ? goal.category : "";
@@ -6091,6 +6124,7 @@ function saveGoalFromDialog(event) {
 
   const existing = ui.editingGoalId ? goalById(ui.editingGoalId) : null;
   if (existing) {
+    existing.icon = iconValue("goal");
     existing.title = title;
     existing.notes = notes;
     existing.category = category;
@@ -6099,7 +6133,7 @@ function saveGoalFromDialog(event) {
     existing.archived = goalStatus === "archived";
     existing.updatedAt = Date.now();
   } else {
-    const created = createGoal({ id: uid("goal"), title, notes, category, goalStatus, targetDate });
+    const created = createGoal({ icon: iconValue("goal"), id: uid("goal"), title, notes, category, goalStatus, targetDate });
     if (created) {
       state.ideas = state.ideas || [];
       state.ideas.push(created);
@@ -6571,6 +6605,52 @@ document.addEventListener("input", (event) => {
   applyParentTaskFilter(input.closest(".atlas-detail"));
 });
 
+// The key is kept independently of the search, including keys from newer clients.
+function iconValue(kind) {
+  return document.getElementById(`${kind}Icon`).dataset.key || null;
+}
+
+function setIconPicker(kind, key, hidden = false) {
+  const picker = document.getElementById(`${kind}Icon`);
+  picker.hidden = hidden;
+  picker.open = false;
+  picker.dataset.key = key || "";
+  const summary = picker.querySelector("summary");
+  const symbol = renderIcon(key);
+  summary.innerHTML = `${symbol}Icon wählen: ${symbol ? ICONS[key].label : key ? "unbekannt" : "kein Icon"}`;
+  picker.querySelector("input").value = "";
+  picker.querySelector(".icon-grid").replaceChildren();
+}
+
+for (const kind of ["task", "idea", "goal"]) {
+  const picker = document.getElementById(`${kind}Icon`);
+  const search = picker.querySelector("input");
+  const grid = picker.querySelector(".icon-grid");
+  const draw = () => {
+    const term = search.value.trim().toLowerCase();
+    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords }]) =>
+      `${key} ${label} ${keywords}`.toLowerCase().includes(term))
+      .map(([key, { label }]) => `<button type="button" data-icon="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === iconValue(kind)}">${renderIcon(key)}</button>`).join("");
+  };
+  picker.addEventListener("toggle", () => {
+    if (!picker.open) return;
+    draw();
+    search.focus();
+  });
+  search.addEventListener("input", draw);
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    grid.querySelector("button")?.click();
+  });
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-icon]");
+    if (!button) return;
+    setIconPicker(kind, button.dataset.icon);
+    picker.querySelector("summary").focus();
+  });
+}
+
 /* --------------------------------------------------------------------------
    Task dialog
    -------------------------------------------------------------------------- */
@@ -6760,7 +6840,7 @@ function renderDayOrigin() {
   if (!dom.taskDayOrigin) return;
   const task = ui.editingId ? taskById(ui.editingId) : null;
   const today = isoDate(new Date());
-  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
+  const overdue = Boolean(task && !task.seriesId && !task.repeat && isOpen(task) && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
   dom.taskDayOrigin.hidden = !overdue;
   if (!overdue) return;
   const moved = ui.modalDay !== task.day;
@@ -6880,10 +6960,17 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.deleteTaskBtn.hidden = !task || cloning;
   dom.deleteTaskLabel.textContent = isSeries ? "Serie löschen" : "Löschen";
   dom.duplicateTaskBtn.hidden = !task || cloning;
-  dom.completeTaskBtn.hidden = !task || cloning;
+  dom.completeTaskBtn.hidden = !task || cloning || isCancelled(task);
+  cancelTaskBtn.hidden = !task || cloning || isSeries || task.done;
+  if (task && !cloning && isCancelled(task)) {
+    dom.taskDialogKicker.textContent = task.seriesId ? "Termin storniert"
+      : `Storniert am ${new Date(task.cancelledAt).toLocaleDateString("de-DE")}`;
+  }
+  configureCancelButton(cancelTaskBtn, task);
 
   // A single occurrence shows its own values; the series scope shows the series.
   const source = ui.editScope === "occurrence" || cloning ? task : series;
+  setIconPicker("task", (source || fromGoal || fromIdeaTask || fromIdea)?.icon, ui.editScope === "occurrence");
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
   dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");
@@ -7102,36 +7189,40 @@ function renderScope(task) {
       ? `Änderungen gelten nur für den Termin am ${formatDayLong(parseISODate(task.day))}.`
       : "Änderungen gelten für alle offenen Termine. Erledigte Termine behalten ihren Stand.";
   }
-  dom.skipOccurrenceBtn.disabled = Boolean(task.done || task.spent > 0);
-  dom.skipOccurrenceBtn.title = dom.skipOccurrenceBtn.disabled
-    ? "Erledigte oder bereits gebuchte Termine lassen sich nicht überspringen."
-    : "Nur diesen Termin auslassen";
+  dom.skipOccurrenceBtn.disabled = Boolean(task.done);
+  configureCancelButton(dom.skipOccurrenceBtn, task);
 }
 
-function skipEditingOccurrence() {
-  const task = ui.editingId ? taskById(ui.editingId) : null;
-  if (!task || !task.seriesId || task.done || task.spent > 0) return;
-  const series = taskSeries(task);
-  const key = task.occurrenceKey;
-  const previous = series.repeat.occurrences[key] ? { ...series.repeat.occurrences[key] } : null;
-  series.repeat.occurrences[key] = { ...(previous || { done: false, completedAt: null, spent: 0 }), skipped: true };
-  if (state.focusTaskId === task.id) state.focusTaskId = null;
+function configureCancelButton(button, task) {
+  button.textContent = isCancelled(task) ? "Reaktivieren" : "Stornieren";
+  button.title = isCancelled(task) ? "Wieder als offen einplanen" : "Bleibt sichtbar, zählt nicht zur Planung";
+  button.dataset.cancel = String(!isCancelled(task));
+}
+
+function changeCancellation(id, cancel) {
+  let task = taskById(id);
+  if (!task || (task.repeat && !task.seriesId) || task.done || isCancelled(task) === cancel) return;
+  if (cancel && state.activeTimer?.taskId === id) {
+    stopTimer({ silent: true });
+    task = taskById(id);
+    if (!isOpen(task)) return;
+  }
+  if (task.seriesId) task.skipped = cancel;
+  else task.cancelledAt = cancel ? Date.now() : null;
+  if (cancel && state.focusTaskId === id) state.focusTaskId = null;
   state.isDemo = false;
   saveState();
-  closeTaskDialog();
   renderAll();
-  showToast(`Termin am ${formatDayLong(parseISODate(task.day))} übersprungen.`, {
+  if (!cancel) {
+    showToast("Aufgabe reaktiviert.");
+    return;
+  }
+  const freed = state.tasks.filter((next) => isOpen(next) && next.dependsOn?.includes(id)
+    && next.dependsOn.every((key) => isSettled(taskById(key)))).length;
+  showToast(`Storniert. ${freed} ${plural(freed, "Folgeaufgabe", "Folgeaufgaben")} freigegeben.`, {
     label: "Rückgängig",
     duration: 6000,
-    action: () => {
-      const live = taskById(series.id);
-      if (!live || !live.repeat) return;
-      if (previous) live.repeat.occurrences[key] = previous;
-      else delete live.repeat.occurrences[key];
-      saveState();
-      renderAll();
-      showToast("Termin ist wieder da.");
-    },
+    action: () => changeCancellation(id, false),
   });
 }
 
@@ -7179,6 +7270,7 @@ function enterCloneMode() {
   dom.taskDialogHeading.textContent = "Kopie anlegen";
   dom.saveTaskBtn.textContent = "Kopie speichern";
   dom.deleteTaskBtn.hidden = true;
+  cancelTaskBtn.hidden = true;
   dom.duplicateTaskBtn.hidden = true;
   dom.completeTaskBtn.hidden = true;
   fillRepeatForm(null, ui.modalDay);
@@ -7422,6 +7514,7 @@ function sortedEntries(taskId) {
 function renderTimeLog() {
   const task = timeLogTask();
   dom.timeLog.hidden = !task;
+  document.getElementById("timeLogForm").hidden = isCancelled(task);
   if (!task) return;
 
   const entries = sortedEntries(task.id);
@@ -7571,7 +7664,7 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
+const DIALOG_FIELDS = ["icon", "title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
 const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
@@ -7583,6 +7676,7 @@ function dialogRecordValues(task, scope) {
     title: source.title,
     notes: source.notes || "",
     day: source.day,
+    icon: source.icon ?? null,
     category: source.category,
     priority: source.priority,
     estimate: source.estimate,
@@ -7603,6 +7697,7 @@ function dialogFormValues() {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
     day: scheduled ? ui.modalDay : null,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate,
@@ -7901,6 +7996,7 @@ function saveTaskFromForm(event) {
     title,
     notes: dom.taskNotes.value.trim(),
     day: effectiveDay,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate: clamp(estimateValue, 1, 600),
@@ -7953,7 +8049,7 @@ function saveTaskFromForm(event) {
 
   if (task) {
     const target = taskSeries(taskById(ui.editingId));
-    if (!payload.repeat && !target.repeat && !target.done && payload.day && payload.day !== target.day) {
+    if (!payload.repeat && !target.repeat && isOpen(target) && payload.day && payload.day !== target.day) {
       // Rescheduling a leftover from the dialog wanders it like the triage does.
       Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
     }
@@ -8172,36 +8268,10 @@ async function quitApp() {
 }
 
 function prepareImport(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error("Die Datei enthält kein woche.-Datenobjekt.");
-  }
-  if (payload.app !== undefined && payload.app !== "woche") {
-    throw new Error("Diese Datei stammt nicht aus woche.");
-  }
-
-  const source = payload.state && typeof payload.state === "object" ? payload.state : payload;
-  const version = payload.version ?? source.version;
-  if (version !== undefined && Number(version) !== 1) {
-    throw new Error("Diese Exportversion wird nicht unterstützt.");
-  }
-  if (!Array.isArray(source.tasks)) {
-    throw new Error("Der Export enthält keine gültige Aufgabenliste.");
-  }
-  if (source.sessions !== undefined && !Array.isArray(source.sessions)) {
-    throw new Error("Der Export enthält keine gültige Zeiterfassungsliste.");
-  }
-  // Older exports have no ideas at all; that is fine and gives an empty inbox.
-  if (source.ideas !== undefined && !Array.isArray(source.ideas)) {
-    throw new Error("Der Export enthält keine gültige Ideenliste.");
-  }
-
-  if (source.categoryDefinitions !== undefined && !Array.isArray(source.categoryDefinitions)) {
-    throw new Error("Der Export enthält keine gültige Kategorienliste.");
-  }
-
+  const source = importSource(payload);
   const validGoalOrIdeaIds = new Set(
     (Array.isArray(source.ideas) ? source.ideas : [])
-      .filter((item) => item && typeof item.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.id))
+      .filter((item) => ideaSchema.safeParse(item).success)
       .map((item) => item.id),
   );
 
@@ -8211,10 +8281,10 @@ function prepareImport(payload) {
       (typeof task?.goalId === "string" && validGoalOrIdeaIds.has(task.goalId))
       || (typeof task?.ideaId === "string" && validGoalOrIdeaIds.has(task.ideaId))
     );
-    if (!task || typeof task.title !== "string" || !task.title.trim() || (!isISODate(task.day) && !hasParent)) {
+    if (!taskSchema.safeParse(task).success || (!isISODate(task.day) && !hasParent)) {
       throw new Error("Mindestens eine Aufgabe hat keinen gültigen Titel oder Tag.");
     }
-    if (typeof task.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(task.id)) {
+    if (typeof task.id === "string" && ID_PATTERN.test(task.id)) {
       if (taskIds.has(task.id)) throw new Error("Der Export enthält doppelte Aufgaben-IDs.");
       taskIds.add(task.id);
     }
@@ -8235,8 +8305,7 @@ function prepareImport(payload) {
   };
 
   for (const session of source.sessions || []) {
-    if (!session || !findTaskReference(session.taskId)
-      || !Number.isFinite(Number(session.seconds)) || Number(session.seconds) <= 0) {
+    if (!sessionSchema.safeParse(session).success || !findTaskReference(session.taskId)) {
       throw new Error("Mindestens eine Zeiterfassung ist unvollständig oder gehört zu keiner Aufgabe.");
     }
   }
@@ -8246,7 +8315,7 @@ function prepareImport(payload) {
     const activeTask = activeReference && activeReference.task;
     const activeDay = activeReference && activeReference.occurrence
       ? activeReference.day
-      : (activeTask.repeat ? activeTask.day : null);
+      : (activeTask?.repeat ? activeTask.day : null);
     const occurrence = activeDay && activeTask.repeat
       ? activeTask.repeat.occurrences && activeTask.repeat.occurrences[activeDay]
       : null;
@@ -8345,7 +8414,7 @@ dom.importPreviewForm.addEventListener("submit", (event) => {
     settleDeviceFields();
   }
   state.isDemo = false;
-  const firstOpenTask = state.tasks.find((task) => !task.done) || null;
+  const firstOpenTask = state.tasks.find((task) => isOpen(task)) || null;
   state.focusTaskId = state.focusTaskId || (firstOpenTask
     ? (firstOpenTask.repeat
       ? `${firstOpenTask.id}~${nextOccurrenceKey(firstOpenTask, isoDate(new Date())) || firstOpenTask.day}`
@@ -9115,7 +9184,25 @@ dom.occurrenceScope.addEventListener("change", (event) => {
   if (!input || !ui.editingId) return;
   openTaskDialog(ui.editingId, null, { scope: input.value });
 });
-dom.skipOccurrenceBtn.addEventListener("click", skipEditingOccurrence);
+const cancelTaskBtn = document.getElementById("cancelTaskBtn");
+[cancelTaskBtn, dom.skipOccurrenceBtn].forEach((button) => {
+  button.addEventListener("click", () => {
+    const id = ui.editingId;
+    closeTaskDialog();
+    changeCancellation(id, button.dataset.cancel === "true");
+  });
+});
+const hideCancelled = document.getElementById("hideCancelled");
+try {
+  hideCancelled.checked = localStorage.getItem("woche.hideCancelled") === "true";
+} catch { /* Storage may be disabled. */ }
+hideCancelled.addEventListener("change", () => {
+  try { localStorage.setItem("woche.hideCancelled", String(hideCancelled.checked)); } catch { /* Session only. */ }
+  renderAll();
+});
+function visibleTask(task) {
+  return !hideCancelled.checked || !isCancelled(task);
+}
 dom.endSeriesBtn.addEventListener("click", endSeriesAtEditingOccurrence);
 dom.repeatWindowStart.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
 dom.repeatWindowEnd.addEventListener("input", () => dom.repeatWindowEnd.setCustomValidity(""));
@@ -9150,7 +9237,7 @@ dom.dayTriageToggle.addEventListener("click", toggleTriageCollapsed);
 dom.completeTaskBtn.addEventListener("click", () => {
   const task = editingTaskOrNotify();
   if (!task) return;
-  const done = !task.done;
+  const done = isOpen(task);
   closeTaskDialog();
   if (done) requestTaskCompletion(task);
   else setTaskDone(task, false);
@@ -9357,7 +9444,7 @@ document.addEventListener("keydown", (event) => {
     const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
     const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;
     const candidate = (focusedId && taskById(focusedId)) || getFocusTask();
-    if (candidate && !candidate.done) {
+    if (candidate && isOpen(candidate)) {
       event.preventDefault();
       openMoveDialog(candidate.id);
     }

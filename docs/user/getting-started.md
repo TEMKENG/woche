@@ -95,7 +95,7 @@ Sobald du mit deinen eigenen Aufgaben starten möchtest:
 
 ### Tagesrahmen festlegen
 
-Der [Lückenlotse](planning-and-calendar.md#lückenlotse-was-passt-in-die-nächste-freie-lücke) rechnet standardmäßig zwischen **07:00 und 22:00 Uhr** mit freier Zeit. Wenn dein Tag früher beginnt oder früher endet, klicke in der Tagesansicht im Lückenlotsen auf **Tagesrahmen 07:00–22:00** und stelle Beginn und Ende nach deinem Rhythmus ein.
+Der [Lückenlotse](planning-and-calendar.md#luckenlotse-was-passt-in-die-nachste-freie-lucke) rechnet standardmäßig zwischen **07:00 und 22:00 Uhr** mit freier Zeit. Wenn dein Tag früher beginnt oder früher endet, klicke in der Tagesansicht im Lückenlotsen auf **Tagesrahmen 07:00–22:00** und stelle Beginn und Ende nach deinem Rhythmus ein.
 
 ---
 

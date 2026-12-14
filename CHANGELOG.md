@@ -18,7 +18,19 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Documentation
+
+- **Handbücher und API-Referenz:** Stornieren, Icons, Zod und der lokale Doku-Start sind beschrieben. GitHub Pages erzeugt die Referenz beim Build neu und prüft interne Sprungziele.
+
+### Improved
+
+- **Datenprüfung:** Zod prüft lokal gespeicherte Daten und Importe nach gemeinsamen Regeln, damit ungültige Einträge erkannt und ältere Sicherungen weiterhin gelesen werden.
+
 ### Added
+
+- **Icons:** 80 offline verfügbare Symbole für Aufgaben, Ziele und Ideen. Neue Aufgaben übernehmen das Symbol ihrer Vorlage als unabhängige Kopie.
+
+- **Aufgaben stornieren:** Einzelaufgaben und Serientermine bleiben sichtbar und reaktivierbar, geben Folgeaufgaben frei und zählen separat im Rückblick. Ältere Clients zeigen stornierte Einzelaufgaben offen und überspringen stornierte Termine.
 
 - **Hinweis auf neue Versionen in der App:** Ist der Desktop-Updater nicht aktiv (Android, unsignierte Builds), fragt `woche.` beim Start die neueste GitHub-Version ab und zeigt bei Bedarf einen Hinweis mit **„Herunterladen“**, der die Release-Seite öffnet (`js/release-check.js`, `tauri-plugin-opener` mit Freigabe nur für `github.com/TEMKENG/woche`, CSP erlaubt `api.github.com`). Im Browser und offline passiert nichts. Geräte mit 0.1.1 oder älter bekommen den Hinweis noch nicht.
 - **Android-Update direkt aus der App:** Auf Android lädt **„Update laden“** im Versionshinweis die neue `.apk` direkt aus dem Release, statt nur die Release-Seite zu öffnen. Android fragt dann einmal „Aktualisieren?“, die App wird drüberinstalliert und die Daten bleiben erhalten. Voraussetzung ist ein fester Android-Keystore in den GitHub-Secrets, den `scripts/android-keystore-einrichten.ps1` einmalig anlegt und hinterlegt; ohne ihn warnt der Release-Workflow jetzt sichtbar, weil die APK dann mit einem Einmal-Schlüssel signiert wird und sich nicht drüberinstallieren lässt.
@@ -28,6 +40,8 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 - **Kleinere Quelldateien für schnellere und günstigere Agentenarbeit:** Der Controller `js/app.js` (408 KB) und `styles.css` (215 KB) liegen jetzt in 35 bzw. 32 thematischen Teilen unter `src/app/` und `src/styles/`; `npm run build` verkettet sie unverändert zu den bisherigen Dateien, Pre-Commit-Hook und Quality-Workflow prüfen die Übereinstimmung. Das Laufzeitverhalten ist byteidentisch.
 
 ### Documentation
+
+- Sieben herstellerunabhängige Checklisten unter `skills/` führen vom Aufgaben-Router direkt zu den relevanten Dateien und Prüfungen.
 
 - **Kompakte Agentenregeln:** `AGENTS.md` und `agent.md` mit Aufgaben-Router, Symbolindex `src/INDEX.md`, gezielter Testauswahl (`npm run test:affected`) und drei Skills unter `.claude/skills/` (Änderung, Tagesabschluss, Cloud/Gerät); Detailverträge in `docs/developer/vertraege.md`, Sitzungsprotokoll aus `agent.md` entfernt.
 

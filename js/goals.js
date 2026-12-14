@@ -9,7 +9,7 @@
  *
  * Pure module: no DOM access, no storage access, no implicit clock.
  */
-import { CATEGORIES, GOAL_STATUSES, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
+import { isCancelled, CATEGORIES, GOAL_STATUSES, IDEA_NOTES_MAX, IDEA_TITLE_MAX, normalizeIdea } from "./state-model.js";
 import { isISODate } from "./date-utils.js";
 import { fold } from "./quick-entry.js";
 import { categoryFilter, passesCategoryFilter, splitCategoryQuery } from "./category-search.js";
@@ -75,6 +75,7 @@ export function createGoal({
   id,
   title,
   notes = "",
+  icon = null,
   category = null,
   goalStatus = "active",
   targetDate = null,
@@ -85,6 +86,7 @@ export function createGoal({
     id,
     title: String(title || "").trim().slice(0, IDEA_TITLE_MAX),
     notes: String(notes || "").slice(0, IDEA_NOTES_MAX),
+    icon,
     category,
     kind: "goal",
     goalStatus: status,
@@ -143,7 +145,7 @@ export function convertIdeaToGoal(idea, now = Date.now()) {
  */
 export function goalTasks(goalId, tasks) {
   if (!goalId || !Array.isArray(tasks)) return { open: [], done: [], all: [] };
-  const all = tasks.filter((task) => task && task.goalId === goalId);
+  const all = tasks.filter((task) => task && !isCancelled(task) && task.goalId === goalId);
   const open = [];
   const done = [];
   all.forEach((task) => (task.done ? done : open).push(task));
@@ -236,11 +238,12 @@ export function sortGoals(goals) {
  * Produces prefill fields for the task dialog when creating a task from a goal.
  *
  * @param {object} goal - Source goal record.
- * @returns {{ goalId: string, category: string }} Task draft defaults.
+ * @returns {{ goalId: string, icon: string | null, category: string }} Task draft defaults.
  */
 export function taskDraftFromGoal(goal) {
   return {
     goalId: goal.id,
+    icon: goal.icon ?? null,
     category: goal.category || "sonstiges",
   };
 }

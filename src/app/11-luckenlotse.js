@@ -37,7 +37,7 @@ function gapPilotModel(dayKey, tasks) {
   const frame = cached ? cached.frame : loadDayFrame();
   const now = isToday ? (cached ? cached.nowMinutes : minutesNow()) : null;
   const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
-  const blocks = tasks.filter(isFixed).map(blockOf);
+  const blocks = tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf);
 
   // A running timer on a flexible task keeps the user busy until its realistic end.
   const running = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
@@ -49,7 +49,7 @@ function gapPilotModel(dayKey, tasks) {
   }
 
   const gaps = computeGaps({ blocks, frame, now });
-  const flexible = tasks.filter((task) => !isFixed(task) && !task.done);
+  const flexible = tasks.filter((task) => !isFixed(task) && isOpen(task));
   const next = gaps[0] || null;
   const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
@@ -139,7 +139,7 @@ function renderGapPilot(dayKey, tasks) {
 
 function pickGapSuggestion(taskId) {
   const task = taskById(taskId);
-  if (!task || task.done) return;
+  if (!task || isSettled(task)) return;
   if (state.activeTimer) {
     showToast("Der Timer läuft noch – erst stoppen, dann die nächste Aufgabe wählen.");
     return;

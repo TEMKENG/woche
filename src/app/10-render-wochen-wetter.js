@@ -46,7 +46,7 @@ function currentForecast() {
   const openByDay = {};
   days.forEach((day) => {
     openByDay[day] = tasksForDay(day)
-      .filter((task) => !task.done)
+      .filter((task) => isOpen(task))
       .map((task) => ({ id: task.id, category: task.category, estimate: task.estimate, spent: Number(task.spent) || 0 }));
   });
   return { calibration, capacity, forecast: forecastWeek({ days, openByDay, todayKey, calibration, capacity }) };

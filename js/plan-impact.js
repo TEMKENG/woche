@@ -1,3 +1,4 @@
+import { isOpen } from "./state-model.js";
 import { addDays, isISODate, isoDate, parseISODate } from "./date-utils.js";
 import { blockOf, isFixed, layoutBlocks, timeRangeLabel } from "./calendar.js";
 import { computeGaps, DEFAULT_FRAME, neededMinutes } from "./free-time.js";
@@ -102,7 +103,7 @@ export function expandTasksByDay(tasks, fromKey, toKey) {
 }
 
 function computeDayStats(dayKey, dayTasks, { todayKey, frame, nowMinutes, calibration, capacityMinutes, spentOf }) {
-  const openTasks = (dayTasks || []).filter((task) => task && !task.done);
+  const openTasks = (dayTasks || []).filter((task) => task && isOpen(task));
   const fixedTasks = openTasks.filter(isFixed);
   const openFlexTasks = openTasks.filter((task) => !isFixed(task));
   const fixedBlocks = fixedTasks.map((task) => ({ id: task.id, title: task.title, task, ...blockOf(task) }));
@@ -189,7 +190,7 @@ export function buildPlanningContext({
     usableByDay.set(dayKey, stats.usableForDeadlines);
   });
 
-  const openDeadlineTasks = (Array.isArray(tasks) ? tasks : []).filter((task) => hasDeadline(task) && !task.done);
+  const openDeadlineTasks = (Array.isArray(tasks) ? tasks : []).filter((task) => hasDeadline(task) && isOpen(task));
   const deadlines = openDeadlineTasks.length && isISODate(todayKey)
     ? planDeadlines({
       tasks: openDeadlineTasks,
@@ -284,7 +285,7 @@ export function findTimeConflicts(context, { id = null, time, estimate = 30 }, t
   const candidateBlock = blockOf({ time, estimate });
   if (!candidateBlock) return [];
   const existingFixed = tasksForContextDay(context, targetDay)
-    .filter((task) => task && !task.done && isFixed(task) && task.id !== id);
+    .filter((task) => task && isOpen(task) && isFixed(task) && task.id !== id);
   const blocks = [
     { id: CANDIDATE_ID, ...candidateBlock },
     ...existingFixed.map((task) => ({ id: task.id, ...blockOf(task) })),
@@ -300,8 +301,8 @@ export function findTimeConflicts(context, { id = null, time, estimate = 30 }, t
 
 function projectDayWithout(context, dayKey, excludeId, addedTask = null) {
   const baseTasks = tasksForContextDay(context, dayKey)
-    .filter((task) => task && !task.done && task.id !== excludeId);
-  if (addedTask && !addedTask.done) baseTasks.push(addedTask);
+    .filter((task) => task && isOpen(task) && task.id !== excludeId);
+  if (addedTask && isOpen(addedTask)) baseTasks.push(addedTask);
   return computeDayStats(dayKey, baseTasks, context);
 }
 
@@ -319,7 +320,7 @@ function computeDeadlineRipples(context, { excludeId, sourceDay, targetDay, cand
   }
   const nextTasks = context.openDeadlineTasks.filter((task) => task.id !== excludeId);
   const candidateKey = excludeId || CANDIDATE_ID;
-  if (effectiveDeadline && !candidateTask.done) {
+  if (effectiveDeadline && isOpen(candidateTask)) {
     nextTasks.push({ ...candidateTask, id: candidateKey });
   }
   const nextDeadlines = planDeadlines({

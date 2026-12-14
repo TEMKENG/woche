@@ -9,7 +9,7 @@
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
+const DIALOG_FIELDS = ["icon", "title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
 const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
@@ -21,6 +21,7 @@ function dialogRecordValues(task, scope) {
     title: source.title,
     notes: source.notes || "",
     day: source.day,
+    icon: source.icon ?? null,
     category: source.category,
     priority: source.priority,
     estimate: source.estimate,
@@ -41,6 +42,7 @@ function dialogFormValues() {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
     day: scheduled ? ui.modalDay : null,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate,
@@ -339,6 +341,7 @@ function saveTaskFromForm(event) {
     title,
     notes: dom.taskNotes.value.trim(),
     day: effectiveDay,
+    icon: iconValue("task"),
     category: dom.taskCategory.value,
     priority: dom.taskPriority.value,
     estimate: clamp(estimateValue, 1, 600),
@@ -391,7 +394,7 @@ function saveTaskFromForm(event) {
 
   if (task) {
     const target = taskSeries(taskById(ui.editingId));
-    if (!payload.repeat && !target.repeat && !target.done && payload.day && payload.day !== target.day) {
+    if (!payload.repeat && !target.repeat && isOpen(target) && payload.day && payload.day !== target.day) {
       // Rescheduling a leftover from the dialog wanders it like the triage does.
       Object.assign(payload, applyDeferral(target, payload.day, isoDate(new Date())));
     }

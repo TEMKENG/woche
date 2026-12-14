@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-bundles.mjs",
-    "build:check": "node scripts/build-bundles.mjs --check",
+    "build": "node scripts/build-validation.mjs && node scripts/build-bundles.mjs",
+    "build:check": "node scripts/build-validation.mjs --check && node scripts/build-bundles.mjs --check",
     "test:affected": "node scripts/affected-tests.mjs",
     "test:smoke": "python -m pytest tests/test_flows.py tests/test_server.py -q -x --no-header -p no:cacheprovider",
-    "lint": "eslint -c tests/eslint.config.mjs js",
+    "lint": "eslint -c tests/eslint.config.mjs js src/validation.js",
     "secret-scan": "secretlint \"**/*.{js,mjs,html,css,ps1,py,md,json,yml,yaml}\"",
-    "prepare:frontend": "node scripts/build-bundles.mjs --check && node scripts/prepare-frontend.mjs",
+    "prepare:frontend": "npm run build:check && node scripts/prepare-frontend.mjs",
     "docs:api": "node scripts/generate-api-docs.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "changelog:day": "node scripts/changelog-day.mjs",
@@ -24,8 +24,10 @@
     "@eslint/js": "^10.0.1",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@tauri-apps/cli": "^2.13.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
-    "secretlint": "^14.1.0"
+    "secretlint": "^14.1.0",
+    "zod": "4.6.7"
   }
 }

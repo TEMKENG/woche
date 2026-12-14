@@ -1,3 +1,49 @@
+// The key is kept independently of the search, including keys from newer clients.
+function iconValue(kind) {
+  return document.getElementById(`${kind}Icon`).dataset.key || null;
+}
+
+function setIconPicker(kind, key, hidden = false) {
+  const picker = document.getElementById(`${kind}Icon`);
+  picker.hidden = hidden;
+  picker.open = false;
+  picker.dataset.key = key || "";
+  const summary = picker.querySelector("summary");
+  const symbol = renderIcon(key);
+  summary.innerHTML = `${symbol}Icon wählen: ${symbol ? ICONS[key].label : key ? "unbekannt" : "kein Icon"}`;
+  picker.querySelector("input").value = "";
+  picker.querySelector(".icon-grid").replaceChildren();
+}
+
+for (const kind of ["task", "idea", "goal"]) {
+  const picker = document.getElementById(`${kind}Icon`);
+  const search = picker.querySelector("input");
+  const grid = picker.querySelector(".icon-grid");
+  const draw = () => {
+    const term = search.value.trim().toLowerCase();
+    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords }]) =>
+      `${key} ${label} ${keywords}`.toLowerCase().includes(term))
+      .map(([key, { label }]) => `<button type="button" data-icon="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === iconValue(kind)}">${renderIcon(key)}</button>`).join("");
+  };
+  picker.addEventListener("toggle", () => {
+    if (!picker.open) return;
+    draw();
+    search.focus();
+  });
+  search.addEventListener("input", draw);
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    grid.querySelector("button")?.click();
+  });
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-icon]");
+    if (!button) return;
+    setIconPicker(kind, button.dataset.icon);
+    picker.querySelector("summary").focus();
+  });
+}
+
 /* --------------------------------------------------------------------------
    Task dialog
    -------------------------------------------------------------------------- */
@@ -187,7 +233,7 @@ function renderDayOrigin() {
   if (!dom.taskDayOrigin) return;
   const task = ui.editingId ? taskById(ui.editingId) : null;
   const today = isoDate(new Date());
-  const overdue = Boolean(task && !task.seriesId && !task.repeat && !task.done && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
+  const overdue = Boolean(task && !task.seriesId && !task.repeat && isOpen(task) && isISODate(task.day) && task.day < today && isISODate(ui.modalDay));
   dom.taskDayOrigin.hidden = !overdue;
   if (!overdue) return;
   const moved = ui.modalDay !== task.day;
@@ -307,10 +353,17 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   dom.deleteTaskBtn.hidden = !task || cloning;
   dom.deleteTaskLabel.textContent = isSeries ? "Serie löschen" : "Löschen";
   dom.duplicateTaskBtn.hidden = !task || cloning;
-  dom.completeTaskBtn.hidden = !task || cloning;
+  dom.completeTaskBtn.hidden = !task || cloning || isCancelled(task);
+  cancelTaskBtn.hidden = !task || cloning || isSeries || task.done;
+  if (task && !cloning && isCancelled(task)) {
+    dom.taskDialogKicker.textContent = task.seriesId ? "Termin storniert"
+      : `Storniert am ${new Date(task.cancelledAt).toLocaleDateString("de-DE")}`;
+  }
+  configureCancelButton(cancelTaskBtn, task);
 
   // A single occurrence shows its own values; the series scope shows the series.
   const source = ui.editScope === "occurrence" || cloning ? task : series;
+  setIconPicker("task", (source || fromGoal || fromIdeaTask || fromIdea)?.icon, ui.editScope === "occurrence");
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
   dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");

@@ -172,20 +172,20 @@ export function ruleKeys(rule, startKey, fromKey, toKey) {
  * their new day, and records the rule no longer produces (after an edit)
  * still appear when they carry history (done or booked time).
  */
-export function expandSeries(series, fromKey, toKey) {
+export function expandSeries(series, fromKey, toKey, includeSkipped = false) {
   const rule = series && series.repeat;
   if (!rule || !isISODate(fromKey) || !isISODate(toKey) || fromKey > toKey) return [];
   const records = rule.occurrences || {};
   const result = new Map();
   const place = (key, record) => {
-    if (record && record.skipped) return;
+    if (!includeSkipped && record && record.skipped) return;
     const day = record && isISODate(record.day) ? record.day : key;
     if (day < fromKey || day > toKey) return;
     result.set(key, { key, day, record: record || null });
   };
   ruleKeys(rule, series.day, fromKey, toKey).forEach((key) => place(key, records[key]));
   Object.entries(records).forEach(([key, record]) => {
-    if (result.has(key) || !record || record.skipped) return;
+    if (result.has(key) || !record || (!includeSkipped && record.skipped)) return;
     const generated = ruleMatches(rule, series.day, key);
     const hasHistory = record.done || (Number(record.spent) || 0) > 0;
     if (generated || record.day || hasHistory) place(key, record);

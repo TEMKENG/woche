@@ -6,12 +6,19 @@ Nur lesen, wenn die Aufgabe Zustand/Schema, Synchronisierung, Dialoge, Release o
 
 - Gemeinsames Schema **`version:1`**, Collections **`tasks`, `sessions`, `ideas`, `categoryDefinitions`**, `tombstones`. `state` im Controller ist die Fachwahrheit; Rendern schreibt niemals Daten. Mutation → `saveState()` + `renderAll()`.
 - **Ziele sind keine neue Top-Level-Liste:** in `state.ideas` mit `kind:"goal"`, `goalStatus`, `targetDate`; Aufgaben referenzieren `task.goalId` oder `task.ideaId`. Aufgaben mit `goalId`/`ideaId` (ohne `repeat`) dürfen `day: null` tragen (ungeplanter Vorrat); Idee→Ziel überführt ID und migriert verknüpfte Aufgaben von `ideaId` auf `goalId`. `goals.js`, `goal-runway.js`, `prepareImport`, `normalizeIdea/normalizeState` und `tests/{test_goals,test_optional_scheduling,test_goal_runway}.py` gemeinsam beachten.
+- Schema v1: `cancelledAt` ist eine endliche Zahl (Epoch-ms) oder explizit `null` beim Reaktivieren. Nach Feld-Merge gewinnt der spätere Zeitpunkt gegenüber `completedAt` (Gleichstand: erledigt). Alt-Clients sehen die Aufgabe offen, erhalten unbekannte Felder über `passThrough`. Nur einzelne Termine verwenden `skipped`, nicht die Serie. `isOpen` steuert Planung/Fokus, `isSettled` die Freigabe, `done` den Erfolg. Sitzungen bleiben erhalten. `woche.hideCancelled` ist lokal.
 - Optionales Aufgabenfeld **`dependsOn`** (Array von Task-IDs, max. 24, kein Selbstbezug, unbekannte IDs fallen in `normalizeState` weg; Schlüssel fehlt, solange nie gesetzt). Feld-LWW wie alle Taskfelder; Zyklen verhindert die UI (`wouldCreateCycle`), der Graph legt Restzyklen aus Merges trotzdem sichtbar ab. Keine erfundenen Abhängigkeiten oder Historien.
 - Zeitbuchungen `sessions` sind die Wahrheit; `syncTrackedTime()` berechnet `task.spent`. Ältere separate Spent-Zähler werden zu Legacy-Buchungen normalisiert. Session-`date` ist tatsächlicher Arbeitstag, nicht automatisch aktueller Aufgabentag. UI-Erledigung läuft über `requestTaskCompletion` (`#completeTaskDialog`), sodass laufende Timer einmalig abgeschlossen und Undo erzeugte Buchungen wieder entfernt (`undoSessionIds`).
 - Serie vs. Termininstanz: IDs `<seriesId>~YYYY-MM-DD`; Overrides/Completion/Spent pro Datum, Series-Regel und Occurrence-Metadaten gemeinsam behandeln. Deadline nur für Einzelaufgaben; `day`, `deadline` und feste `time` sind getrennte Begriffe.
 - Datumsarithmetik mit lokalen Kalendertagen/`atNoon`, nicht `new Date('YYYY-MM-DD')` als UTC-Abkürzung; DST/Mitternachtstests erhalten. Fokus nur für offene Aufgaben von **heute**. Geräte-Timer muss Reload/Mitternacht korrekt überstehen.
 - Reine Fachmodule bleiben **ohne DOM/Storage/implizite Zeit**; Eingaben wie `todayKey`/Uhrzeit injizieren. `renderAll()` baut einmal Index/Planungskontext und zeichnet nur sichtbare Ansicht; `renderAll({allViews:true})` für gezielte Tests.
 - Browserkeys: gemeinsames Dokument `woche.tracker.v1`; `woche.device.v1` für `activeTimer`/`focusTaskId`. View/Theme/Calendar/Dayframe/Triage/Backup-Erinnerung/Rhythm-Snooze sind separate gerätelokale Einstellungen. Gerätefelder nicht zum Shared-State machen.
+
+### Datenvalidierung
+
+`src/validation.js` ist die Quelle der Zod-Mini-Schemas. `npm run build` erzeugt das lokale ES-Modul `js/validation.js` inklusive MIT-Lizenz. Nach `npm ci` prüft `npm run build:check` auch dieses Modul. Keine externe Laufzeitquelle.
+
+Beim Laden prüft `normalizeState` die Aufgabenliste und überspringt ungültige Einträge. `prepareImport` prüft zusätzlich Exportkennung, Version, Listen und Referenzen mit deutschen Fehlermeldungen. Zod prüft nur die Eingabe; die Normalisierung arbeitet mit den Originaldatensätzen, damit `passThrough` unbekannte Felder und Revisionen erhält. Fachregeln für Serien, Termine und Abhängigkeiten bleiben in den Fachmodulen.
 
 ## Persistenz und Synchronisierung
 
@@ -36,10 +43,12 @@ Nur lesen, wenn die Aufgabe Zustand/Schema, Synchronisierung, Dialoge, Release o
 
 ## Testinfrastruktur
 
-```
-
 - `tests/conftest.py` startet echten PowerShell-Server mit temporärem `WOCHE_DATA_DIR`, standardmäßig `WOCHE_SHARED_STATE=off`, frischem Browserkontext (DE/Berlin). Shared-State-Tests aktivieren eigene Tempdatei. Nie gegen echte Nutzerdaten testen.
 - Standardbrowser `WOCHE_BROWSER=msedge`, alternativ Chrome/Chromium; Testserver wählt standardmäßig einen freien Loopback-Port, `WOCHE_TEST_PORT` überschreibt ihn. 4341/4351 sind spezielle Shutdown-Testports. In WSL ist echter Windows-Server-/Browserlauf nicht automatisch gleichwertig.
 - Fake-Clock-Tests nicht mit `requestAnimationFrame`-Warten blockieren; `wait_for_condition` nutzen. `xfail(strict=True)` bei behobenem Befund entfernen statt Tests an Fehler anzupassen.
 - Schnelle lokale Vorprüfung: `actionlint`, `npm run lint`, `npm run secret-scan` und `python -m pytest tests/test_server.py -q`; versioniert als `.githooks/pre-commit` (LF, `100755`, `.gitattributes`), Aktivierung `git config core.hooksPath .githooks`. Unter Linux läuft die Suite mit `pwsh` als `powershell.exe` und `WOCHE_BROWSER=chrome`; `serve.ps1` baut die Modul-Whitelist plattformneutral mit `Join-Path`. Die vollständige Suite sowie PowerShell- und Rust-Prüfungen bleiben im Quality-Workflow; `gh act workflow_dispatch -W .github/workflows/quality.yml` ist mit Docker optional, bildet den Windows-Runner aber nicht immer exakt ab. GitHub startet Quality automatisch nur bei relevanten PRs nach `main`, sonst manuell.
-- `npm run docs:api`/Screenshots/MkDocs können generierte Dateien ändern; nicht ungefragt in reine Docs-Map-Aufgabe einbeziehen. `npm run prepare:frontend` ersetzt `dist/` und kann Cargo-Version nachführen. `npm run build` verkettet nur `src/app` → `js/app.js` und `src/styles` → `styles.css`.
+- `npm run docs:api` aktualisiert die Referenz aus dem Quellcode. Screenshots nur gezielt erneuern. `npm run prepare:frontend` ersetzt `dist/` und kann Cargo-Version nachführen. `npm run build` bündelt Zod Mini mit den Schemas und verkettet `src/app` → `js/app.js` und `src/styles` → `styles.css`.
+
+### Icons (Schema v1)
+
+`icon` auf Aufgaben und Ideen (einschließlich Zielen) ist `null` oder ein Schlüssel gemäß `^[a-z0-9-]{1,40}$`. Unbekannte gültige Schlüssel bleiben bei Import und Sync erhalten. Nur `js/icons.js` kennt die darstellbaren Pfade. Neue Aufgaben kopieren den Schlüssel einmalig; Serientermine zeigen das Symbol der Serie ohne Override. Entfernen schreibt `null` mit Feldrevision.

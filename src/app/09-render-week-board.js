@@ -25,24 +25,25 @@ function taskCardMarkup(task, index) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
   const seconds = getTaskSeconds(task);
   const isActive = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
-  const actual = (seconds > 0 || isActive) && !task.done
+  const actual = (seconds > 0 || isActive) && isOpen(task)
     ? `<span class="task-actual ${isActive ? "is-live" : ""}" data-task-elapsed="${escapeHtml(task.id)}" title="Erfasste Fokuszeit">${formatTracked(seconds)}</span>`
-    : (seconds > 0 && task.done
+    : (seconds > 0 && isSettled(task)
       ? `<span class="task-actual" title="Erfasste Fokuszeit">${formatTracked(seconds)}</span>`
       : "");
 
   return `
     <article
-      class="task-card ${isFixed(task) ? "is-fixed" : ""} ${task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
+      class="task-card ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
-      draggable="true"
-      aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – ${task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
+      draggable="${!isCancelled(task)}"
+      aria-label="${isFixed(task) ? `${timeRangeLabel(task)} ` : ""}${escapeHtml(task.title)} – ${isCancelled(task) ? "storniert" : task.done ? "erledigt" : "offen"}, zum Bearbeiten öffnen"
     >
       <div class="task-top">
         <button
           type="button"
+          ${isCancelled(task) ? "disabled" : ""}
           class="task-check ${task.done ? "is-checked" : ""}"
           data-check-id="${escapeHtml(task.id)}"
           aria-label="${task.done ? "Als offen markieren" : "Als erledigt markieren"}"
@@ -55,14 +56,14 @@ function taskCardMarkup(task, index) {
         ${task.seriesId ? repeatBadge(task, true) : ""}
         ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
         ${wandererBadge(task, true)}
-        ${!task.done ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
+        ${isOpen(task) ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
           <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
         </button>` : ""}
         <button type="button" class="task-clone" data-clone-id="${escapeHtml(task.id)}" aria-label="Aufgabe duplizieren" title="Duplizieren">
           <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
         </button>
       </div>
-      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${escapeHtml(task.title)}</h3>
+      <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</h3>
       <div class="task-meta">
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
@@ -83,7 +84,8 @@ function renderBoard() {
 
   dom.board.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
-    const dayTasks = tasksForDay(dayKey);
+    const visibleTasks = tasksForDay(dayKey).filter(visibleTask);
+    const dayTasks = visibleTasks.filter((task) => !isCancelled(task));
     const doneCount = dayTasks.filter((task) => task.done).length;
     const estimateSeconds = dayTasks.reduce((total, task) => total + (task.estimate * 60), 0);
     const progress = dayTasks.length ? Math.round((doneCount / dayTasks.length) * 100) : 0;
@@ -101,8 +103,8 @@ function renderBoard() {
         ? `Auslastung: knapp (${formatDuration(load.loadMinutes * 60, "short")} offen)`
         : (load.openCount ? `Auslastung: passt (${formatDuration(load.loadMinutes * 60, "short")} offen)` : "Noch frei"));
 
-    const cards = dayTasks.map((task, index) => taskCardMarkup(task, index)).join("");
-    const empty = !dayTasks.length
+    const cards = visibleTasks.map((task, index) => taskCardMarkup(task, index)).join("");
+    const empty = !visibleTasks.length
       ? `<div class="day-empty"><span>Nichts geplant</span><small>Platz für etwas Neues</small></div>`
       : "";
 
