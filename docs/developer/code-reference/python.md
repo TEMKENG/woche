@@ -33,6 +33,7 @@
 | `tests/test_icons.py` | 4 | Lokale Symbole, sichere Schlüssel und einmalige Vererbung. |
 | `tests/test_ideas.py` | 15 | Ideen-Inbox: Gedanken ohne Datum, Dauer und Priorität festhalten, getrennt |
 | `tests/test_insights.py` | 15 | Wochen-Wetter: persönlicher Zeitfaktor, Kapazität und Prognose. |
+| `tests/test_leporello.py` | 7 | Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration). |
 | `tests/test_optional_scheduling.py` | 4 | Tests für Fix 2: Optionale Aufgabenplanung innerhalb von Zielen und Ideen. |
 | `tests/test_overdue_details.py` | 11 | Liegen gebliebene Aufgaben lassen sich öffnen, bearbeiten und neu planen – |
 | `tests/test_plan_impact.py` | 15 | Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass (js/plan-impact.js). |
@@ -347,6 +348,12 @@ Die reinen Funktionen aus insights.js werden über die window-Hooks im
 Browser aufgerufen; die Oberfläche wird mit fester Uhrzeit geprüft.
 
 **Funktionen & Testfälle:** `at()`, `history()`, `week_days()`, `test_calibration_ignores_untimed_and_needs_minimum()`, `test_calibration_counts_series_and_clamps_outliers()`, `test_daily_capacity_uses_good_days_before_today()`, `test_forecast_is_deterministic_and_flags_overbooked_day()`, `test_forecast_states_without_data()`, `test_forecast_panel_learns_first()`, `test_forecast_panel_shows_weather_and_overbooked_day()`, `test_forecast_turns_stormy_when_week_is_overloaded()`, `test_estimate_hint_in_task_dialog()`, `test_estimate_hint_hidden_without_history()`, `test_carry_over_leftovers_with_undo()`, `test_leftovers_only_offered_in_current_week()`
+
+## `tests/test_leporello.py`
+
+Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration).
+
+**Funktionen & Testfälle:** `test_leporello_pure_module()`, `test_fold_column_persists_locally_and_keeps_shared_state_clean()`, `test_keyboard_shortcut_f_and_shift_f_with_input_guard()`, `test_drag_onto_folded_column_shows_impact_and_moves_task()`, `test_semantic_zoom_note_stepper_undo_and_quick_focus()`, `test_forecast_jump_unfolds_target_day()`, `test_mobile_folded_board_has_no_overflow()`
 
 ## `tests/test_optional_scheduling.py`
 

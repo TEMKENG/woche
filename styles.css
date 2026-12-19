@@ -11027,3 +11027,295 @@ button.completed-open:focus-visible { outline: 2px solid var(--ink); outline-off
 }
 .goal-task-group[open] > summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .goal-task-group summary::before { transition: none; } }
+/* --------------------------------------------------------------------------
+   Wochen-Leporello: Elastisches Spalten-Falten & Semantischer Zoom
+   -------------------------------------------------------------------------- */
+
+.week-fold-btn.is-folded-active {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: color-mix(in srgb, var(--lime) 22%, var(--surface));
+  color: var(--ink);
+}
+
+.week-fold-btn .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.board {
+  transition: grid-template-columns var(--dur-base) var(--ease-out);
+}
+
+.day-col:not(.is-folded) {
+  container-type: inline-size;
+  container-name: day-col;
+}
+
+.day-fold-btn {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std);
+}
+
+.day-col:hover .day-fold-btn,
+.day-col:focus-within .day-fold-btn,
+.day-fold-btn:focus-visible,
+.day-col.is-folded .day-fold-btn {
+  opacity: 1;
+}
+
+.day-fold-btn:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.day-fold-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.day-fold-btn .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* Folded spine (44px paper fold on desktop/tablet) */
+@media (min-width: 801px) {
+  .board.has-folded-cols {
+    grid-template-columns: var(--leporello-cols, repeat(7, minmax(0, 1fr)));
+  }
+
+  .day-col.is-folded {
+    min-width: 44px;
+    padding: var(--space-2) 4px var(--space-3);
+    align-items: center;
+    border-left: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+    cursor: pointer;
+  }
+
+  .day-col.is-folded.is-today {
+    background: color-mix(in srgb, var(--lime) 14%, transparent);
+  }
+
+  .day-col.is-folded:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  .day-col.is-folded .day-head {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 0;
+    width: 100%;
+    padding: 2px 0 6px;
+  }
+
+  .day-col.is-folded .day-label {
+    flex-direction: column;
+    flex: none;
+    gap: 4px;
+  }
+
+  .day-col.is-folded .day-summary {
+    display: none;
+  }
+
+  .day-col.is-folded .day-progress,
+  .day-col.is-folded .day-load-gauge {
+    width: 24px;
+    margin: 0 auto 6px;
+  }
+
+  .day-fold-spine {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: var(--space-2);
+    color: var(--muted);
+    font-size: var(--fs-micro);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    user-select: none;
+  }
+
+  .day-col.is-folded .day-drop-badge {
+    width: 100%;
+    margin: 4px 0;
+    padding: 3px 2px;
+    font-size: 0.6875rem;
+    word-break: break-word;
+  }
+
+  /* Drag-and-drop guardrail: clearly highlight folded column as an active drop target */
+  .board.is-dragging-task .day-col.is-folded {
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    border-left-color: var(--ink-soft);
+  }
+
+  .board.is-dragging-task .day-col.is-folded.is-drop-target {
+    background: color-mix(in srgb, var(--lime) 26%, var(--surface));
+  }
+}
+
+/* Mobile / narrow stack (<= 800px): folded days collapse into a compact single-row strip */
+@media (max-width: 800px) {
+  .section-side {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .day-col.is-folded {
+    padding: 4px var(--space-2);
+    border-left: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+    cursor: pointer;
+  }
+
+  .day-col.is-folded .day-head {
+    min-height: 44px;
+    padding: 2px 4px;
+  }
+
+  .day-col.is-folded .day-progress,
+  .day-col.is-folded .day-load-gauge,
+  .day-fold-spine {
+    display: none;
+  }
+}
+
+/* Semantic Zoom inside widened open columns (>= 245px) */
+.task-note-preview {
+  display: none;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-micro);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-zoom-actions {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  opacity: 0.72;
+  transition: opacity var(--dur-fast) var(--ease-std);
+}
+
+.task-card:hover .task-zoom-actions,
+.task-card:focus-within .task-zoom-actions {
+  opacity: 1;
+}
+
+.task-step-btn,
+.task-focus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: var(--fs-micro);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--surface-strong) 75%, transparent);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+
+.task-step-btn:hover,
+.task-focus-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--surface-strong);
+}
+
+.task-focus-btn {
+  margin-left: auto;
+  border-color: color-mix(in srgb, var(--lime-deep) 55%, transparent);
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--lime) 24%, var(--surface));
+}
+
+.task-focus-btn:hover {
+  border-color: var(--lime-deep);
+  background: color-mix(in srgb, var(--lime) 42%, var(--surface));
+}
+
+.task-step-btn:focus-visible,
+.task-focus-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@container day-col (min-width: 245px) {
+  .task-note-preview {
+    display: block;
+  }
+
+  .task-zoom-actions {
+    display: flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .day-fold-btn {
+    opacity: 1;
+    position: relative;
+  }
+
+  .day-fold-btn::after,
+  .task-step-btn::after,
+  .task-focus-btn::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .task-step-btn,
+  .task-focus-btn {
+    position: relative;
+  }
+
+  .task-zoom-actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board,
+  .day-fold-btn,
+  .task-zoom-actions,
+  .task-step-btn,
+  .task-focus-btn {
+    transition: none;
+  }
+}

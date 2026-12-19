@@ -18,6 +18,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+
+- **Wochen-Leporello:** Einzelne Tage oder vergangene Tage der Woche lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf eine schmale 44-px-Falz einklappen; gefaltete Spalten bleiben aktive Drag-and-Drop-Ziele mit Live-Auswirkungs-Anzeige, während verbreiterte offene Spalten per Semantischem Zoom Notiz-Vorschau, `±15m`-Schätzungs-Stepper (mit Rückgängig) und direkten Fokus-Start zeigen (`js/leporello.js`).
+
 ### Fixed
 
 - **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt. Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.

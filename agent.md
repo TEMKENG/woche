@@ -45,6 +45,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `js/{free-time,deadline,leftover-triage,plan-impact}.js` | Lückenlotse, Frist-Kipppunkte, Weichenstellung, gemeinsamer Planungskontext und Sehendes Umplanen. |
 | `js/goal-dashboard.js`, `js/goal-dashboard-view.js` | Zielcockpit: Kennzahlen, Verlauf, Abhängigkeitsgraph und Markup. |
 | `js/{rhythm-memory,bow-wave,goal-runway}.js` | Wiederkehr-Gedächtnis, Vorwärtssimulation/Wellenbrecher und Ziel-Flugbahn/EDF-Vorrats-Allokator; reine Ableitung ohne eigenen Persistenz-Server. |
+| `js/leporello.js` | Wochen-Leporello: Spalten-Faltung, Grid-Spur-Berechnung und Schätzungs-Schrittweite (gerätelokal in `woche.leporello.v1`). |
 | `js/release-check.js` | Versionshinweis und Android-APK-Link; `tests/test_release_check.py`. |
 | `js/utils.js` | Kleine gemeinsame Primitives, HTML-Escaping/IDs. |
 | `serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |

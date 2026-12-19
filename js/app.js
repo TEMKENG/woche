@@ -170,6 +170,16 @@ import {
   suggestBestAlternative,
 } from "./plan-impact.js";
 import { findWaveBreakers, simulateBowWave } from "./bow-wave.js";
+import {
+  boardGridTemplate,
+  clampEstimateStep,
+  normalizeFoldedDays,
+  pastDaysInWeek,
+  toggleFoldDay,
+  toggleFoldPast,
+  unfoldWeek,
+  visibleFoldedDays,
+} from "./leporello.js";
 
 /* ==========================================================================
    woche. — weekly tracker
@@ -189,6 +199,8 @@ const TRIAGE_COLLAPSED_KEY = "woche.triage.collapsed.v1";
 // should stay quiet about ({ [signature]: { until: ISO day | "never" } }).
 const RHYTHM_DISMISS_KEY = "woche.rhythm.v1";
 const RHYTHM_SNOOZE_LABEL = "einer Woche";
+// Per browser: folded days in the week board (Wochen-Leporello).
+const LEPORELLO_STORAGE_KEY = "woche.leporello.v1";
 const CALENDAR_MODES = ["day", "week", "month"];
 const BACKUP_EXPORTED_AT_KEY = "woche.backup.exportedAt.v1";
 const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
@@ -222,6 +234,8 @@ const dom = {
   moveEditDetailsBtn: document.getElementById("moveEditDetailsBtn"),
   weekPoolBtn: document.getElementById("weekPoolBtn"),
   weekPoolLabel: document.getElementById("weekPoolLabel"),
+  weekFoldBtn: document.getElementById("weekFoldBtn"),
+  weekFoldLabel: document.getElementById("weekFoldLabel"),
   poolDialog: document.getElementById("poolDialog"),
   poolDialogClose: document.getElementById("poolDialogClose"),
   poolDialogIntro: document.getElementById("poolDialogIntro"),
@@ -556,6 +570,14 @@ const rememberedView = (() => {
 
 const ui = {
   view: ["week", "calendar", "ideas", "goals"].includes(rememberedView) ? rememberedView : "day",
+  foldedDays: (() => {
+    try {
+      const raw = window.localStorage.getItem(LEPORELLO_STORAGE_KEY);
+      return raw ? normalizeFoldedDays(JSON.parse(raw)) : [];
+    } catch (error) {
+      return [];
+    }
+  })(),
   // Render generations: see renderAll() and applyView().
   renderGeneration: 0,
   drawnGeneration: {},
@@ -2271,7 +2293,101 @@ function repeatBadge(task, compact = false) {
   return `<span class="repeat-badge ${task.moved ? "is-moved" : ""} ${text ? "" : "is-glyph"}" title="${escapeHtml(full)}" aria-label="Wiederkehrend: ${escapeHtml(full)}"><span aria-hidden="true">↻</span>${text ? ` ${escapeHtml(text)}` : ""}</span>`;
 }
 
-function taskCardMarkup(task, index) {
+function saveFoldedDays(days) {
+  const normalized = normalizeFoldedDays(days);
+  ui.foldedDays = normalized;
+  try {
+    if (normalized.length) {
+      window.localStorage.setItem(LEPORELLO_STORAGE_KEY, JSON.stringify(normalized));
+    } else {
+      window.localStorage.removeItem(LEPORELLO_STORAGE_KEY);
+    }
+  } catch (error) { /* local storage may be blocked */ }
+  return normalized;
+}
+
+function renderWeekFoldControl(dayKeys, today, visibleFolded) {
+  if (!dom.weekFoldBtn || !dom.weekFoldLabel) return;
+  const past = pastDaysInWeek(dayKeys, today);
+  const foldablePast = past.length >= dayKeys.length ? past.slice(0, dayKeys.length - 1) : past;
+  const hasOpenPast = foldablePast.some((dayKey) => !visibleFolded.has(dayKey));
+  const foldedCount = visibleFolded.size;
+
+  if (!foldablePast.length && !foldedCount) {
+    dom.weekFoldBtn.hidden = true;
+    return;
+  }
+  dom.weekFoldBtn.hidden = false;
+  dom.weekFoldBtn.classList.toggle("is-folded-active", foldedCount > 0);
+  if (hasOpenPast) {
+    dom.weekFoldLabel.textContent = "Vergangene falten";
+    dom.weekFoldBtn.title = "Vergangene Tage dieser Woche falten (F) · Shift+F öffnet alle";
+  } else {
+    dom.weekFoldLabel.textContent = `Alle entfalten (${foldedCount})`;
+    dom.weekFoldBtn.title = "Gefaltete Tage dieser Woche entfalten (F / Shift+F)";
+  }
+}
+
+function toggleFoldDayUI(dayKey) {
+  if (!isISODate(dayKey)) return;
+  const dayKeys = weekDays().map(isoDate);
+  const currentCol = dom.board.querySelector(`.day-col[data-day="${dayKey}"]`);
+  const focusWasInside = Boolean(currentCol && document.activeElement && currentCol.contains(document.activeElement));
+  const next = toggleFoldDay(ui.foldedDays, dayKey, dayKeys);
+  saveFoldedDays(next);
+  renderBoard();
+  if (focusWasInside) {
+    const foldBtn = dom.board.querySelector(`.day-fold-btn[data-fold-day="${dayKey}"]`);
+    if (foldBtn) foldBtn.focus();
+  }
+}
+
+function toggleFoldPastUI() {
+  const dayKeys = weekDays().map(isoDate);
+  const today = isoDate(new Date());
+  const activeCol = document.activeElement instanceof HTMLElement
+    ? document.activeElement.closest("#board .day-col[data-day]")
+    : null;
+  const activeDay = activeCol ? activeCol.dataset.day : null;
+  const next = toggleFoldPast(ui.foldedDays, dayKeys, today);
+  saveFoldedDays(next);
+  renderBoard();
+  if (activeDay && next.includes(activeDay)) {
+    const foldBtn = dom.board.querySelector(`.day-fold-btn[data-fold-day="${activeDay}"]`);
+    if (foldBtn) foldBtn.focus();
+  }
+}
+
+function unfoldWeekUI() {
+  const dayKeys = weekDays().map(isoDate);
+  saveFoldedDays(unfoldWeek(ui.foldedDays, dayKeys));
+  renderBoard();
+}
+
+function adjustTaskEstimateStep(taskId, deltaMinutes) {
+  const task = taskById(taskId);
+  if (!task || !isOpen(task) || task.seriesId) return;
+  const previousEstimate = task.estimate;
+  const nextEstimate = clampEstimateStep(previousEstimate, deltaMinutes);
+  if (nextEstimate === previousEstimate) return;
+  task.estimate = nextEstimate;
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  showToast(`Schätzung auf ${formatDuration(nextEstimate * 60, "short")} angepasst.`, {
+    label: "Rückgängig",
+    duration: 5000,
+    action: () => {
+      const current = taskById(taskId);
+      if (!current || !isOpen(current)) return;
+      current.estimate = previousEstimate;
+      saveState();
+      renderAll();
+    },
+  });
+}
+
+function taskCardMarkup(task, index, today = isoDate(new Date())) {
   const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
   const seconds = getTaskSeconds(task);
   const isActive = Boolean(state.activeTimer && state.activeTimer.taskId === task.id);
@@ -2280,6 +2396,19 @@ function taskCardMarkup(task, index) {
     : (seconds > 0 && isSettled(task)
       ? `<span class="task-actual" title="Erfasste Fokuszeit">${formatTracked(seconds)}</span>`
       : "");
+
+  const notePreview = task.notes && task.notes.trim()
+    ? `<p class="task-note-preview">${escapeHtml(task.notes.trim())}</p>`
+    : "";
+  const canStep = isOpen(task) && !task.seriesId;
+  const canFocus = isOpen(task) && isFocusable(task, today);
+  const zoomActions = (canStep || canFocus)
+    ? `<div class="task-zoom-actions">
+        ${canStep ? `<button type="button" class="task-step-btn" data-step-estimate="${escapeHtml(task.id)}" data-step-delta="-15" aria-label="Schätzung um 15 Minuten verringern" title="−15 Min">−15m</button>
+        <button type="button" class="task-step-btn" data-step-estimate="${escapeHtml(task.id)}" data-step-delta="15" aria-label="Schätzung um 15 Minuten erhöhen" title="+15 Min">+15m</button>` : ""}
+        ${canFocus ? `<button type="button" class="task-focus-btn" data-quick-focus="${escapeHtml(task.id)}" aria-label="Fokus-Timer für ${escapeHtml(task.title)} starten" title="Fokus starten">Fokus</button>` : ""}
+      </div>`
+    : "";
 
   return `
     <article
@@ -2314,12 +2443,14 @@ function taskCardMarkup(task, index) {
         </button>
       </div>
       <h3 class="task-title">${isFixed(task) ? `<time class="task-time" title="Feste Uhrzeit ${timeRangeLabel(task)}">${escapeHtml(task.time)}</time> ` : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</h3>
+      ${notePreview}
       <div class="task-meta">
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
         ${actual}
         ${goalBadgeMarkup(task, true)}
       </div>
+      ${zoomActions}
     </article>
   `;
 }
@@ -2329,11 +2460,22 @@ function renderBoard() {
   const visible = !dom.weekView.hidden;
   const previousScroll = visible ? dom.board.scrollLeft : 0;
   const days = weekDays();
+  const dayKeys = days.map(isoDate);
   const today = isoDate(new Date());
   const ctx = getPlanningContext();
+  const visibleFolded = new Set(visibleFoldedDays(ui.foldedDays, dayKeys));
+  const { template, foldedCount } = boardGridTemplate(dayKeys, visibleFolded);
+  dom.board.classList.toggle("has-folded-cols", foldedCount > 0);
+  if (foldedCount > 0) {
+    dom.board.style.setProperty("--leporello-cols", template);
+  } else {
+    dom.board.style.removeProperty("--leporello-cols");
+  }
+  renderWeekFoldControl(dayKeys, today, visibleFolded);
 
   dom.board.innerHTML = days.map((day) => {
     const dayKey = isoDate(day);
+    const isFolded = visibleFolded.has(dayKey);
     const visibleTasks = tasksForDay(dayKey).filter(visibleTask);
     const dayTasks = visibleTasks.filter((task) => !isCancelled(task));
     const doneCount = dayTasks.filter((task) => task.done).length;
@@ -2345,6 +2487,7 @@ function renderBoard() {
     const summary = dayTasks.length
       ? `${doneCount}/${dayTasks.length} · ${formatDuration(estimateSeconds, "short")}`
       : "frei";
+    const foldCountText = dayTasks.length ? `${doneCount}/${dayTasks.length}` : "–";
     const load = dayLoadSummary(ctx, dayKey);
     const loadPct = load.state === "past" || load.state === "free" ? 0 : clamp(Math.round(load.ratio * 100), 10, 100);
     const loadTitle = load.state === "over"
@@ -2353,28 +2496,32 @@ function renderBoard() {
         ? `Auslastung: knapp (${formatDuration(load.loadMinutes * 60, "short")} offen)`
         : (load.openCount ? `Auslastung: passt (${formatDuration(load.loadMinutes * 60, "short")} offen)` : "Noch frei"));
 
-    const cards = visibleTasks.map((task, index) => taskCardMarkup(task, index)).join("");
+    const cards = visibleTasks.map((task, index) => taskCardMarkup(task, index, today)).join("");
     const empty = !visibleTasks.length
       ? `<div class="day-empty"><span>Nichts geplant</span><small>Platz für etwas Neues</small></div>`
       : "";
 
     return `
-      <section class="day-col ${isToday ? "is-today" : ""} ${isWeekend ? "is-weekend" : ""}" data-day="${dayKey}" data-load-state="${load.state}" aria-label="${formatDayLong(day)}">
+      <section class="day-col ${isToday ? "is-today" : ""} ${isWeekend ? "is-weekend" : ""} ${isFolded ? "is-folded" : ""}" data-day="${dayKey}" data-load-state="${load.state}" aria-label="${formatDayLong(day)}">
         <header class="day-head">
           <div class="day-label">
             <span class="day-name">${dayName}</span>
             <span class="day-date">${day.getDate()}</span>
           </div>
           <span class="day-summary" title="${doneCount} von ${dayTasks.length} erledigt">${summary}</span>
-          <button type="button" class="day-add" data-add-day="${dayKey}" aria-label="Aufgabe am ${formatDayLong(day)} hinzufügen" title="Aufgabe hinzufügen">
+          <button type="button" class="day-fold-btn" data-fold-day="${dayKey}" aria-expanded="${!isFolded}" aria-label="${isFolded ? "Tag entfalten" : "Tag falten"}: ${formatDayLong(day)}" title="${isFolded ? "Tag entfalten" : "Tag falten"}">
+            <svg class="icon" aria-hidden="true"><use href="${isFolded ? "#i-chevron-right" : "#i-chevron-left"}"/></svg>
+          </button>
+          <button type="button" class="day-add" data-add-day="${dayKey}" aria-label="Aufgabe am ${formatDayLong(day)} hinzufügen" title="Aufgabe hinzufügen"${isFolded ? " hidden" : ""}>
             <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
           </button>
         </header>
         <div class="day-progress" aria-hidden="true"><span style="width:${progress}%"></span></div>
         <div class="day-load-gauge is-${load.state}" title="${escapeHtml(loadTitle)}" aria-hidden="true"><span style="width:${loadPct}%"></span></div>
         <p class="day-drop-badge" aria-hidden="true" hidden></p>
-        <div class="task-list">${cards}${empty}</div>
-        <button type="button" class="add-task" data-add-day="${dayKey}">
+        ${isFolded ? `<div class="day-fold-spine" aria-hidden="true"><span class="day-fold-count">${foldCountText}</span></div>` : ""}
+        <div class="task-list"${isFolded ? " hidden" : ""}>${cards}${empty}</div>
+        <button type="button" class="add-task" data-add-day="${dayKey}"${isFolded ? " hidden" : ""}>
           <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
           Aufgabe
         </button>
@@ -3813,7 +3960,7 @@ const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas", "goals"];
 const KEYBOARD_HINTS = {
   day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["F", "Tage falten"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   goals: [["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
@@ -4856,6 +5003,9 @@ function clearDayStripDragImpact() {
 
 function jumpToWeekDay(dayKey) {
   if (!isISODate(dayKey)) return;
+  if (ui.foldedDays.includes(dayKey)) {
+    toggleFoldDayUI(dayKey);
+  }
   const column = dom.board.querySelector(`.day-col[data-day="${dayKey}"]`);
   if (!column) return;
   column.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest", inline: "center" });
@@ -8569,6 +8719,34 @@ dom.board.addEventListener("click", (event) => {
     return;
   }
 
+  const foldButton = event.target.closest("[data-fold-day]");
+  if (foldButton) {
+    event.stopPropagation();
+    toggleFoldDayUI(foldButton.dataset.foldDay);
+    return;
+  }
+
+  const stepButton = event.target.closest("[data-step-estimate]");
+  if (stepButton) {
+    event.stopPropagation();
+    adjustTaskEstimateStep(stepButton.dataset.stepEstimate, Number(stepButton.dataset.stepDelta));
+    return;
+  }
+
+  const quickFocusButton = event.target.closest("[data-quick-focus]");
+  if (quickFocusButton) {
+    event.stopPropagation();
+    const focusTask = taskById(quickFocusButton.dataset.quickFocus);
+    if (focusTask) activateFocusTask(focusTask);
+    return;
+  }
+
+  const foldedCol = event.target.closest(".day-col.is-folded");
+  if (foldedCol && !event.target.closest("button")) {
+    toggleFoldDayUI(foldedCol.dataset.day);
+    return;
+  }
+
   const addButton = event.target.closest("[data-add-day]");
   if (addButton) {
     openTaskDialog(null, addButton.dataset.addDay);
@@ -9072,6 +9250,21 @@ if (dom.moveDialog) {
     });
   }
 }
+if (dom.weekFoldBtn) {
+  dom.weekFoldBtn.addEventListener("click", () => {
+    const dayKeys = weekDays().map(isoDate);
+    const today = isoDate(new Date());
+    const visibleFolded = new Set(visibleFoldedDays(ui.foldedDays, dayKeys));
+    const past = pastDaysInWeek(dayKeys, today);
+    const foldablePast = past.length >= dayKeys.length ? past.slice(0, dayKeys.length - 1) : past;
+    const hasOpenPast = foldablePast.some((dayKey) => !visibleFolded.has(dayKey));
+    if (visibleFolded.size > 0 && !hasOpenPast) {
+      unfoldWeekUI();
+    } else {
+      toggleFoldPastUI();
+    }
+  });
+}
 if (dom.weekPoolBtn) {
   dom.weekPoolBtn.addEventListener("click", openPoolDialog);
 }
@@ -9440,6 +9633,10 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "u" && ui.view === "week" && dom.weekPoolBtn && !dom.weekPoolBtn.hidden) {
     event.preventDefault();
     openPoolDialog();
+  } else if (event.key.toLowerCase() === "f" && ui.view === "week") {
+    event.preventDefault();
+    if (event.shiftKey) unfoldWeekUI();
+    else toggleFoldPastUI();
   } else if (event.key.toLowerCase() === "m" && (ui.view === "day" || ui.view === "week")) {
     const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
     const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;
@@ -9725,6 +9922,17 @@ Object.assign(window, {
   titleTokens,
   currentRhythmSuggestions,
   isoDate,
+  normalizeFoldedDays,
+  pastDaysInWeek,
+  visibleFoldedDays,
+  toggleFoldDay,
+  toggleFoldPast,
+  unfoldWeek,
+  boardGridTemplate,
+  clampEstimateStep,
+  toggleFoldDayUI,
+  toggleFoldPastUI,
+  unfoldWeekUI,
 });
 
 if (freshlySeeded) {

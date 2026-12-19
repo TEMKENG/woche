@@ -13,6 +13,7 @@ Du kannst `woche.` fast vollständig mit der Tastatur bedienen. Die wichtigsten 
 | **`S`** | Cursor in die **Schnellzeile** setzen (in Tag und Woche) |
 | **`I`** | **Idee parken** – öffnet von überall das Ideen-Fenster (in der Ideen-Ansicht springt der Cursor ins Eingabefeld) |
 | **`/`** | **Fokus-Suche** öffnen (in Tag und Woche); mit `#` gezielt nach einer Kategorie suchen |
+| **`F`** / **`Shift` + `F`** | **Wochen-Leporello**: vergangene Tage der Woche falten/entfalten (`Shift+F` öffnet alle gefalteten Tage der Woche) |
 | **`M`** | **Sehendes Umplanen**: öffnet den Verschieben-Dialog für die fokussierte Aufgabe (oder die aktuelle Fokusaufgabe) |
 | **`←`** / **`→`** | Vorheriger / nächster Tag (in der Tagesansicht) bzw. vorherige / nächste Woche oder Zeitraum |
 | **`T`** | Zurück zu **Heute** |

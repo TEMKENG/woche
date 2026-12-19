@@ -169,4 +169,14 @@ import {
   suggestBestAlternative,
 } from "./plan-impact.js";
 import { findWaveBreakers, simulateBowWave } from "./bow-wave.js";
+import {
+  boardGridTemplate,
+  clampEstimateStep,
+  normalizeFoldedDays,
+  pastDaysInWeek,
+  toggleFoldDay,
+  toggleFoldPast,
+  unfoldWeek,
+  visibleFoldedDays,
+} from "./leporello.js";
 

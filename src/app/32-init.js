@@ -136,6 +136,17 @@ Object.assign(window, {
   titleTokens,
   currentRhythmSuggestions,
   isoDate,
+  normalizeFoldedDays,
+  pastDaysInWeek,
+  visibleFoldedDays,
+  toggleFoldDay,
+  toggleFoldPast,
+  unfoldWeek,
+  boardGridTemplate,
+  clampEstimateStep,
+  toggleFoldDayUI,
+  toggleFoldPastUI,
+  unfoldWeekUI,
 });
 
 if (freshlySeeded) {

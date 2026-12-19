@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 9799 | 27 | 0 |
+| [`js/app.js`](#jsappjs) | 10007 | 28 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -24,6 +24,7 @@
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
 | [`js/insights.js`](#jsinsightsjs) | 285 | 3 | 15 |
 | [`js/leftover-triage.js`](#jsleftover-triagejs) | 160 | 3 | 14 |
+| [`js/leporello.js`](#jsleporellojs) | 124 | 1 | 11 |
 | [`js/plan-impact.js`](#jsplan-impactjs) | 579 | 8 | 10 |
 | [`js/quick-entry.js`](#jsquick-entryjs) | 337 | 3 | 10 |
 | [`js/recurrence.js`](#jsrecurrencejs) | 251 | 1 | 16 |
@@ -40,7 +41,7 @@
 
 ## `js/app.js`
 
-**Abhängigkeiten:** `./validation.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`
+**Abhängigkeiten:** `./validation.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
 
@@ -875,6 +876,53 @@ Whole days since the task was created (local calendar), at least 0.
 #### `const WANDERER_THRESHOLD`
 
 #### `const MAX_DEFERRALS`
+
+## `js/leporello.js`
+
+**Abhängigkeiten:** `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function normalizeFoldedDays(raw)`
+
+Normalizes a list of folded ISO day keys: keeps valid dates, deduplicates
+while preserving the most recent entry at the end, and caps at MAX_FOLDED_DAYS.
+
+#### `function pastDaysInWeek(weekDayKeys, todayKey)`
+
+Returns all ISO day keys in the given week strictly before todayKey.
+
+#### `function visibleFoldedDays(foldedDays, weekDayKeys)`
+
+Returns the subset of weekDayKeys that should render folded, ensuring at
+least one day of the week always remains open.
+
+#### `function toggleFoldDay(foldedDays, dayKey, weekDayKeys = [])`
+
+Toggles a single day key in foldedDays while keeping at least one day open.
+
+#### `function toggleFoldPast(foldedDays, weekDayKeys, todayKey)`
+
+Folds all past days in the visible week if any foldable past day is open,
+otherwise unfolds all past days of that week. Keeps at least one day open.
+
+#### `function unfoldWeek(foldedDays, weekDayKeys)`
+
+Unfolds every day belonging to the given week.
+
+#### `function boardGridTemplate(weekDayKeys, foldedSet, options = {})`
+
+Builds the CSS grid-template-columns string for the 7-day board.
+
+#### `function clampEstimateStep(currentMinutes, deltaMinutes)`
+
+Steps a task estimate in minutes and clamps it to valid bounds.
+
+#### `const MAX_FOLDED_DAYS`
+
+#### `const MIN_ESTIMATE_MINUTES`
+
+#### `const MAX_ESTIMATE_MINUTES`
 
 ## `js/plan-impact.js`
 

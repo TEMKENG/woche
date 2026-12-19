@@ -118,6 +118,18 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - **Ziehen mit Live-Vorschau:** Im Wochenboard zeigt jede Tagesspalte eine feine Auslastungslinie; beim Ziehen einer Karte leuchten alle 7 Spalten mit ihrem Live-Status auf und schraffieren Tage nach einer Frist. In der Tagesansicht kannst du offene Aufgaben direkt nach oben auf den 7-Tage-Streifen ziehen.
 - **Im Aufgabendialog:** Wenn du Tag, Uhrzeit, Dauer, Kategorie oder Frist änderst, zeigt eine ruhige Zeile direkt unter dem Tag sofort die Auswirkung – bei Konflikten mit 1-Klick-Knopf auf den besten Alternativtag.
 
+---
+
+## Wochen-Leporello: Tage falten und mehr Details sehen
+
+**Welches Problem es löst:** Ab der Wochenmitte belegen vergangene Tage im 7-Spalten-Wochenboard viel Platz, während die restlichen Tage der Woche eng bleiben.
+
+**Bedienung:**
+- Klicke auf den **Pfeil-Knopf im Spaltenkopf** eines Tages (oder drücke **`F`** bzw. klicke auf **„Vergangene falten“**), um vergangene bzw. einzelne Tage auf eine schmale Papier-Falz einzuklappen. Mit **`Shift` + `F`** (oder einem Klick auf die gefaltete Spalte) entfaltest du sie wieder. Mindestens ein Tag der Woche bleibt immer offen.
+- **Aktives Ablageziel:** Auch gefaltete Tage bleiben volle Drag-and-Drop-Ziele inklusive Live-Auswirkungs-Vorschau beim Ziehen. Ein Klick auf einen Tag im **Wochen-Wetter** entfaltet die Zielspalte automatisch.
+- **Semantischer Zoom:** Dehnen sich offene Spalten durch das Falten auf mehr Breite aus, zeigen Aufgabenkarten automatisch die erste Notizzeile sowie kompakte **`−15m` / `+15m`**-Schätzungs-Knöpfe (mit Rückgängig) und für heutige Aufgaben einen direkten **Fokus**-Knopf.
+- Die Faltung wird rein gerätelokal gespeichert und beeinflusst keine anderen Geräte oder Synchronisationen.
+
 **Einschränkungen:** Frist-Dominoeffekte werden wie der Kipppunkt bis zu 21 Tage im Voraus geprüft. `woche.` bevormundet dich nie: Du kannst eine Aufgabe trotz Warnung bewusst auf jeden gewünschten Tag legen.
 
 ---
