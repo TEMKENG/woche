@@ -210,3 +210,184 @@ def test_goals_ui_flow_convert_link_progress_and_delete(page, server):
       };
     }""")
     assert layout["overflow"] <= 1, layout
+
+
+def test_goal_hierarchy_domain_migration_and_sync(page, server):
+    """Verify nested goals migration, deep nesting, cycle prevention, rollup progress, and sync merge."""
+    page.goto(server)
+    page.wait_for_function("() => typeof window.canNestGoal === 'function'")
+
+    result = page.evaluate("""() => {
+      const w = window;
+      // 1. Legacy goal without parentGoalId migrates to parentGoalId: null
+      const legacy = w.normalizeState({
+        version: 1,
+        tasks: [],
+        sessions: [],
+        ideas: [{ id: "g-old", title: "Alt-Ziel", kind: "goal", goalStatus: "active", createdAt: 1000 }],
+      });
+      const legacyParent = legacy.ideas[0].parentGoalId;
+
+      // 2. Orphan parentGoalId and cycles are sanitized by normalizeState
+      const sanitized = w.normalizeState({
+        version: 1,
+        tasks: [],
+        sessions: [],
+        ideas: [
+          { id: "g-orphan", title: "Waise", kind: "goal", parentGoalId: "missing" },
+          { id: "g-self", title: "Selbst", kind: "goal", parentGoalId: "g-self" },
+          { id: "g-c1", title: "C1", kind: "goal", parentGoalId: "g-c2" },
+          { id: "g-c2", title: "C2", kind: "goal", parentGoalId: "g-c1" },
+        ],
+      });
+      const byId = Object.fromEntries(sanitized.ideas.map((g) => [g.id, g.parentGoalId]));
+
+      // 3. 3-level hierarchy: Lebensziel -> Etappe -> Schritt
+      const root = w.createGoal({ id: "root", title: "Lebensziel", now: 1000 });
+      const mid = w.createGoal({ id: "mid", title: "Etappe", parentGoalId: "root", now: 1001 });
+      const leaf = w.createGoal({ id: "leaf", title: "Schritt", parentGoalId: "mid", now: 1002 });
+      const goals = [root, mid, leaf];
+      const depthLeaf = w.goalDepth("leaf", goals);
+      const ancestorIds = w.goalAncestors("leaf", goals).map((g) => g.id);
+      const descendantIds = w.goalDescendants("root", goals).map((g) => g.id).sort();
+      const cycleSelf = w.wouldCreateGoalCycle("root", "root", goals);
+      const cycleDesc = w.wouldCreateGoalCycle("root", "leaf", goals);
+      const canMoveLeafToRoot = w.canNestGoal("leaf", null, goals);
+      const treeIds = w.goalTreeOrder(goals).map((e) => [e.goal.id, e.depth]);
+
+      // 4. Aggregated progress from nested tasks
+      const tasks = [
+        { id: "t1", title: "A", day: "2026-11-28", done: true, goalId: "leaf" },
+        { id: "t2", title: "B", day: "2026-11-28", done: false, goalId: "mid" },
+      ];
+      const rootProg = w.computeGoalProgress("root", tasks, goals);
+      const midProg = w.computeGoalProgress("mid", tasks, goals);
+      const directOnlyProg = w.computeGoalProgress("root", tasks);
+
+      // 5. Aggregated fallback when subtree has no tasks (uses achieved direct children)
+      const gNoTasksRoot = w.createGoal({ id: "nr", title: "NR", now: 1000 });
+      const gNoTasksC1 = w.createGoal({ id: "nc1", title: "NC1", parentGoalId: "nr", goalStatus: "achieved", now: 1001 });
+      const gNoTasksC2 = w.createGoal({ id: "nc2", title: "NC2", parentGoalId: "nr", goalStatus: "active", now: 1002 });
+      const achievedFallback = w.computeGoalProgress("nr", [], [gNoTasksRoot, gNoTasksC1, gNoTasksC2]);
+
+      // 6. Sync merge: parentGoalId syncs, explicit null detaches, concurrent cycles break
+      const base = w.normalizeState({ version: 1, tasks: [], sessions: [], ideas: [
+        w.createGoal({ id: "a", title: "A", now: 1000 }),
+        w.createGoal({ id: "b", title: "B", now: 1000 }),
+      ] });
+      const tabA = JSON.parse(JSON.stringify(base));
+      const tabB = JSON.parse(JSON.stringify(base));
+      tabA.ideas.find((g) => g.id === "a").parentGoalId = "b";
+      w.stampChanges(tabA, base, 2000);
+      tabB.ideas.find((g) => g.id === "b").parentGoalId = "a";
+      w.stampChanges(tabB, base, 2500);
+      const mergedCycle = w.mergeStates(tabA, tabB, base, { now: 3000 }).state;
+      const mergedA = mergedCycle.ideas.find((g) => g.id === "a").parentGoalId;
+      const mergedB = mergedCycle.ideas.find((g) => g.id === "b").parentGoalId;
+
+      const detachedBase = JSON.parse(JSON.stringify(mergedCycle));
+      const tabDetach = JSON.parse(JSON.stringify(mergedCycle));
+      tabDetach.ideas.find((g) => g.id === "b").parentGoalId = null;
+      w.stampChanges(tabDetach, detachedBase, 4000);
+      const mergedDetach = w.mergeStates(tabDetach, detachedBase, detachedBase, { now: 4500 }).state;
+      const afterDetachB = mergedDetach.ideas.find((g) => g.id === "b").parentGoalId;
+
+      return {
+        legacyParent,
+        byId,
+        depthLeaf,
+        ancestorIds,
+        descendantIds,
+        cycleSelf,
+        cycleDesc,
+        canMoveLeafToRoot,
+        treeIds,
+        rootProg,
+        midProg,
+        directOnlyProg,
+        achievedFallback,
+        mergedA,
+        mergedB,
+        afterDetachB,
+      };
+    }""")
+
+    assert result["legacyParent"] is None
+    assert result["byId"]["g-orphan"] is None
+    assert result["byId"]["g-self"] is None
+    assert not (result["byId"]["g-c1"] == "g-c2" and result["byId"]["g-c2"] == "g-c1")
+    assert result["depthLeaf"] == 2
+    assert result["ancestorIds"] == ["mid", "root"]
+    assert result["descendantIds"] == ["leaf", "mid"]
+    assert result["cycleSelf"] is True
+    assert result["cycleDesc"] is True
+    assert result["canMoveLeafToRoot"] is True
+    assert result["treeIds"] == [["root", 0], ["mid", 1], ["leaf", 2]]
+    assert result["rootProg"] == {"total": 2, "done": 1, "open": 1, "percent": 50}
+    assert result["midProg"] == {"total": 2, "done": 1, "open": 1, "percent": 50}
+    assert result["directOnlyProg"] == {"total": 0, "done": 0, "open": 0, "percent": 0}
+    assert result["achievedFallback"] == {"total": 0, "done": 0, "open": 0, "percent": 50}
+    assert result["mergedA"] is None
+    assert result["mergedB"] == "a"
+    assert result["afterDetachB"] is None
+
+
+def test_goal_hierarchy_ui_nest_detach_and_delete(page, server):
+    """Verify creating a subgoal, nesting via menu and drag-and-drop, detaching, and safe parent deletion."""
+    page.goto(server)
+    page.wait_for_function("() => typeof window.openGoalDialog === 'function'")
+
+    page.click('[data-view="goals"]')
+    page.wait_for_selector("#goalsView:not([hidden])")
+
+    # Create parent goal "Lebensziel"
+    page.click("#newGoalBtn")
+    page.wait_for_selector("#goalDialog[open]")
+    page.fill("#goalTitle", "Lebensziel")
+    page.click("#saveGoalBtn")
+    page.wait_for_selector("#goalDialog", state="hidden")
+
+    # Create subgoal via "+ Unterziel" button
+    card = page.locator(".goal-card").first
+    card.locator('[data-goal-action="add-subgoal"]').click()
+    page.wait_for_selector("#goalDialog[open]")
+    page.fill("#goalTitle", "Etappe 1")
+    page.click("#saveGoalBtn")
+    page.wait_for_selector("#goalDialog", state="hidden")
+
+    # Subgoal card shows breadcrumb to parent goal
+    assert "Lebensziel" in page.locator(".goal-breadcrumb").inner_text()
+    assert page.locator(".goal-row.is-subgoal").count() == 1
+
+    # Add task on subgoal and verify parent shows rolled-up progress
+    page.locator('.goal-card [data-goal-action="add-task"]').click()
+    page.wait_for_selector("#taskDialog[open]")
+    page.fill("#taskTitle", "Schritt A")
+    page.click("#saveTaskBtn")
+    page.wait_for_selector("#taskDialog", state="hidden")
+
+    # Detach via breadcrumb button
+    page.locator(".goal-breadcrumb-detach").click()
+    assert page.locator(".goal-row.is-subgoal").count() == 0
+
+    # Re-nest via move dropdown on the subgoal card
+    root_id = page.evaluate("() => window.goalsFromIdeas(window.state.ideas).find((g) => g.title === 'Lebensziel').id")
+    page.locator(".goal-move-select").select_option(root_id)
+    assert page.locator(".goal-row.is-subgoal").count() == 1
+
+    # Open parent goal -> see subgoal section & rolled-up task count
+    page.locator(".goal-breadcrumb-link").click()
+    assert "Etappe 1" in page.locator(".goal-subgoals").inner_text()
+    assert "0 von 1 Aufgabe erledigt (inkl. Unterziele)" in page.locator(".goal-card").inner_text()
+
+    # Delete parent goal -> subgoal must survive at root level
+    page.locator('.goal-card [data-goal-action="edit"]').click()
+    page.wait_for_selector("#goalDialog[open]")
+    page.click("#deleteGoalBtn")
+    page.wait_for_selector("#goalDialog", state="hidden")
+
+    after_delete = page.evaluate("""() => {
+      const sub = window.goalsFromIdeas(window.state.ideas).find((g) => g.title === "Etappe 1");
+      return sub ? { exists: true, parentGoalId: sub.parentGoalId } : { exists: false };
+    }""")
+    assert after_delete == {"exists": True, "parentGoalId": None}

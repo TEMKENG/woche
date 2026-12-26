@@ -128,6 +128,7 @@ const dom = {
   goalCategory: document.getElementById("goalCategory"),
   goalStatus: document.getElementById("goalStatus"),
   goalTargetDate: document.getElementById("goalTargetDate"),
+  goalParent: document.getElementById("goalParent"),
   saveGoalBtn: document.getElementById("saveGoalBtn"),
   deleteGoalBtn: document.getElementById("deleteGoalBtn"),
   taskGoal: document.getElementById("taskGoal"),

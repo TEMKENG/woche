@@ -176,7 +176,7 @@ function cleanIcon(key) {
 
 const IDEA_FIELDS = new Set([
   "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
-  "kind", "goalStatus", "targetDate", "convertedAt",
+  "kind", "goalStatus", "targetDate", "convertedAt", "parentGoalId",
 ]);
 const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "day", "category", "priority", "estimate", "spent", "done",
   "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
@@ -221,6 +221,9 @@ export function normalizeIdea(raw, now = Date.now()) {
     idea.goalStatus = rawStatus;
     idea.targetDate = isISODate(raw.targetDate) ? raw.targetDate : null;
     idea.convertedAt = cleanTime(raw.convertedAt, createdAt);
+    idea.parentGoalId = typeof raw.parentGoalId === "string" && ID_PATTERN.test(raw.parentGoalId) && raw.parentGoalId !== raw.id
+      ? raw.parentGoalId
+      : null;
     idea.archived = rawStatus === "archived";
   }
   return passThrough(withMeta(idea, raw), raw, IDEA_FIELDS);
@@ -238,6 +241,25 @@ export function normalizeIdeas(raw, now = Date.now()) {
     ideas.push(idea);
     if (ideas.length >= IDEA_LIMIT) break;
   }
+  // Sanitize goal hierarchy: clear orphaned parentGoalId and break any cycles.
+  const goalMap = new Map(ideas.filter((item) => item.kind === "goal").map((item) => [item.id, item]));
+  goalMap.forEach((goal) => {
+    if (goal.parentGoalId && !goalMap.has(goal.parentGoalId)) {
+      goal.parentGoalId = null;
+    }
+  });
+  goalMap.forEach((goal) => {
+    const visited = new Set([goal.id]);
+    let cur = goal;
+    while (cur && cur.parentGoalId) {
+      if (visited.has(cur.parentGoalId)) {
+        goal.parentGoalId = null;
+        break;
+      }
+      visited.add(cur.parentGoalId);
+      cur = goalMap.get(cur.parentGoalId);
+    }
+  });
   return ideas;
 }
 

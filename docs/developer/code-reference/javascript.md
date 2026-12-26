@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10361 | 28 | 0 |
+| [`js/app.js`](#jsappjs) | 10589 | 28 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -19,7 +19,7 @@
 | [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 540 | 4 | 3 |
 | [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 460 | 1 | 11 |
 | [`js/goal-runway.js`](#jsgoal-runwayjs) | 422 | 6 | 5 |
-| [`js/goals.js`](#jsgoalsjs) | 250 | 4 | 10 |
+| [`js/goals.js`](#jsgoalsjs) | 421 | 4 | 17 |
 | [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
 | [`js/insights.js`](#jsinsightsjs) | 285 | 3 | 15 |
@@ -31,8 +31,8 @@
 | [`js/release-check.js`](#jsrelease-checkjs) | 56 | 0 | 5 |
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
-| [`js/state-model.js`](#jsstate-modeljs) | 524 | 6 | 22 |
-| [`js/sync-merge.js`](#jssync-mergejs) | 538 | 1 | 19 |
+| [`js/state-model.js`](#jsstate-modeljs) | 546 | 6 | 22 |
+| [`js/sync-merge.js`](#jssync-mergejs) | 566 | 1 | 19 |
 | [`js/time-entries.js`](#jstime-entriesjs) | 193 | 2 | 15 |
 | [`js/utils.js`](#jsutilsjs) | 25 | 0 | 4 |
 | [`js/validation.js`](#jsvalidationjs) | 46 | 1 | 6 |
@@ -626,7 +626,7 @@ Filters all goal records from `state.ideas`.
 @param {Array<object>} ideas - Full `state.ideas` array.
 @returns {Array<object>} All records where `kind === "goal"`.
 
-#### `function createGoal({ id, title, notes = "", icon = null, category = null, goalStatus = "active", targetDate = null, now = Date.now(), })`
+#### `function createGoal({ id, title, notes = "", icon = null, category = null, goalStatus = "active", targetDate = null, parentGoalId = null, now = Date.now(), })`
 
 Creates a normalized goal record directly (without an intermediate idea).
 
@@ -637,6 +637,7 @@ Creates a normalized goal record directly (without an intermediate idea).
 @param {string | null} [params.category=null] - Optional category key from `CATEGORIES`.
 @param {string} [params.goalStatus="active"] - Initial goal status (`active`, `paused`, `achieved`, `archived`).
 @param {string | null} [params.targetDate=null] - Optional ISO date (`YYYY-MM-DD`).
+@param {string | null} [params.parentGoalId=null] - Optional parent goal ID for nested hierarchies.
 @param {number} [params.now=Date.now()] - Creation timestamp in ms.
 @returns {object | null} Normalized goal object or `null` if invalid.
 
@@ -662,13 +663,75 @@ Returns all tasks assigned to a specific goal, partitioned into open and done.
 @param {Array<object>} tasks - Full `state.tasks` array.
 @returns {{ open: Array<object>, done: Array<object>, all: Array<object> }} Linked tasks.
 
-#### `function computeGoalProgress(goalId, tasks)`
+#### `function goalChildren(goalId, goals)`
 
-Deterministically computes goal progress from its linked tasks.
+Returns direct child goals whose `parentGoalId` equals `goalId`.
+
+@param {string} goalId - Parent goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} Direct child goals.
+
+#### `function goalAncestors(goalId, goals)`
+
+Returns ancestor goal records from immediate parent up to root (cycle-safe).
+
+@param {string} goalId - Starting goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} Ancestor goals ordered parent → root.
+
+#### `function goalDescendants(goalId, goals)`
+
+Returns all descendant goal records at arbitrary depth (cycle-safe).
+
+@param {string} goalId - Root goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} All descendant goals.
+
+#### `function goalDepth(goalId, goals)`
+
+Returns the nesting depth of a goal (0 for root goals).
+
+@param {string} goalId - Goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {number} Depth count.
+
+#### `function wouldCreateGoalCycle(goalId, targetParentId, goals)`
+
+Checks whether setting `targetParentId` as parent of `goalId` would create a cycle.
+
+@param {string} goalId - Goal being moved.
+@param {string | null} targetParentId - Proposed parent goal ID.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {boolean} `true` if invalid or cyclic.
+
+#### `function canNestGoal(goalId, targetParentId, goals)`
+
+Checks whether `goalId` can be nested under `targetParentId` (`null` means root).
+
+@param {string} goalId - Goal being moved.
+@param {string | null} targetParentId - Proposed parent goal ID or `null` for root.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {boolean} `true` when the move is valid.
+
+#### `function goalTreeOrder(goals, comparator = null)`
+
+Orders goals into a flat depth-first tree list for hierarchical display.
+Goals whose parent is absent from `goals` appear at root level so filtered
+subsets remain visible.
+
+@param {Array<object>} goals - Goal records to order.
+@param {((a: object, b: object) => number) | null} [comparator=null] - Optional sibling comparator.
+@returns {Array<{ goal: object, depth: number, childCount: number }>} Flattened tree entries.
+
+#### `function computeGoalProgress(goalId, tasks, goals = null)`
+
+Deterministically computes goal progress from its linked tasks and, when
+`goals` is provided, aggregates progress across all nested subgoals.
 Never persisted on the goal itself so progress can never drift out of sync.
 
 @param {string} goalId - Target goal identifier.
 @param {Array<object>} tasks - Full `state.tasks` array.
+@param {Array<object> | null} [goals=null] - Optional goal list for hierarchical rollup.
 @returns {{ total: number, done: number, open: number, percent: number }} Progress summary.
 
 #### `function filterGoals(goals, { status = "all", query = "" } = {})`

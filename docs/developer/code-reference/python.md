@@ -29,7 +29,7 @@
 | `tests/test_gap_pilot.py` | 16 | Lückenlotse: echte freie Lücken zwischen festen Terminen und welche |
 | `tests/test_goal_dashboard.py` | 17 | Zielcockpit, Zielatlas und Ideenatlas: Modell, Oberfläche und Datenverträge. |
 | `tests/test_goal_runway.py` | 4 | Tests für Feature-Discovery-Gewinner Runde 5: Ziel-Flugbahn & Sehendes Vorrats-Einplanen. |
-| `tests/test_goals.py` | 3 | Tests for the Goals system (`Idee -> Ziel -> Aufgaben`). |
+| `tests/test_goals.py` | 5 | Tests for the Goals system (`Idee -> Ziel -> Aufgaben`). |
 | `tests/test_icons.py` | 4 | Lokale Symbole, sichere Schlüssel und einmalige Vererbung. |
 | `tests/test_ideas.py` | 15 | Ideen-Inbox: Gedanken ohne Datum, Dauer und Priorität festhalten, getrennt |
 | `tests/test_insights.py` | 15 | Wochen-Wetter: persönlicher Zeitfaktor, Kapazität und Prognose. |
@@ -324,7 +324,7 @@ Covers data normalization, idempotent conversion, progress calculation,
 task linking, status filtering, safe goal deletion, export/import,
 multi-tab sync merge, and UI flows across desktop and mobile.
 
-**Funktionen & Testfälle:** `test_goals_domain_and_normalization()`, `test_goals_sync_merge_and_deletion_preserves_tasks()`, `test_goals_ui_flow_convert_link_progress_and_delete()`
+**Funktionen & Testfälle:** `test_goals_domain_and_normalization()`, `test_goals_sync_merge_and_deletion_preserves_tasks()`, `test_goals_ui_flow_convert_link_progress_and_delete()`, `test_goal_hierarchy_domain_migration_and_sync()`, `test_goal_hierarchy_ui_nest_detach_and_delete()`
 
 ## `tests/test_icons.py`
 

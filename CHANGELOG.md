@@ -18,7 +18,9 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-Noch nichts übernommen.
+### Added
+
+- Ziele lassen sich beliebig tief als Unterziele verschachteln, per Drag & Drop oder Menü verschieben und wieder herauslösen; der Fortschritt eines Oberziels fasst seine Unterziele zusammen.
 
 ---
 

@@ -68,6 +68,7 @@ export function goalsFromIdeas(ideas) {
  * @param {string | null} [params.category=null] - Optional category key from `CATEGORIES`.
  * @param {string} [params.goalStatus="active"] - Initial goal status (`active`, `paused`, `achieved`, `archived`).
  * @param {string | null} [params.targetDate=null] - Optional ISO date (`YYYY-MM-DD`).
+ * @param {string | null} [params.parentGoalId=null] - Optional parent goal ID for nested hierarchies.
  * @param {number} [params.now=Date.now()] - Creation timestamp in ms.
  * @returns {object | null} Normalized goal object or `null` if invalid.
  */
@@ -79,6 +80,7 @@ export function createGoal({
   category = null,
   goalStatus = "active",
   targetDate = null,
+  parentGoalId = null,
   now = Date.now(),
 }) {
   const status = Object.prototype.hasOwnProperty.call(GOAL_STATUSES, goalStatus) ? goalStatus : "active";
@@ -91,6 +93,7 @@ export function createGoal({
     kind: "goal",
     goalStatus: status,
     targetDate: isISODate(targetDate) ? targetDate : null,
+    parentGoalId: parentGoalId || null,
     archived: status === "archived",
     convertedAt: now,
     createdAt: now,
@@ -129,6 +132,7 @@ export function convertIdeaToGoal(idea, now = Date.now()) {
     kind: "goal",
     goalStatus: "active",
     targetDate: null,
+    parentGoalId: null,
     archived: false,
     convertedAt: now,
     updatedAt: now,
@@ -160,14 +164,181 @@ export function goalTasks(goalId, tasks) {
 }
 
 /**
- * Deterministically computes goal progress from its linked tasks.
+ * Returns direct child goals whose `parentGoalId` equals `goalId`.
+ *
+ * @param {string} goalId - Parent goal identifier.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {Array<object>} Direct child goals.
+ */
+export function goalChildren(goalId, goals) {
+  if (!goalId || !Array.isArray(goals)) return [];
+  return goals.filter((item) => isGoal(item) && item.parentGoalId === goalId);
+}
+
+/**
+ * Returns ancestor goal records from immediate parent up to root (cycle-safe).
+ *
+ * @param {string} goalId - Starting goal identifier.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {Array<object>} Ancestor goals ordered parent → root.
+ */
+export function goalAncestors(goalId, goals) {
+  if (!goalId || !Array.isArray(goals)) return [];
+  const byId = new Map(goals.filter(isGoal).map((goal) => [goal.id, goal]));
+  const start = byId.get(goalId);
+  if (!start) return [];
+  const ancestors = [];
+  const visited = new Set([goalId]);
+  let curId = start.parentGoalId;
+  while (curId && !visited.has(curId)) {
+    const parent = byId.get(curId);
+    if (!parent) break;
+    visited.add(curId);
+    ancestors.push(parent);
+    curId = parent.parentGoalId;
+  }
+  return ancestors;
+}
+
+/**
+ * Returns all descendant goal records at arbitrary depth (cycle-safe).
+ *
+ * @param {string} goalId - Root goal identifier.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {Array<object>} All descendant goals.
+ */
+export function goalDescendants(goalId, goals) {
+  if (!goalId || !Array.isArray(goals)) return [];
+  const childrenByParent = new Map();
+  goals.filter(isGoal).forEach((goal) => {
+    if (!goal.parentGoalId) return;
+    if (!childrenByParent.has(goal.parentGoalId)) childrenByParent.set(goal.parentGoalId, []);
+    childrenByParent.get(goal.parentGoalId).push(goal);
+  });
+  const descendants = [];
+  const visited = new Set([goalId]);
+  const stack = [...(childrenByParent.get(goalId) || [])];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || visited.has(current.id)) continue;
+    visited.add(current.id);
+    descendants.push(current);
+    const kids = childrenByParent.get(current.id);
+    if (kids && kids.length) stack.push(...kids);
+  }
+  return descendants;
+}
+
+/**
+ * Returns the nesting depth of a goal (0 for root goals).
+ *
+ * @param {string} goalId - Goal identifier.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {number} Depth count.
+ */
+export function goalDepth(goalId, goals) {
+  return goalAncestors(goalId, goals).length;
+}
+
+/**
+ * Checks whether setting `targetParentId` as parent of `goalId` would create a cycle.
+ *
+ * @param {string} goalId - Goal being moved.
+ * @param {string | null} targetParentId - Proposed parent goal ID.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {boolean} `true` if invalid or cyclic.
+ */
+export function wouldCreateGoalCycle(goalId, targetParentId, goals) {
+  if (!goalId || !targetParentId) return false;
+  if (goalId === targetParentId) return true;
+  if (!Array.isArray(goals)) return false;
+  const targetExists = goals.some((item) => isGoal(item) && item.id === targetParentId);
+  if (!targetExists) return true;
+  return goalDescendants(goalId, goals).some((desc) => desc.id === targetParentId);
+}
+
+/**
+ * Checks whether `goalId` can be nested under `targetParentId` (`null` means root).
+ *
+ * @param {string} goalId - Goal being moved.
+ * @param {string | null} targetParentId - Proposed parent goal ID or `null` for root.
+ * @param {Array<object>} goals - Goal records (or full `state.ideas` array).
+ * @returns {boolean} `true` when the move is valid.
+ */
+export function canNestGoal(goalId, targetParentId, goals) {
+  if (!goalId) return false;
+  if (targetParentId === null || targetParentId === undefined || targetParentId === "") return true;
+  return !wouldCreateGoalCycle(goalId, targetParentId, goals);
+}
+
+/**
+ * Orders goals into a flat depth-first tree list for hierarchical display.
+ * Goals whose parent is absent from `goals` appear at root level so filtered
+ * subsets remain visible.
+ *
+ * @param {Array<object>} goals - Goal records to order.
+ * @param {((a: object, b: object) => number) | null} [comparator=null] - Optional sibling comparator.
+ * @returns {Array<{ goal: object, depth: number, childCount: number }>} Flattened tree entries.
+ */
+export function goalTreeOrder(goals, comparator = null) {
+  const list = Array.isArray(goals) ? goals.filter(isGoal) : [];
+  const presentIds = new Set(list.map((g) => g.id));
+  const childrenByParent = new Map();
+  const roots = [];
+  list.forEach((goal) => {
+    if (goal.parentGoalId && presentIds.has(goal.parentGoalId) && goal.parentGoalId !== goal.id) {
+      if (!childrenByParent.has(goal.parentGoalId)) childrenByParent.set(goal.parentGoalId, []);
+      childrenByParent.get(goal.parentGoalId).push(goal);
+    } else {
+      roots.push(goal);
+    }
+  });
+  const sortSiblings = (items) => (comparator ? items.slice().sort(comparator) : sortGoals(items));
+  const result = [];
+  const visited = new Set();
+  const visit = (goal, depth) => {
+    if (!goal || visited.has(goal.id)) return;
+    visited.add(goal.id);
+    const kids = sortSiblings(childrenByParent.get(goal.id) || []);
+    result.push({ goal, depth, childCount: kids.length });
+    kids.forEach((kid) => visit(kid, depth + 1));
+  };
+  sortSiblings(roots).forEach((root) => visit(root, 0));
+  // Safety net: append any unvisited nodes (defensive against malformed input).
+  list.forEach((goal) => {
+    if (!visited.has(goal.id)) visit(goal, 0);
+  });
+  return result;
+}
+
+/**
+ * Deterministically computes goal progress from its linked tasks and, when
+ * `goals` is provided, aggregates progress across all nested subgoals.
  * Never persisted on the goal itself so progress can never drift out of sync.
  *
  * @param {string} goalId - Target goal identifier.
  * @param {Array<object>} tasks - Full `state.tasks` array.
+ * @param {Array<object> | null} [goals=null] - Optional goal list for hierarchical rollup.
  * @returns {{ total: number, done: number, open: number, percent: number }} Progress summary.
  */
-export function computeGoalProgress(goalId, tasks) {
+export function computeGoalProgress(goalId, tasks, goals = null) {
+  if (!goalId || !Array.isArray(tasks)) return { total: 0, done: 0, open: 0, percent: 0 };
+  if (Array.isArray(goals)) {
+    const descendants = goalDescendants(goalId, goals);
+    if (descendants.length > 0) {
+      const subtreeIds = new Set([goalId, ...descendants.map((goal) => goal.id)]);
+      const subtreeTasks = tasks.filter((task) => task && !isCancelled(task) && subtreeIds.has(task.goalId));
+      const total = subtreeTasks.length;
+      if (total > 0) {
+        const done = subtreeTasks.filter((task) => task.done).length;
+        return { total, done, open: total - done, percent: Math.round((done / total) * 100) };
+      }
+      const directChildren = goalChildren(goalId, goals);
+      const achieved = directChildren.filter((goal) => goal.goalStatus === "achieved").length;
+      const percent = directChildren.length > 0 ? Math.round((achieved / directChildren.length) * 100) : 0;
+      return { total: 0, done: 0, open: 0, percent };
+    }
+  }
   const { open, done, all } = goalTasks(goalId, tasks);
   const total = all.length;
   const percent = total > 0 ? Math.round((done.length / total) * 100) : 0;

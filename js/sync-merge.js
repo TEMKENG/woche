@@ -430,10 +430,38 @@ export function mergeStates(local, remote, base = null, options = {}) {
   });
 
   // Deleting a goal never deletes its tasks; clear orphaned goalId references cleanly.
-  const goalIds = new Set(result.ideas.filter((item) => item && item.kind === "goal").map((item) => item.id));
+  const goalMap = new Map(result.ideas.filter((item) => item && item.kind === "goal").map((item) => [item.id, item]));
+  const goalIds = new Set(goalMap.keys());
   result.tasks.forEach((task) => {
     if (task.goalId && !goalIds.has(task.goalId)) {
       task.goalId = null;
+    }
+  });
+  // Clear orphaned parentGoalId references and break concurrent-move cycles deterministically.
+  goalMap.forEach((goal) => {
+    if (goal.parentGoalId && (!goalIds.has(goal.parentGoalId) || goal.parentGoalId === goal.id)) {
+      goal.parentGoalId = null;
+    }
+  });
+  goalMap.forEach((goal) => {
+    let cur = goal;
+    const path = [];
+    const seen = new Map();
+    while (cur && cur.parentGoalId) {
+      if (seen.has(cur.id)) {
+        const cycle = path.slice(seen.get(cur.id));
+        const victim = cycle.reduce((oldest, candidate) => {
+          const oldestStamp = (oldest.meta && oldest.meta.fields && oldest.meta.fields.parentGoalId) || 0;
+          const candStamp = (candidate.meta && candidate.meta.fields && candidate.meta.fields.parentGoalId) || 0;
+          if (candStamp !== oldestStamp) return candStamp < oldestStamp ? candidate : oldest;
+          return candidate.id > oldest.id ? candidate : oldest;
+        });
+        victim.parentGoalId = null;
+        break;
+      }
+      seen.set(cur.id, path.length);
+      path.push(cur);
+      cur = goalMap.get(cur.parentGoalId);
     }
   });
 
