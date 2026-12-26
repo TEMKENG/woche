@@ -1,6 +1,6 @@
 # Persistenz & Synchronisierung
 
-`woche.` verfolgt eine Local-First-Architektur mit drei umgesetzten Ausbaustufen (Stufen 0 bis 2 aus [docs/synchronization-analysis.md](../synchronization-analysis.md)):
+`woche.` verfolgt eine Local-First-Architektur mit drei umgesetzten Ausbaustufen (Stufen 0 bis 2):
 
 1. **Stufe 0:** Geschützte Aufgabendialoge gegen veraltete Stände, ID-basiertes Rückgängig, kein Speichern beim Rendern.
 2. **Stufe 1 (`js/sync-merge.js`):** Revisionen, feld- und instanzgenaue Zeitstempel, Grabsteine (90 Tage TTL) und konvergenter Merge.
@@ -90,7 +90,7 @@ Die Bestätigung erfolgt erst nach dem Abgleich mit dem gemeinsamen Speicher. De
 
 ## Bewusste Architekturgrenzen
 
-- **Unabhängige Installationen** gleichen ihre Daten weiterhin über Export und Import ab. Der temporäre Handyzugriff bearbeitet den Plan des laufenden PCs. Der [historische Stufenplan](../synchronization-analysis.md) beschreibt weitergehende Ansätze.
+- **Unabhängige Installationen** gleichen ihre Daten weiterhin über Export und Import ab. Der temporäre Handyzugriff bearbeitet den Plan des laufenden PCs. *(Stufe 3 – geräteübergreifende Cloud-Synchronisierung – ist bewusst nicht umgesetzt; fehlende Zeitstempel zählen beim Import als `0`, d. h. älter als jede echte Änderung, und gelöschte Datensätze siegen immer außer bei explizitem `restoredAt > deletedAt`.)*
 - **Top-Level-Felder außerhalb `COLLECTIONS`:** Neue fachliche Daten sollten als skalare Felder an bestehenden Records (`tasks`, `sessions`, `ideas`) oder abgeleitet umgesetzt werden; unregistrierte Top-Level-Listen werden von `mergeStates` nicht recordweise zusammengeführt.
 
 ---

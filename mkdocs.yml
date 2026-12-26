@@ -40,6 +40,9 @@ plugins:
   - search:
       lang: de
 
+extra_css:
+  - stylesheets/woche-theme.css
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -99,8 +102,14 @@ nav:
       - Rust-Backend (src-tauri/): developer/code-reference/rust.md
       - PowerShell-Skripte: developer/code-reference/powershell.md
       - Python-Tests & Skripte: developer/code-reference/python.md
+  - Features im Detail:
+      - Überblick: features/index.md
+      - Wochenfahrplan: features/wochenfahrplan.md
+      - Tagesdrehbuch: features/tagesdrehbuch.md
+      - Wiedereinstiegs-Zettel: features/wiedereinstiegs-zettel.md
+      - Ziele mit Unterzielen: features/ziel-hierarchie.md
+      - Rich-Text-Editor (Tiptap): features/rich-text-editor.md
+      - Handyzugriff (60 Min.): features/handyzugriff.md
   - Entscheidungen & Backlog:
       - Übersicht & Doku-Regeln: decisions/index.md
-      - Feature-Backlog (Runden 1–4): feature-ideas.md
-      - Synchronisierungsanalyse: synchronization-analysis.md
-      - Lückenlotse-Entscheidung: lueckenlotse-team-entscheidung.md
+      - Feature-Katalog (kompakt): feature-ideas.md

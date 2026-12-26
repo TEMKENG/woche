@@ -58,7 +58,8 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `scripts/{generate-api-docs,bump-version,changelog-day}.mjs` | Generierte API-/Code-Doku, Versions-/Tagesrelease-Werkzeuge. |
 | `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
 | `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
-| `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
+| `docs/feature-ideas.md`, `CHANGELOG.md` | Kompakter Feature-Katalog (nur Name, Beschreibung, Problem, Szenarien) und knappe Unreleased-/Release-Änderungen. |
+| `docs/features/` | **Für Agenten nicht lesen!** Ausführliche Feature-Seiten mit Screenshots für Endanwender. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Speicher- und Handyzugriffstests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
 | `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und MkDocs strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
