@@ -25,6 +25,7 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Changed
 
 - Die Sitzungsdauer der Handy-Verbindung per QR-Code ist von 15 auf 60 Minuten erhöht.
+- Notizfelder nutzen jetzt einen Tiptap-Editor mit Live-Markdown-Formatierung (`#`, `-`, `[ ]`, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`) und Syntax-Platzhalter.
 
 ---
 

@@ -6,12 +6,12 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Enthält |
 |---|---|---|
-| `00-kopf.js` | 190 | – |
+| `00-kopf.js` | 191 | – |
 | `01-zustand-speicher-kern.js` | 643 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 255 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
 | `04-aufgabenanzeige.js` | 28 | priorityMark, parentSeriesMarkup |
-| `04-notizen.js` | 105 | richNote, installNoteEditor |
+| `04-notizen.js` | 120 | richNote, installNoteEditor |
 | `04-render-chrome-hero.js` | 122 | refreshPlanningContext, getPlanningContext, renderViewContent, renderAll, renderWeekChrome, renderHero |
 | `05-render-day-view.js` | 312 | renderDayView, renderDayStrip, fillFocusSelect, renderDayFocusSelect, renderDayFocus, dayTaskMarkup, renderDayTasks, renderDayBalance |
 | `06-render-focus-panel.js` | 75 | renderFocus |
@@ -82,5 +82,5 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `30b-zielcockpit-verlauf-graph.css` | 437 | Verlauf · Abhängigkeiten |
 | `30c-zielcockpit-board-historie.css` | 330 | Aufgabenübersicht · Historie · Copy one task group (respects the task filter). · Completed tasks in the review open the task again. |
 | `31-wochen-leporello.css` | 292 | Folded spine (44px paper fold on desktop/tablet) · Semantic Zoom inside widened open columns (>= 245px) |
-| `32-aufgabenanzeige.css` | 81 | – |
+| `32-aufgabenanzeige.css` | 156 | – |
 | `33-handysitzung.css` | 10 | – |
