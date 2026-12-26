@@ -110,17 +110,24 @@ import {
 } from "./deadline.js";
 import { createIdea, filterIdeas, ideaTasks, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 import {
+  canNestGoal,
   computeGoalProgress,
   convertIdeaToGoal,
   createGoal,
   filterGoals,
   GOAL_STATUSES,
+  goalAncestors,
+  goalChildren,
+  goalDepth,
+  goalDescendants,
   goalsFromIdeas,
   goalTasks,
+  goalTreeOrder,
   isGoal,
   isPlainIdea,
   sortGoals,
   taskDraftFromGoal,
+  wouldCreateGoalCycle,
 } from "./goals.js";
 import {
   collectUnscheduledPool,

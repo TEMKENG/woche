@@ -36,14 +36,30 @@ function populateGoalCategorySelect() {
     + Object.entries(CATEGORIES).map(([key, category]) => `<option value="${key}" ${category.archived ? "disabled" : ""}>${escapeHtml(category.label)}${category.archived ? " (archiviert)" : ""}</option>`).join("");
 }
 
+function populateGoalParentSelect(editingGoalId = null, selectedParentId = null) {
+  if (!dom.goalParent) return;
+  const allGoals = goalsFromIdeas(state.ideas || []);
+  const options = ['<option value="">Kein Oberziel (oberste Ebene)</option>'];
+  goalTreeOrder(allGoals).forEach(({ goal, depth }) => {
+    if (editingGoalId && !canNestGoal(editingGoalId, goal.id, allGoals)) return;
+    if (goal.goalStatus === "archived" && goal.id !== selectedParentId) return;
+    const indent = depth > 0 ? `${"— ".repeat(Math.min(depth, 6))}` : "";
+    const statusSuffix = goal.goalStatus && goal.goalStatus !== "active" ? ` (${GOAL_STATUSES[goal.goalStatus]})` : "";
+    options.push(`<option value="${escapeHtml(goal.id)}">${escapeHtml(indent + goal.title + statusSuffix)}</option>`);
+  });
+  dom.goalParent.innerHTML = options.join("");
+  const validSelected = selectedParentId && (!editingGoalId || canNestGoal(editingGoalId, selectedParentId, allGoals)) && goalById(selectedParentId);
+  dom.goalParent.value = validSelected ? selectedParentId : "";
+}
+
 function populateTaskGoalSelect(selectedGoalId = null) {
   if (!dom.taskGoal) return;
-  const goals = sortGoals(goalsFromIdeas(state.ideas || []));
   const options = ['<option value="">Kein Ziel</option>'];
-  goals.forEach((goal) => {
+  goalTreeOrder(goalsFromIdeas(state.ideas || [])).forEach(({ goal, depth }) => {
     if (goal.goalStatus === "archived" && goal.id !== selectedGoalId) return;
+    const indent = depth > 0 ? `${"— ".repeat(Math.min(depth, 6))}` : "";
     const statusSuffix = goal.goalStatus && goal.goalStatus !== "active" ? ` (${GOAL_STATUSES[goal.goalStatus]})` : "";
-    options.push(`<option value="${escapeHtml(goal.id)}">${escapeHtml(goal.title)}${escapeHtml(statusSuffix)}</option>`);
+    options.push(`<option value="${escapeHtml(goal.id)}">${escapeHtml(indent + goal.title + statusSuffix)}</option>`);
   });
   dom.taskGoal.innerHTML = options.join("");
   dom.taskGoal.value = selectedGoalId && goalById(selectedGoalId) ? selectedGoalId : "";
@@ -192,7 +208,41 @@ const GOAL_SORTS = {
   title: (a, b) => a.goal.title.localeCompare(b.goal.title, "de"),
 };
 
-function goalRowMarkup(entry, runway) {
+function moveGoalToParent(goalId, targetParentId) {
+  const goal = goalById(goalId);
+  if (!goal) return false;
+  const normalizedTarget = targetParentId ? String(targetParentId) : null;
+  const allGoals = goalsFromIdeas(state.ideas || []);
+  if (!canNestGoal(goalId, normalizedTarget, allGoals)) {
+    showToast("Ein Ziel kann nicht in sich selbst oder eines seiner Unterziele verschoben werden.");
+    return false;
+  }
+  const previousParentId = goal.parentGoalId || null;
+  if (previousParentId === normalizedTarget) return true;
+  goal.parentGoalId = normalizedTarget;
+  goal.updatedAt = Date.now();
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  const parentGoal = normalizedTarget ? goalById(normalizedTarget) : null;
+  const msg = parentGoal
+    ? `„${goal.title}“ ist jetzt Unterziel von „${parentGoal.title}“.`
+    : `„${goal.title}“ aus dem Oberziel herausgelöst.`;
+  showToast(msg, {
+    label: "Rückgängig",
+    action: () => {
+      const target = goalById(goalId);
+      if (!target) return;
+      target.parentGoalId = previousParentId;
+      target.updatedAt = Date.now();
+      saveState();
+      renderAll();
+    },
+  });
+  return true;
+}
+
+function goalRowMarkup(entry, runway, depth = 0, childCount = 0) {
   const { goal, progress } = entry;
   const id = escapeHtml(goal.id);
   const status = goal.goalStatus || "active";
@@ -201,21 +251,27 @@ function goalRowMarkup(entry, runway) {
   const flag = runway && (runway.status === RUNWAY_STATUS.overrun || runway.status === RUNWAY_STATUS.past)
     ? '<span class="atlas-flag is-over" title="Zeitplan reicht nicht">!</span>'
     : (runway && runway.status === RUNWAY_STATUS.tight ? '<span class="atlas-flag is-tight" title="Zeitplan knapp">~</span>' : "");
+  const taskMeta = progress.total
+    ? `<span>${progress.open} offen</span>`
+    : (childCount ? `<span>${childCount} ${plural(childCount, "Unterziel", "Unterziele")}</span>` : "<span>keine Aufgaben</span>");
   const meta = [
     `<span class="atlas-status is-${escapeHtml(status)}">${escapeHtml(GOAL_STATUSES[status] || "Aktiv")}</span>`,
     category ? `<span>${escapeHtml(category.label)}</span>` : "",
-    progress.total ? `<span>${progress.open} offen</span>` : "<span>keine Aufgaben</span>",
+    taskMeta,
+    childCount && progress.total ? `<span>${childCount} ${plural(childCount, "Unterziel", "Unterziele")}</span>` : "",
     goal.targetDate ? `<span>bis ${escapeHtml(formatDayShort(parseISODate(goal.targetDate)))}</span>` : "",
   ].filter(Boolean).join('<span aria-hidden="true">·</span>');
+  const depthStyle = depth > 0 ? ` style="--goal-depth:${Math.min(depth, 5)}"` : "";
+  const subClass = depth > 0 ? "is-subgoal" : "";
   return `
-    <li class="atlas-item goal-row is-${escapeHtml(status)} ${selected ? "is-selected" : ""}">
+    <li class="atlas-item goal-row is-${escapeHtml(status)} ${subClass} ${selected ? "is-selected" : ""}" draggable="true" data-goal-id="${id}"${depthStyle}>
       <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
         <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
         <span class="atlas-row-main">
           <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
           <small>${meta}</small>
         </span>
-        <span class="atlas-row-pct">${flag}${progress.total ? `${progress.percent}%` : "–"}</span>
+        <span class="atlas-row-pct">${flag}${(progress.total || childCount) ? `${progress.percent}%` : "–"}</span>
       </button>
     </li>`;
 }
@@ -226,7 +282,10 @@ function goalCardMarkup(goal, runway = null) {
   const status = goal.goalStatus || "active";
   const statusLabel = GOAL_STATUSES[status] || "Aktiv";
   const category = goal.category ? CATEGORIES[goal.category] : null;
-  const progress = computeGoalProgress(goal.id, state.tasks || []);
+  const allGoals = goalsFromIdeas(state.ideas || []);
+  const ancestors = goalAncestors(goal.id, allGoals).reverse();
+  const children = sortGoals(goalChildren(goal.id, allGoals));
+  const progress = computeGoalProgress(goal.id, state.tasks || [], allGoals);
   const { open, done } = goalTasks(goal.id, state.tasks || []);
 
   const catChip = category
@@ -236,11 +295,44 @@ function goalCardMarkup(goal, runway = null) {
     ? `<span>Zieldatum: ${escapeHtml(formatDayShort(parseISODate(goal.targetDate)))}</span>`
     : "";
 
+  const breadcrumbMarkup = ancestors.length
+    ? `<nav class="goal-breadcrumb" aria-label="Übergeordnete Ziele">${ancestors.map((anc) => `<button type="button" class="goal-breadcrumb-link" data-open-goal="${escapeHtml(anc.id)}">${escapeHtml(anc.title)}</button>`).join('<span class="goal-breadcrumb-sep" aria-hidden="true">›</span>')}<button type="button" class="goal-breadcrumb-detach" data-goal-action="detach" data-goal-id="${id}" title="Aus dem Oberziel herauslösen">Herauslösen</button></nav>`
+    : "";
+
   const progressText = progress.total === 0
-    ? "Noch keine Aufgaben verknüpft"
-    : `${progress.done} von ${progress.total} ${plural(progress.total, "Aufgabe", "Aufgaben")} erledigt`;
+    ? (children.length ? `${children.filter((c) => c.goalStatus === "achieved").length} von ${children.length} ${plural(children.length, "Unterziel", "Unterzielen")} erreicht` : "Noch keine Aufgaben verknüpft")
+    : `${progress.done} von ${progress.total} ${plural(progress.total, "Aufgabe", "Aufgaben")} erledigt${children.length ? " (inkl. Unterziele)" : ""}`;
   const timePctSuffix = runway && (runway.spentMinutes > 0 || runway.remainingMinutes > 0)
     ? ` <small class="goal-time-pct">(${runway.timePercent} % Zeit)</small>`
+    : "";
+
+  const moveOptions = ['<option value="">Oberste Ebene</option>'];
+  goalTreeOrder(allGoals).forEach(({ goal: candidate, depth }) => {
+    if (!canNestGoal(goal.id, candidate.id, allGoals)) return;
+    if (candidate.goalStatus === "archived" && candidate.id !== goal.parentGoalId) return;
+    const indent = depth > 0 ? `${"— ".repeat(Math.min(depth, 5))}` : "";
+    const selectedAttr = candidate.id === goal.parentGoalId ? " selected" : "";
+    moveOptions.push(`<option value="${escapeHtml(candidate.id)}"${selectedAttr}>${escapeHtml(indent + candidate.title)}</option>`);
+  });
+
+  const subgoalsMarkup = children.length
+    ? `<section class="goal-subgoals" aria-label="Unterziele von ${title}">
+        <h3 class="goal-subgoals-heading">Unterziele (${children.length})</h3>
+        <ul class="goal-subgoals-list">
+          ${children.map((child) => {
+            const childProg = computeGoalProgress(child.id, state.tasks || [], allGoals);
+            const childStatus = child.goalStatus || "active";
+            return `<li class="goal-subgoal-item is-${escapeHtml(childStatus)}">
+              <button type="button" class="goal-subgoal-link" data-open-goal="${escapeHtml(child.id)}">
+                <span class="atlas-ring" style="--p:${childProg.percent}" aria-hidden="true"></span>
+                <span class="goal-subgoal-title">${renderIcon(child.icon)}${escapeHtml(child.title)}</span>
+                <span class="goal-subgoal-meta">${escapeHtml(GOAL_STATUSES[childStatus] || "Aktiv")} · ${childProg.percent} %</span>
+              </button>
+              <button type="button" class="triage-btn goal-subgoal-detach" data-goal-detach="${escapeHtml(child.id)}" title="Auf oberste Ebene herauslösen" aria-label="„${escapeHtml(child.title)}“ herauslösen">Herauslösen</button>
+            </li>`;
+          }).join("")}
+        </ul>
+      </section>`
     : "";
 
   const allLinked = [...open, ...done];
@@ -256,6 +348,7 @@ function goalCardMarkup(goal, runway = null) {
     <article class="atlas-card goal-card is-${escapeHtml(status)}" data-goal-card="${id}">
       <button type="button" class="atlas-back" data-atlas-back="goals"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>Alle Ziele</button>
       <header class="atlas-card-head goal-card-head">
+        ${breadcrumbMarkup}
         <div class="goal-card-meta">
           <span class="goal-status-pill is-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span>
           ${catChip}
@@ -266,16 +359,22 @@ function goalCardMarkup(goal, runway = null) {
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
         <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
+        <button type="button" class="triage-btn" data-goal-action="add-subgoal" data-goal-id="${id}">+ Unterziel</button>
         <button type="button" class="triage-btn" data-goal-action="dashboard" data-goal-id="${id}"><svg class="icon" aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</button>
         <button type="button" class="triage-btn" data-goal-action="edit" data-goal-id="${id}">Bearbeiten</button>
+        <label class="goal-move-wrap" title="Übergeordnetes Ziel ändern">
+          <span class="sr-only">Verschieben nach</span>
+          <select class="goal-move-select" data-goal-move="${id}" aria-label="Ziel verschieben nach">${moveOptions.join("")}</select>
+        </label>
       </div>
       <section class="atlas-progress goal-progress" aria-label="Fortschritt: ${progress.percent} Prozent">
         <div class="goal-progress-row">
           <span>${progressText}${timePctSuffix}</span>
           <strong>${progress.percent} %</strong>
         </div>
-        ${allLinked.length ? taskMosaicMarkup(allLinked) : `<div class="goal-progress-bar" role="progressbar" aria-label="Erledigte Aufgaben" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div class="goal-progress-fill" style="width:0%"></div></div>`}
+        ${allLinked.length ? taskMosaicMarkup(allLinked) : `<div class="goal-progress-bar" role="progressbar" aria-label="Fortschritt" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100"><div class="goal-progress-fill" style="width:${progress.percent}%"></div></div>`}
       </section>
+      ${subgoalsMarkup}
       ${runwaySummaryMarkup(goal, runway)}
       ${groups.some(([, , items]) => items.length) ? `
         <div class="atlas-task-tools">
@@ -283,7 +382,7 @@ function goalCardMarkup(goal, runway = null) {
           <button type="button" class="triage-btn copy-titles" data-copy-titles="${id}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Aufgabentitel kopieren</button>
         </div>
         ${parentTaskGroupsMarkup(goal, groups, "goal")}`
-    : '<p class="atlas-empty-tasks">Noch keine Aufgaben. Mit <strong>+ Aufgabe</strong> legst du Schritte an, die ungeplant bleiben, bis du ihnen einen Tag gibst.</p>'}
+    : (children.length ? "" : '<p class="atlas-empty-tasks">Noch keine Aufgaben. Mit <strong>+ Aufgabe</strong> legst du Schritte an, die ungeplant bleiben, bis du ihnen einen Tag gibst.</p>')}
     </article>`;
 }
 
@@ -291,9 +390,17 @@ function renderGoals() {
   if (!dom.goalsView) return;
   const allGoals = goalsFromIdeas(state.ideas || []);
   const runwayReport = evaluateAllGoalsRunway(state.ideas || [], state.tasks || [], getPlanningContext());
-  const filtered = sortGoals(filterGoals(allGoals, { status: ui.goalFilter, query: ui.goalQuery }));
-  const entries = filtered.map((goal) => ({ goal, progress: computeGoalProgress(goal.id, state.tasks || []) }));
-  if (GOAL_SORTS[ui.goalSort]) entries.sort(GOAL_SORTS[ui.goalSort]);
+  const filtered = filterGoals(allGoals, { status: ui.goalFilter, query: ui.goalQuery });
+  const progressById = new Map(allGoals.map((goal) => [goal.id, computeGoalProgress(goal.id, state.tasks || [], allGoals)]));
+  const sortFn = GOAL_SORTS[ui.goalSort];
+  const entries = sortFn
+    ? filtered.map((goal) => ({ goal, progress: progressById.get(goal.id), depth: 0, childCount: goalChildren(goal.id, allGoals).length })).sort(sortFn)
+    : goalTreeOrder(filtered).map(({ goal, depth, childCount }) => ({
+        goal,
+        progress: progressById.get(goal.id),
+        depth,
+        childCount,
+      }));
   if (dom.goalSearch && dom.goalSearch.value !== ui.goalQuery) dom.goalSearch.value = ui.goalQuery;
   if (dom.goalSearchClear) dom.goalSearchClear.hidden = !ui.goalQuery.trim();
   if (dom.goalSort && dom.goalSort.value !== ui.goalSort) dom.goalSort.value = ui.goalSort;
@@ -345,14 +452,15 @@ function renderGoals() {
   }
   if (dom.goalsIndex) {
     const grouped = (!ui.goalSort || ui.goalSort === "status") && ui.goalFilter === "all";
+    const dropRoot = '<li class="goal-root-dropzone" data-goal-drop-root hidden>Auf oberste Ebene herauslösen</li>';
     let lastStatus = null;
-    dom.goalsIndex.innerHTML = entries.map((entry) => {
+    dom.goalsIndex.innerHTML = dropRoot + entries.map((entry) => {
       const status = entry.goal.goalStatus || "active";
-      const heading = grouped && status !== lastStatus
+      const heading = grouped && entry.depth === 0 && status !== lastStatus
         ? `<li class="atlas-group" role="presentation">${escapeHtml(GOAL_STATUSES[status] || "Aktiv")}</li>`
         : "";
-      lastStatus = status;
-      return heading + goalRowMarkup(entry, runwayReport.byGoalId.get(entry.goal.id));
+      if (entry.depth === 0) lastStatus = status;
+      return heading + goalRowMarkup(entry, runwayReport.byGoalId.get(entry.goal.id), entry.depth, entry.childCount);
     }).join("");
   }
   if (dom.goalsList) {
@@ -481,14 +589,14 @@ function closePoolDialog() {
   document.body.classList.remove("modal-open");
 }
 
-function openGoalDialog(goalId = null) {
+function openGoalDialog(goalId = null, options = {}) {
   if (!dom.goalDialog) return;
   const goal = goalId ? goalById(goalId) : null;
   if (goalId && !goal) return;
   ui.editingGoalId = goal ? goal.id : null;
   dom.goalForm.reset();
   dom.goalTitle.setCustomValidity("");
-  dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : "Neues Ziel";
+  dom.goalDialogKicker.textContent = goal ? "Ziel bearbeiten" : (options.parentGoalId ? "Neues Unterziel" : "Neues Ziel");
   dom.goalDialogHeading.textContent = goal ? goal.title : "Woran möchtest du länger arbeiten?";
   setIconPicker("goal", goal?.icon);
   dom.goalTitle.value = goal ? goal.title : "";
@@ -496,6 +604,7 @@ function openGoalDialog(goalId = null) {
   dom.goalCategory.value = goal && goal.category ? goal.category : "";
   dom.goalStatus.value = goal ? (goal.goalStatus || "active") : "active";
   dom.goalTargetDate.value = goal && goal.targetDate ? goal.targetDate : "";
+  populateGoalParentSelect(goal ? goal.id : null, goal ? goal.parentGoalId : (options.parentGoalId || null));
   dom.deleteGoalBtn.hidden = !goal;
   dom.saveGoalBtn.textContent = goal ? "Speichern" : "Ziel anlegen";
   renderGoalDialogRunway();
@@ -523,19 +632,27 @@ function saveGoalFromDialog(event) {
   const category = dom.goalCategory.value || null;
   const goalStatus = dom.goalStatus.value || "active";
   const targetDate = isISODate(dom.goalTargetDate.value) ? dom.goalTargetDate.value : null;
+  const rawParentId = dom.goalParent ? (dom.goalParent.value || null) : null;
+  const allGoals = goalsFromIdeas(state.ideas || []);
 
   const existing = ui.editingGoalId ? goalById(ui.editingGoalId) : null;
   if (existing) {
+    if (!canNestGoal(existing.id, rawParentId, allGoals)) {
+      showToast("Ein Ziel kann nicht in sich selbst oder eines seiner Unterziele verschoben werden.");
+      return;
+    }
     existing.icon = iconValue("goal");
     existing.title = title;
     existing.notes = notes;
     existing.category = category;
     existing.goalStatus = goalStatus;
     existing.targetDate = targetDate;
+    existing.parentGoalId = rawParentId;
     existing.archived = goalStatus === "archived";
     existing.updatedAt = Date.now();
   } else {
-    const created = createGoal({ icon: iconValue("goal"), id: uid("goal"), title, notes, category, goalStatus, targetDate });
+    const validParentId = rawParentId && goalById(rawParentId) ? rawParentId : null;
+    const created = createGoal({ icon: iconValue("goal"), id: uid("goal"), title, notes, category, goalStatus, targetDate, parentGoalId: validParentId });
     if (created) {
       state.ideas = state.ideas || [];
       state.ideas.push(created);
@@ -553,6 +670,15 @@ function deleteGoal(goalId) {
   const goal = goalById(goalId);
   if (!goal) return;
   const snapshot = clone(goal);
+  const promotedParentId = snapshot.parentGoalId || null;
+  const reparentedChildIds = [];
+  (state.ideas || []).forEach((item) => {
+    if (isGoal(item) && item.parentGoalId === goalId) {
+      reparentedChildIds.push(item.id);
+      item.parentGoalId = promotedParentId;
+      item.updatedAt = Date.now();
+    }
+  });
   const unlinkedTasks = [];
   const fallbackDay = isoDate(new Date());
   (state.tasks || []).forEach((task) => {
@@ -570,6 +696,13 @@ function deleteGoal(goalId) {
     action: () => {
       const restored = markRestored(clone(snapshot), Date.now());
       state.ideas.push(restored);
+      reparentedChildIds.forEach((cid) => {
+        const child = goalById(cid);
+        if (child) {
+          child.parentGoalId = restored.id;
+          child.updatedAt = Date.now();
+        }
+      });
       unlinkedTasks.forEach((info) => {
         const t = state.tasks.find((item) => item.id === info.id);
         if (t) {
@@ -609,11 +742,78 @@ if (dom.goalSearchClear) {
   });
 }
 if (dom.goalsIndex) {
+  let draggedGoalId = null;
+  const clearGoalDropStyles = () => {
+    dom.goalsIndex.querySelectorAll(".is-drop-target, .is-dragging").forEach((el) => {
+      el.classList.remove("is-drop-target", "is-dragging");
+    });
+    const rootZone = dom.goalsIndex.querySelector("[data-goal-drop-root]");
+    if (rootZone) rootZone.hidden = true;
+  };
   dom.goalsIndex.addEventListener("click", (event) => {
     const row = event.target.closest("[data-goal-select]");
     if (row) selectGoal(row.dataset.goalSelect);
   });
   dom.goalsIndex.addEventListener("keydown", (event) => handleAtlasKeys(event, "[data-goal-select]"));
+  dom.goalsIndex.addEventListener("dragstart", (event) => {
+    const row = event.target.closest(".goal-row[data-goal-id]");
+    if (!row) return;
+    draggedGoalId = row.dataset.goalId;
+    row.classList.add("is-dragging");
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/woche-goal", draggedGoalId);
+    }
+    const dragged = goalById(draggedGoalId);
+    const rootZone = dom.goalsIndex.querySelector("[data-goal-drop-root]");
+    if (rootZone && dragged && dragged.parentGoalId) rootZone.hidden = false;
+  });
+  dom.goalsIndex.addEventListener("dragover", (event) => {
+    const id = draggedGoalId;
+    if (!id) return;
+    const rootZone = event.target.closest("[data-goal-drop-root]");
+    if (rootZone) {
+      event.preventDefault();
+      rootZone.classList.add("is-drop-target");
+      return;
+    }
+    const row = event.target.closest(".goal-row[data-goal-id]");
+    if (!row || row.dataset.goalId === id) return;
+    if (!canNestGoal(id, row.dataset.goalId, goalsFromIdeas(state.ideas || []))) return;
+    event.preventDefault();
+    dom.goalsIndex.querySelectorAll(".is-drop-target").forEach((el) => {
+      if (el !== row) el.classList.remove("is-drop-target");
+    });
+    row.classList.add("is-drop-target");
+  });
+  dom.goalsIndex.addEventListener("dragleave", (event) => {
+    const target = event.target.closest("[data-goal-drop-root], .goal-row[data-goal-id]");
+    if (target && !target.contains(event.relatedTarget)) target.classList.remove("is-drop-target");
+  });
+  dom.goalsIndex.addEventListener("drop", (event) => {
+    const id = draggedGoalId || (event.dataTransfer ? event.dataTransfer.getData("text/woche-goal") : null);
+    if (!id) return;
+    const rootZone = event.target.closest("[data-goal-drop-root]");
+    if (rootZone) {
+      event.preventDefault();
+      clearGoalDropStyles();
+      draggedGoalId = null;
+      moveGoalToParent(id, null);
+      return;
+    }
+    const row = event.target.closest(".goal-row[data-goal-id]");
+    if (row && row.dataset.goalId !== id) {
+      event.preventDefault();
+      const targetId = row.dataset.goalId;
+      clearGoalDropStyles();
+      draggedGoalId = null;
+      moveGoalToParent(id, targetId);
+    }
+  });
+  dom.goalsIndex.addEventListener("dragend", () => {
+    clearGoalDropStyles();
+    draggedGoalId = null;
+  });
 }
 if (dom.goalSort) {
   dom.goalSort.addEventListener("change", () => {
@@ -659,6 +859,11 @@ if (dom.goalsList) {
       openTaskDialog(taskBtn.dataset.goalOpenTask);
       return;
     }
+    const detachBtn = event.target.closest("[data-goal-detach]");
+    if (detachBtn) {
+      moveGoalToParent(detachBtn.dataset.goalDetach, null);
+      return;
+    }
     const actionBtn = event.target.closest("[data-goal-action]");
     if (!actionBtn) return;
     const gid = actionBtn.dataset.goalId;
@@ -666,6 +871,13 @@ if (dom.goalsList) {
     if (action === "edit") openGoalDialog(gid);
     else if (action === "dashboard") openDashboard(gid);
     else if (action === "add-task") openTaskDialog(null, defaultDayForNewTask(), { fromGoal: gid });
+    else if (action === "add-subgoal") openGoalDialog(null, { parentGoalId: gid });
+    else if (action === "detach") moveGoalToParent(gid, null);
+  });
+  dom.goalsList.addEventListener("change", (event) => {
+    const select = event.target.closest("[data-goal-move]");
+    if (!select) return;
+    moveGoalToParent(select.dataset.goalMove, select.value || null);
   });
 }
 if (dom.goalForm) {
