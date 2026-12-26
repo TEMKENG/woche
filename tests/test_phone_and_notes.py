@@ -82,7 +82,7 @@ def test_phone_editor(page, browser):
           if (name === 'state_pull') return window.doc ? {status:'unchanged'} : {status:'empty',etag:'empty'};
           if (name === 'state_push') { window.doc = JSON.parse(args.body); return {status:'ok',etag:'saved'}; }
           if (name === 'phone_start') { window.channel = args.channel;
-            return {qr:'<svg xmlns="http://www.w3.org/2000/svg"/>',seconds:900}; }
+            return {qr:'<svg xmlns="http://www.w3.org/2000/svg"/>',seconds:3600}; }
           if (name === 'phone_reply') window.reply = args.result;
           if (name === 'phone_stop') window.stopped = true;
         }

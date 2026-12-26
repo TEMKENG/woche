@@ -18,7 +18,7 @@ use std::{
 };
 use tokio::sync::oneshot;
 
-const LIFETIME: Duration = Duration::from_secs(15 * 60);
+const LIFETIME: Duration = Duration::from_secs(60 * 60);
 type Reply = (String, oneshot::Sender<Value>);
 type Handler = dyn Fn(Value) -> bool + Send + Sync;
 

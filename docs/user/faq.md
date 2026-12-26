@@ -52,7 +52,7 @@ Deine Daten in `%LOCALAPPDATA%\woche` bleiben dabei erhalten.
 
 ## Alltagsrelevante Einschränkungen
 
-- **Handy ohne Installation** – Öffne in der Desktop-App **Daten und Optionen → Handy verbinden** und scanne den QR-Code im selben vertrauenswürdigen WLAN. Der [Handyzugriff](data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) dauert bis zu 15 Minuten. Unabhängige Installationen kannst du über **Export → Import → Zusammenführen** abgleichen.
+- **Handy ohne Installation** – Öffne in der Desktop-App **Daten und Optionen → Handy verbinden** und scanne den QR-Code im selben vertrauenswürdigen WLAN. Der [Handyzugriff](data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) dauert bis zu 60 Minuten. Unabhängige Installationen kannst du über **Export → Import → Zusammenführen** abgleichen.
 - **Verzögerung zwischen verschiedenen Browsern:** Zwischen Tabs *desselben* Browsers erscheinen Änderungen sofort. Zwischen zwei *verschiedenen* Browsern (z. B. Chrome und Edge) dauert der Abgleich höchstens wenige Sekunden.
 - **Timer und Fokus je Browser:** Ein laufender Timer in Chrome ist in Firefox oder Edge nicht zu sehen.
 - **Horizont von 21 Tagen:** Kipppunkte und Frist-Dominoeffekte beim Sehenden Umplanen rechnen bis zu **21 Tage** im Voraus. Weiter entfernte Fristen werden ruhig als *„noch weit weg“* angezeigt.
