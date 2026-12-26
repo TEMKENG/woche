@@ -244,3 +244,139 @@ button.session-item:hover {
   }
 }
 
+/* Wiedereinstiegs-Zettel (task.nextStep) */
+.focus-resume-note {
+  margin: var(--space-2) 0 0;
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--accent-ink);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--lime) 14%, var(--surface));
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.focus-resume-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface);
+}
+
+.focus-resume-bar input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+}
+
+.focus-resume-bar input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Tagesdrehbuch im Lückenlotsen */
+.gap-day-script {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+
+.day-script-summary {
+  margin: 0 0 4px;
+}
+
+.day-script-details summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.day-script-list {
+  margin: 6px 0 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.day-script-pick,
+.day-script-list li.is-overflow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.day-script-pick {
+  cursor: pointer;
+}
+
+.day-script-pick:hover {
+  border-color: var(--ink);
+}
+
+.day-script-pick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.day-script-list li.is-overflow {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.day-script-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 82px;
+}
+
+.day-script-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wochenfahrplan */
+.week-plan-unplaced {
+  margin-top: var(--space-3);
+  padding: 10px 12px;
+  border: 1px dashed var(--danger, var(--line-strong));
+  border-radius: var(--radius-sm, 8px);
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+
+.week-plan-unplaced-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.week-plan-unplaced ul {
+  margin: 0;
+  padding-left: 18px;
+}
+

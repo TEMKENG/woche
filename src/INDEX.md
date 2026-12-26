@@ -6,20 +6,20 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Enthält |
 |---|---|---|
-| `00-kopf.js` | 191 | – |
-| `01-zustand-speicher-kern.js` | 643 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
+| `00-kopf.js` | 194 | – |
+| `01-zustand-speicher-kern.js` | 659 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 255 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
 | `04-aufgabenanzeige.js` | 28 | priorityMark, parentSeriesMarkup |
 | `04-notizen.js` | 120 | richNote, installNoteEditor |
 | `04-render-chrome-hero.js` | 122 | refreshPlanningContext, getPlanningContext, renderViewContent, renderAll, renderWeekChrome, renderHero |
-| `05-render-day-view.js` | 312 | renderDayView, renderDayStrip, fillFocusSelect, renderDayFocusSelect, renderDayFocus, dayTaskMarkup, renderDayTasks, renderDayBalance |
-| `06-render-focus-panel.js` | 75 | renderFocus |
+| `05-render-day-view.js` | 313 | renderDayView, renderDayStrip, fillFocusSelect, renderDayFocusSelect, renderDayFocus, dayTaskMarkup, renderDayTasks, renderDayBalance |
+| `06-render-focus-panel.js` | 76 | renderFocus |
 | `07-fokus-suche.js` | 189 | focusSearchText, filterFocusTasks, focusCategoryHints, chooseFocusCategory, focusSearchBoxes, focusSearchCandidates, renderFocusSearch, renderFocusSearchBox, clearFocusSearch, pickFocusResult |
 | `08-kalender.js` | 257 | calendarRange, shiftCalendar, setCalendarMode, calendarTitle, isOverdue, isDailySeries, calendarTaskLabel, renderCalendar, calendarChip, renderCalendarGrid, renderCalendarMonth, scheduleTask, slotMinutes |
-| `09-render-week-board.js` | 262 | timeChip, repeatBadge, saveFoldedDays, renderWeekFoldControl, toggleFoldDayUI, toggleFoldPastUI, unfoldWeekUI, adjustTaskEstimateStep, taskCardMarkup, renderBoard |
+| `09-render-week-board.js` | 392 | timeChip, repeatBadge, saveFoldedDays, renderWeekFoldControl, toggleFoldDayUI, toggleFoldPastUI, unfoldWeekUI, adjustTaskEstimateStep, taskCardMarkup, renderBoard, renderWeekPlanDialog, openWeekPlanDialog, closeWeekPlanDialog |
 | `10-render-wochen-wetter.js` | 252 | formatFactor, formatRange, leftoverTasks, currentForecast, forecastHeadline, renderForecastDays, renderForecastFactors, renderForecast, renderBowWave, carryOverLeftovers |
-| `11-luckenlotse.js` | 154 | loadDayFrame, saveDayFrame, minutesNow, gapLabel, gapPilotModel, renderGapPilot, pickGapSuggestion |
+| `11-luckenlotse.js` | 182 | loadDayFrame, saveDayFrame, minutesNow, gapLabel, gapPilotModel, renderGapPilot, pickGapSuggestion |
 | `12-fristen-kipppunkt.js` | 183 | deadlineModel, kippText, deadlineMeta, renderDayDeadlines, handleDeadlineClick, fillDeadline, syncDeadlineField, renderDeadlineHint |
 | `13-weichenstellung.js` | 329 | wandererBadge, snapshotPlacement, restorePlacement, openTasksByDay, triagePlan, triageDayLabel, isTriageCollapsed, applyTriageCollapsed, toggleTriageCollapsed, renderDayTriage, focusTriageRow, moveLeftover, letGoTask, distributeLeftovers, handleTriageClick, selectedEstimateMinutes, updateEstimateHint |
 | `14-render-review.js` | 226 | buildReviewSummary, renderReview |
@@ -28,22 +28,22 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `17-wiederkehr-gedachtnis.js` | 223 | loadRhythmDismissals, writeRhythmDismissals, currentRhythmSuggestions, rhythmBySignature, rhythmDayLabel, rhythmItemMarkup, rhythmProgress, renderRhythm, renderDayRhythmHint, openRhythmPanel, planRhythm, setRhythmDismissal, lowerFirst, handleRhythmClick |
 | `18-board-interactions.js` | 303 | setTaskDone, setCompleteError, renderCompleteExistingSummary, updateCompleteDialogTimerStatus, closeCompleteTaskDialog, requestTaskCompletion, confirmTaskCompletion, moveOccurrence, moveTask |
 | `19-sehendes-umplanen.js` | 412 | impactShortLabel, impactTone, impactRoomMinutes, impactSummaryText, impactDropBadgeText, renderMoveDetail, unscheduleTask, renderMoveDialog, previewMoveDay, openMoveDialog, closeMoveDialog, taskDialogDraft, renderTaskDialogImpact, applyBoardDragImpact, clearBoardDragImpact, applyDayStripDragImpact, clearDayStripDragImpact, jumpToWeekDay |
-| `20-focus-timer.js` | 84 | startTimer, stopTimer, toggleTimer, activateFocusTask |
+| `20-focus-timer.js` | 135 | startTimer, stopTimer, toggleTimer, activateFocusTask, renderFocusResume, bindResumeBar |
 | `21-ideen-inbox.js` | 367 | ideaById, renderIdeasTabCount, ideaAge, parentTaskStatus, taskMosaicMarkup, parentTaskRowMarkup, parentTaskGroupsMarkup, rememberTaskGroups, taskFilterMarkup, applyParentTaskFilter, statsMarkup, setAtlasDetail, focusAtlasDetail, handleAtlasKeys, ideaMetaParts, ideaRowMarkup, ideaDetailMarkup, renderIdeas, addIdea, captureIdeaFromInput, populateIdeaCategorySelect, openIdeaDialog, ideaFormSnapshot |
 | `22-fenster-schliessen-tastatur.js` | 288 | isCloseShortcut, topOpenDialog, dialogIsDirty, hideCloseGuard, showCloseGuard, closeDialogNow, requestCloseDialog, closeIdeaDialog, saveIdeaFromDialog, setIdeaArchived, deleteIdea, convertIdea, selectIdea, handleIdeaListClick |
 | `23-ziele-system.js` | 936 | goalById, goalBadgeMarkup, renderGoalsTabCount, populateGoalCategorySelect, populateGoalParentSelect, populateTaskGoalSelect, populateTaskIdeaSelect, convertIdeaToGoalAndOpen, runwayStatus, runwaySummaryMarkup, moveGoalToParent, goalRowMarkup, goalCardMarkup, renderGoals, selectGoal, renderGoalDialogRunway, renderWeekPoolButton, renderPoolDialog, openPoolDialog, closePoolDialog, openGoalDialog, closeGoalDialog, saveGoalFromDialog, deleteGoal |
 | `24-zielcockpit.js` | 295 | openDashboard, closeDashboard, renderDashboard, revealDashboardNode, applyDashboardFilter, highlightDashboardChain, setTaskDependencies, addTaskDependency, updateDashboardCursor, handleDashboardClick |
-| `25-task-dialog.js` | 486 | iconValue, setIconPicker, refreshCategoryCatalog, renderCategoryManager, openCategoryDialog, updateCategory, visibleTaskTitles, copyTitles, populateCategorySelect, defaultDayForNewTask, renderDayPicker, renderDayOrigin, selectedScheduleMode, hasTaskParentSelection, syncTaskScheduleControls, setScheduleMode, setModalDay, openTaskDialog, selectedTiming, fillTiming, syncTiming |
+| `25-task-dialog.js` | 487 | iconValue, setIconPicker, refreshCategoryCatalog, renderCategoryManager, openCategoryDialog, updateCategory, visibleTaskTitles, copyTitles, populateCategorySelect, defaultDayForNewTask, renderDayPicker, renderDayOrigin, selectedScheduleMode, hasTaskParentSelection, syncTaskScheduleControls, setScheduleMode, setModalDay, openTaskDialog, selectedTiming, fillTiming, syncTiming |
 | `26-wiederholung-dialog.js` | 196 | selectedWeekdays, setWeekdays, presetForRule, fillRepeatForm, readRepeatForm, syncRepeatForm, renderRepeatNote, renderScope, configureCancelButton, changeCancellation, endSeriesAtEditingOccurrence, enterCloneMode |
 | `27-schnellzeile.js` | 187 | quickIndex, quickBaseDay, quickDraft, renderQuickChips, resetQuickEntry, newTaskFromDraft, saveQuickEntry, openQuickInDialog, focusQuickEntry |
 | `28-zeiterfassung-dialog.js` | 186 | timeLogTask, defaultEntryDate, setTimeLogMessage, resetTimeEntryForm, formatEntryDurationInput, sortedEntries, renderTimeLog, afterBookingChange, saveTimeEntry, editTimeEntry, deleteTimeEntry, undoDeleteTimeEntry |
-| `29-veraltete-dialoge.js` | 491 | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, applyOccurrenceFields, saveOccurrenceFromForm, deleteEditingTask |
+| `29-veraltete-dialoge.js` | 494 | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, applyOccurrenceFields, saveOccurrenceFromForm, deleteEditingTask |
 | `30-daten-import-export.js` | 305 | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
 | `30-handysitzung.js` | 186 | phoneTask, phoneDay, validPhoneDate, applyPhoneChange, handlePhoneRequest, openPhoneDialog, stopPhoneSession |
 | `31a-events-fokus-dialoge.js` | 504 | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 399 | visibleTask |
 | `31c-events-tastatur-sync-tag.js` | 289 | applyDeviceState, syncLiveTicker, handleDayChange |
-| `32-init.js` | 228 | checkForDesktopUpdate, checkForReleaseNotice |
+| `32-init.js` | 231 | checkForDesktopUpdate, checkForReleaseNotice |
 
 ## src/styles/ → styles.css
 
@@ -61,7 +61,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `10-responsive.css` | 996 | – |
 | `11-wochen-wetter.css` | 261 | – |
 | `12-tagesseite.css` | 440 | Week strip: seven days as a ruled table of contents · Agenda + sidebar |
-| `13-zeiterfassung.css` | 246 | "Zeit eintragen" on finished work without bookings · Review: every booking opens its task |
+| `13-zeiterfassung.css` | 382 | "Zeit eintragen" on finished work without bookings · Review: every booking opens its task · Wiedereinstiegs-Zettel (task.nextStep) · Tagesdrehbuch im Lückenlotsen · Wochenfahrplan |
 | `14-schnellzeile.css` | 174 | – |
 | `15-weichenstellung.css` | 244 | – |
 | `16-zeitliche-bindung.css` | 88 | – |

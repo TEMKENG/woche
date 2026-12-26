@@ -57,6 +57,7 @@ function renderFocus() {
   dom.focusToggle.setAttribute("aria-pressed", String(isRunning));
   dom.focusDoneBtn.disabled = !selected;
   dom.focusDoneBtn.title = selected ? `„${selected.title}“ als erledigt markieren` : "Keine Aufgabe ausgewählt";
+  renderFocusResume(selected, dom.focusResumeNote, dom.focusResumeBar, dom.focusResumeInput);
 
   if (isRunning) {
     dom.focusHint.textContent = "Läuft weiter – auch wenn du die Seite neu lädst.";

@@ -262,6 +262,12 @@
             </label>
           </div>
           <p class="focus-select-note" id="dayFocusSelectNote" hidden></p>
+          <p class="focus-resume-note" id="dayFocusResumeNote" hidden></p>
+          <form class="focus-resume-bar" id="dayFocusResumeBar" hidden>
+            <input type="text" id="dayFocusResumeInput" maxlength="160" placeholder="Weiter bei … (optional)" aria-label="Nächster Schritt für den Wiedereinstieg">
+            <button type="submit" class="btn btn-small btn-primary">Merken</button>
+            <button type="button" class="btn btn-small btn-ghost" data-resume-dismiss>Überspringen</button>
+          </form>
 
           <div class="focus-footer day-focus-footer">
             <button type="button" class="focus-btn" id="dayFocusToggle" aria-pressed="false">
@@ -325,6 +331,7 @@
             <ul class="gap-suggestions" id="gapPilotSuggestions" aria-label="Vorschläge für die nächste Lücke"></ul>
             <ul class="gap-chips" id="gapPilotGaps" aria-label="Freie Lücken"></ul>
             <p class="gap-balance" id="gapPilotBalance" aria-live="polite"></p>
+            <div class="gap-day-script" id="gapDayScript" hidden></div>
           </section>
           <section class="triage" id="dayTriage" aria-labelledby="dayTriageTitle" hidden>
             <div class="triage-head">
@@ -506,6 +513,12 @@
               <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
             </button>
           </div>
+          <p class="focus-resume-note" id="focusResumeNote" hidden></p>
+          <form class="focus-resume-bar" id="focusResumeBar" hidden>
+            <input type="text" id="focusResumeInput" maxlength="160" placeholder="Weiter bei … (optional)" aria-label="Nächster Schritt für den Wiedereinstieg">
+            <button type="submit" class="btn btn-small btn-primary">Merken</button>
+            <button type="button" class="btn btn-small btn-ghost" data-resume-dismiss>Überspringen</button>
+          </form>
 
           <div class="focus-footer">
             <button type="button" class="focus-btn" id="focusToggle">
@@ -571,6 +584,10 @@
             <button type="button" class="btn btn-secondary btn-small week-pool-btn" id="weekPoolBtn" hidden title="Ungeplante Aufgaben aus Zielen und Ideen einplanen (U)" aria-keyshortcuts="U">
               <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
               <span id="weekPoolLabel">Aus Vorrat</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-small week-plan-btn" id="weekPlanBtn" title="Realistischen Wochenfahrplan für die offenen Aufgaben vorschlagen">
+              <svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>
+              <span>Woche durchplanen</span>
             </button>
             <button type="button" class="text-btn" id="addTodayBtn">
               <span id="addTodayLabel">Heute hinzufügen</span>
@@ -1267,6 +1284,11 @@
         <textarea id="taskNotes" name="notes" rows="3" maxlength="500" placeholder="Ein Gedanke, ein Link, ein Detail …"></textarea>
       </label>
 
+      <label class="field">
+        <span>Wiedereinstieg (weiter bei …) <em>optional</em></span>
+        <input type="text" id="taskNextStep" name="nextStep" maxlength="160" placeholder="z. B. Belege Nov fehlen">
+      </label>
+
       <section class="time-log" id="timeLog" aria-labelledby="timeLogTitle" hidden>
         <div class="time-log-head">
           <div>
@@ -1471,6 +1493,30 @@
       <p class="backup-file">Datei: <code id="backupFile"></code></p>
       <ul class="backup-list" id="backupList"></ul>
       <p class="backup-empty" id="backupEmpty" hidden>Noch keine Sicherung vorhanden.</p>
+    </div>
+  </dialog>
+
+  <!-- Wochenfahrplan-Dialog -->
+  <dialog class="modal week-plan-dialog" id="weekPlanDialog" aria-labelledby="weekPlanHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Wochenfahrplan</p>
+          <h2 id="weekPlanHeading">Woche durchplanen</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-week-plan aria-label="Dialog schließen" title="Schließen (Esc)">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="pool-dialog-intro" id="weekPlanIntro"></p>
+      <ul class="pool-list" id="weekPlanList" aria-label="Vorgeschlagene Umplanungen"></ul>
+      <div class="week-plan-unplaced" id="weekPlanUnplaced" hidden></div>
+      <p class="pool-empty" id="weekPlanEmpty" hidden>Deine Woche ist bereits realistisch verteilt – keine Umplanung nötig.</p>
+      <div class="modal-actions">
+        <span class="modal-spacer"></span>
+        <button type="button" class="btn btn-secondary" data-close-week-plan>Schließen</button>
+        <button type="button" class="btn btn-primary" id="applyAllWeekPlanBtn" hidden>Alle übernehmen</button>
+      </div>
     </div>
   </dialog>
 

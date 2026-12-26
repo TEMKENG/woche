@@ -34,6 +34,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  NEXT_STEP_MAX,
   isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
@@ -69,6 +70,7 @@ import {
   timeToMinutes,
 } from "./calendar.js";
 import {
+  computeDayScript,
   computeGaps,
   dayBalance,
   DEFAULT_FRAME,
@@ -76,6 +78,7 @@ import {
   normalizeFrame,
   suggestForGap,
 } from "./free-time.js";
+import { buildWeekPlan } from "./week-plan.js";
 import {
   describeRule,
   describeRuleShort,

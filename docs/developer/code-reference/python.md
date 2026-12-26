@@ -38,6 +38,7 @@
 | `tests/test_overdue_details.py` | 11 | Liegen gebliebene Aufgaben lassen sich öffnen, bearbeiten und neu planen – |
 | `tests/test_phone_and_notes.py` | 4 | Handyzugriff und Darstellung mit getrennten Browserprofilen und Testdaten. |
 | `tests/test_plan_impact.py` | 15 | Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass (js/plan-impact.js). |
+| `tests/test_planning_assistants.py` | 3 | Tests für Wochenfahrplan, Tagesdrehbuch und Wiedereinstiegs-Zettel. |
 | `tests/test_quick_entry.py` | 14 | Schnellzeile: eine Zeile wird zur Aufgabe. |
 | `tests/test_recurring.py` | 18 | Wiederkehrende Aufgaben: eine Regel (Serie), daraus abgeleitete Termine, |
 | `tests/test_release_check.py` | 8 | Hinweis auf neue Versionen: In der App (Desktop ohne Updater, Android) fragt |
@@ -69,7 +70,7 @@ Ergebnis: tests/reports/axe.json, perf.json, screenshots/*.png
 
 Gemeinsame Fixtures für die woche.-Testsuite.
 
-Startet serve.ps1 einmal pro Testlauf auf einem eigenen Port und liefert
+Startet windows/serve.ps1 einmal pro Testlauf auf einem eigenen Port und liefert
 für jeden Test einen frischen Browser-Kontext (eigener localStorage,
 Zeitzone Europe/Berlin, Sprache de-DE).
 
@@ -102,7 +103,7 @@ Erzeugt die Screenshots für die README aus der echten, laufenden App.
     cd tests
     python readme_screenshots.py
 
-Startet serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
+Startet windows/serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
 18.11.2026, 10:15 (Europe/Berlin) und lädt einen erfundenen, neutralen
 Datenstand: zwei Wochen erledigte Aufgaben mit Timer-Buchungen (damit das
 Wochen-Wetter lernen kann), die laufende Woche mit Liegengebliebenem und
@@ -389,6 +390,12 @@ Mehr-Tab-Synchronisierung, Mitternachtswechsel und Performance.
 Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 
 **Funktionen & Testfälle:** `work_series()`, `test_detects_fixed_time_conflict_against_single_and_series()`, `test_detects_deadline_domino_ripple_and_suggests_safe_alternative()`, `test_detects_past_deadline_and_split_only_gap_fit()`, `test_zero_schema_change_on_state_and_export()`, `test_keyboard_m_opens_move_dialog_moves_and_undoes()`, `test_move_dialog_conflict_and_best_alternative_button()`, `test_move_dialog_closes_with_alt_q_and_moves_single_occurrence()`, `test_task_dialog_shows_live_conflict_and_switches_to_alternative()`, `test_week_board_gauges_and_clickable_forecast_days()`, `test_triage_warns_about_fixed_conflict_on_suggested_day()`, `test_changing_day_frame_refreshes_deadlines()`, `test_two_tabs_refresh_open_move_dialog_on_remote_conflict()`, `test_midnight_transition_refreshes_open_move_dialog()`, `test_plan_impact_performance_large_dataset()`
+
+## `tests/test_planning_assistants.py`
+
+Tests für Wochenfahrplan, Tagesdrehbuch und Wiedereinstiegs-Zettel.
+
+**Funktionen & Testfälle:** `test_resume_note_normalization_sync_and_ui()`, `test_day_script_domain_and_gap_pilot_ui()`, `test_week_plan_domain_and_dialog_ui()`
 
 ## `tests/test_quick_entry.py`
 

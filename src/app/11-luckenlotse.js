@@ -53,9 +53,10 @@ function gapPilotModel(dayKey, tasks) {
   const next = gaps[0] || null;
   const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
+  const script = computeDayScript(gaps, flexible, { calibration, exclude });
   const smallest = flexible.filter((task) => !exclude.includes(task.id))
     .reduce((min, task) => Math.min(min, neededMinutes(task, calibration)), Infinity);
-  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated: Boolean(calibration.ready), running };
+  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated: Boolean(calibration.ready), running };
 }
 
 function renderGapPilot(dayKey, tasks) {
@@ -63,7 +64,7 @@ function renderGapPilot(dayKey, tasks) {
   const model = gapPilotModel(dayKey, tasks);
   dom.gapPilot.hidden = !model;
   if (!model) return;
-  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated } = model;
+  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated } = model;
   const free = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
   dom.gapPilotFrameLabel.textContent = `Tagesrahmen ${frame.start}–${frame.end}`;
   if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = frame.start;
@@ -108,6 +109,7 @@ function renderGapPilot(dayKey, tasks) {
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
           <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
+          ${task.nextStep ? `<span class="gap-suggestion-note">weiter bei: ${escapeHtml(task.nextStep)}</span>` : ""}
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>
       </li>`;
@@ -135,6 +137,32 @@ function renderGapPilot(dayKey, tasks) {
   }
   dom.gapPilotBalance.classList.toggle("is-over", balance.overbooked);
   dom.gapPilot.classList.toggle("is-over", balance.overbooked);
+
+  if (dom.gapDayScript) {
+    if (!flexible.length || (!script.entries.length && !script.overflow.length)) {
+      dom.gapDayScript.hidden = true;
+      dom.gapDayScript.innerHTML = "";
+    } else {
+      dom.gapDayScript.hidden = false;
+      const finishLabel = script.finishMinute !== null ? (script.finishMinute >= 1440 ? "24:00" : minutesToTime(script.finishMinute)) : null;
+      const summary = script.overflow.length === 0 && finishLabel
+        ? `Tagesdrehbuch · <strong>Feierabend realistisch ${escapeHtml(finishLabel)}</strong>`
+        : `Tagesdrehbuch · ${finishLabel ? `bis ${escapeHtml(finishLabel)} verplant · ` : ""}<strong>${script.overflow.length} ${plural(script.overflow.length, "Aufgabe passt", "Aufgaben passen")} ${isToday ? "heute" : "an diesem Tag"} nicht mehr</strong>`;
+      const itemsHtml = script.entries.map((entry) => {
+        const range = `${minutesToTime(entry.start)}–${entry.end >= 1440 ? "24:00" : minutesToTime(entry.end)}`;
+        return `<li><button type="button" class="day-script-pick" data-script-pick="${escapeHtml(entry.task.id)}"><span class="day-script-time">${escapeHtml(range)}</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))}</small></button></li>`;
+      }).join("");
+      const overflowHtml = script.overflow.map((entry) => (
+        `<li class="is-overflow"><span class="day-script-time">offen</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>passt nicht (≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))})</small></li>`
+      )).join("");
+      dom.gapDayScript.innerHTML = `
+        <p class="day-script-summary">${summary}</p>
+        <details class="day-script-details">
+          <summary>Reihenfolge ansehen (${script.entries.length}${script.overflow.length ? ` + ${script.overflow.length} offen` : ""})</summary>
+          <ol class="day-script-list">${itemsHtml}${overflowHtml}</ol>
+        </details>`;
+    }
+  }
 }
 
 function pickGapSuggestion(taskId) {
