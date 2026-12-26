@@ -4,7 +4,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["js/validation.js"] },
+  { ignores: ["js/validation.js", "js/rich-editor.js"] },
   js.configs.recommended,
   {
     files: ["js/**/*.js", "src-tauri/src/phone.js"],

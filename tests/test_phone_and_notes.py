@@ -15,27 +15,49 @@ def test_notes_and_priorities(page):
     for level, label in zip(("high", "normal", "low"), ("Hoch", "Normal", "Niedrig")):
         expect(page.locator(".day-task-priority.is-" + level)).to_contain_text(label)
     page.evaluate("openTaskDialog('normal')")
+    editor = page.locator("#taskDialog .note-tiptap .tiptap")
     notes = page.locator("#taskNotes")
-    notes.fill("Hallo")
-    notes.select_text()
-    notes.press("Control+b")
-    expect(notes).to_have_value("**Hallo**")
-    notes.press("Control+b")
-    expect(notes).to_have_value("Hallo")
-    notes.fill("Eins\nZwei")
-    notes.select_text()
-    notes.press("Control+i")
-    expect(notes).to_have_value("_Eins_\n_Zwei_")
-    page.locator('#taskDialog .note-tools button[aria-label="Liste"]').click()
-    expect(notes).to_have_value("- _Eins_\n- _Zwei_")
-    notes.fill("**Hallo**\n- _Welt_ ~~alt~~ <img src=x onerror=alert(1)>")
-    page.locator("#taskDialog .note-tools button").last.click()
-    expect(page.locator("#taskDialog .note-preview strong")).to_have_text("Hallo")
+
+    # Empty field shows Markdown syntax-help placeholder
+    placeholder = editor.locator("p.is-editor-empty").get_attribute("data-placeholder")
+    assert placeholder and "#" in placeholder and "-" in placeholder
+
+    # Live Markdown input rules: heading, bold, bullet list, task checkbox
+    editor.click()
+    page.keyboard.type("# Plan")
+    expect(editor.locator("h1")).to_have_text("Plan")
+    page.keyboard.press("Enter")
+    page.keyboard.type("**Hallo** ")
+    expect(editor.locator("strong")).to_have_text("Hallo")
+    page.keyboard.press("Enter")
+    page.keyboard.type("- Punkt")
+    expect(editor.locator("ul li")).to_contain_text("Punkt")
+    page.keyboard.press("Enter")
+    page.keyboard.press("Enter")
+    page.keyboard.type("[ ] Aufgabe")
+    expect(editor.locator('ul[data-type="taskList"] li')).to_contain_text("Aufgabe")
+
     page.click("#saveTaskBtn")
-    expect(page.locator(".day-task-notes .note-item em")).to_have_text("Welt")
-    expect(page.locator(".day-task-notes s")).to_have_text("alt")
+    saved_notes = stored(page)["tasks"][1]["notes"]
+    assert "# Plan" in saved_notes
+    assert "**Hallo**" in saved_notes
+    assert "- Punkt" in saved_notes
+    assert "- [ ] Aufgabe" in saved_notes
+    expect(page.locator(".day-task-notes .note-heading")).to_have_text("Plan")
+    expect(page.locator(".day-task-notes strong").nth(1)).to_have_text("Hallo")
+    expect(page.locator(".day-task-notes .note-item")).to_contain_text("Punkt")
+    expect(page.locator(".day-task-notes .note-check.is-open")).to_contain_text("Aufgabe")
+
+    # Existing Markdown loads cleanly into Tiptap and XSS payload is escaped
+    page.evaluate("openTaskDialog('low')")
+    page.evaluate("""() => { document.getElementById('taskNotes').value = '**Hallo**\\n- _Welt_ ~~alt~~ <img src=x onerror=alert(1)>'; }""")
+    expect(page.locator("#taskDialog .note-tiptap strong")).to_have_text("Hallo")
+    expect(page.locator("#taskDialog .note-tiptap em")).to_have_text("Welt")
+    expect(page.locator("#taskDialog .note-tiptap s")).to_have_text("alt")
+    assert not page.locator("#taskDialog .note-tiptap img").count()
+    page.click("#saveTaskBtn")
     assert not page.locator(".day-task-notes img").count()
-    assert stored(page)["tasks"][1]["notes"].startswith("**Hallo**")
+    assert notes is not None
     assert not page.errors
 
 

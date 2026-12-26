@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10589 | 28 | 0 |
+| [`js/app.js`](#jsappjs) | 10605 | 29 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -30,6 +30,7 @@
 | [`js/recurrence.js`](#jsrecurrencejs) | 278 | 1 | 17 |
 | [`js/release-check.js`](#jsrelease-checkjs) | 56 | 0 | 5 |
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
+| [`js/rich-editor.js`](#jsrich-editorjs) | 151 | 0 | 0 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
 | [`js/state-model.js`](#jsstate-modeljs) | 546 | 6 | 22 |
 | [`js/sync-merge.js`](#jssync-mergejs) | 566 | 1 | 19 |
@@ -41,7 +42,7 @@
 
 ## `js/app.js`
 
-**Abhängigkeiten:** `./validation.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
+**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
 
@@ -1242,6 +1243,12 @@ Categories whose one-off tasks are typically yearly obligations worth an echo.
 #### `const RHYTHM_TEXT`
 
 User-facing texts of the feature in one place (the app is German-only today).
+
+## `js/rich-editor.js`
+
+! Generated from src/rich-editor.js — npm run build. Includes Tiptap (MIT).
+
+*Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
 
 ## `js/shared-store.js`
 
