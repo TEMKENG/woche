@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10605 | 29 | 0 |
+| [`js/app.js`](#jsappjs) | 10842 | 30 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -15,9 +15,9 @@
 | [`js/day-clock.js`](#jsday-clockjs) | 97 | 1 | 4 |
 | [`js/deadline.js`](#jsdeadlinejs) | 140 | 2 | 9 |
 | [`js/focus-policy.js`](#jsfocus-policyjs) | 43 | 1 | 4 |
-| [`js/free-time.js`](#jsfree-timejs) | 128 | 2 | 9 |
+| [`js/free-time.js`](#jsfree-timejs) | 183 | 2 | 10 |
 | [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 540 | 4 | 3 |
-| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 460 | 1 | 11 |
+| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 461 | 1 | 11 |
 | [`js/goal-runway.js`](#jsgoal-runwayjs) | 422 | 6 | 5 |
 | [`js/goals.js`](#jsgoalsjs) | 421 | 4 | 17 |
 | [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
@@ -32,17 +32,18 @@
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
 | [`js/rich-editor.js`](#jsrich-editorjs) | 151 | 0 | 0 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
-| [`js/state-model.js`](#jsstate-modeljs) | 546 | 6 | 22 |
+| [`js/state-model.js`](#jsstate-modeljs) | 548 | 6 | 23 |
 | [`js/sync-merge.js`](#jssync-mergejs) | 566 | 1 | 19 |
 | [`js/time-entries.js`](#jstime-entriesjs) | 193 | 2 | 15 |
 | [`js/utils.js`](#jsutilsjs) | 25 | 0 | 4 |
 | [`js/validation.js`](#jsvalidationjs) | 46 | 1 | 6 |
+| [`js/week-plan.js`](#jsweek-planjs) | 139 | 3 | 1 |
 
 ---
 
 ## `js/app.js`
 
-**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
+**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./week-plan.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
 
@@ -408,6 +409,14 @@ Returns [{ task, need, fill }].
 
 Honest balance of the rest of the day: realistic need of the open
 flexible tasks vs. free minutes, and the tasks no single gap can hold.
+
+#### `function computeDayScript(gaps, tasks, { calibration = null, exclude = [] } = {})`
+
+Greedy day script ("Tagesdrehbuch / Feierabend realistisch"): plays all open
+flexible tasks into the chronological free `gaps` and estimates the realistic
+finish time or which tasks no longer fit today.
+
+Pure function: never mutates tasks or creates fixed clock blocks.
 
 #### `const DEFAULT_FRAME`
 
@@ -1330,6 +1339,8 @@ display catalog. Renaming never rewrites task or occurrence assignments.
 
 #### `const IDEA_NOTES_MAX`
 
+#### `const NEXT_STEP_MAX`
+
 #### `const IDEA_LIMIT`
 
 ## `js/sync-merge.js`
@@ -1508,4 +1519,31 @@ Quelle für Signaturen und Zeilenzahl: `src/validation.js`.
 #### `const ideaSchema`
 
 #### `const sessionSchema`
+
+## `js/week-plan.js`
+
+@module week-plan
+@description Pure domain logic for the "Wochenfahrplan" ("Woche durchplanen").
+
+Proposes a realistic redistribution of open, single, flexible tasks across
+the remaining days of the visible week based on real free gap minutes from
+`planningContext`, respecting deadlines and priorities. Only proposes day
+changes (`task.day`), never fixed start times.
+
+Pure module: no DOM access, no storage access.
+
+**Abhängigkeiten:** `./state-model.js`, `./free-time.js`, `./plan-impact.js`
+
+### Öffentliche Schnittstellen
+
+#### `function buildWeekPlan({ tasks = [], weekDays = [], todayKey, planningContext = null })`
+
+Computes a deterministic week schedule proposal across `weekDays`.
+
+@param {object} input - Planning input.
+@param {Array<object>} input.tasks - All tasks in state.
+@param {Array<string>} input.weekDays - ISO date strings (YYYY-MM-DD) for the visible week.
+@param {string} input.todayKey - Local today ISO date string.
+@param {object} [input.planningContext] - Shared `buildPlanningContext()` output.
+@returns {{ moves: Array<object>, unplaced: Array<object>, keptCount: number, totalFlexible: number }} Proposal.
 

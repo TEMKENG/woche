@@ -183,6 +183,7 @@ function renderDayFocus(tasks) {
   dom.dayFocusToggle.disabled = !task;
   dom.dayFocusToggle.setAttribute("aria-pressed", String(isActive));
   dom.dayFocusDone.disabled = !task;
+  renderFocusResume(task, dom.dayFocusResumeNote, dom.dayFocusResumeBar, dom.dayFocusResumeInput);
 
   if (isActive) {
     dom.dayFocusHint.textContent = "Läuft weiter – auch wenn du die Seite neu lädst.";

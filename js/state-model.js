@@ -158,6 +158,7 @@ function occurrenceReference(taskId, taskMap) {
    without an import cycle through quick-entry.js. */
 export const IDEA_TITLE_MAX = 120;
 export const IDEA_NOTES_MAX = 500;
+export const NEXT_STEP_MAX = 160;
 export const IDEA_LIMIT = 2000;
 
 function cleanCategory(value) {
@@ -178,7 +179,7 @@ const IDEA_FIELDS = new Set([
   "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
   "kind", "goalStatus", "targetDate", "convertedAt", "parentGoalId",
 ]);
-const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "day", "category", "priority", "estimate", "spent", "done",
+const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "nextStep", "day", "category", "priority", "estimate", "spent", "done",
   "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
   // Shapes of an expanded occurrence; never stored on a task.
   "seriesId", "occurrenceKey", "isOccurrence"]);
@@ -399,6 +400,7 @@ export function normalizeState(raw) {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
+      nextStep: typeof task.nextStep === "string" ? task.nextStep.trim().slice(0, NEXT_STEP_MAX) : "",
       day,
       icon: cleanIcon(task.icon),
       category,

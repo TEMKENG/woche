@@ -255,8 +255,8 @@ dom.calendarView.addEventListener("drop", (event) => {
 });
 
 dom.gapPilot.addEventListener("click", (event) => {
-  const pick = event.target.closest("[data-gap-pick]");
-  if (pick) pickGapSuggestion(pick.dataset.gapPick);
+  const pick = event.target.closest("[data-gap-pick], [data-script-pick]");
+  if (pick) pickGapSuggestion(pick.dataset.gapPick || pick.dataset.scriptPick);
 });
 dom.gapPilotFrame.addEventListener("change", () => {
   const start = dom.dayFrameStart.value;

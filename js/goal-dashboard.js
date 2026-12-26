@@ -27,6 +27,7 @@ const SAME_EVENT_MS = 60000;
 const FIELD_LABELS = {
   title: "Titel",
   notes: "Notiz",
+  nextStep: "Wiedereinstieg",
   day: "Planung",
   time: "Uhrzeit",
   estimate: "Dauer",

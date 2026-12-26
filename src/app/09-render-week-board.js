@@ -260,3 +260,133 @@ function renderBoard() {
   if (visible) dom.board.scrollLeft = previousScroll;
 }
 
+/* --------------------------------------------------------------------------
+   Wochenfahrplan ("Woche durchplanen")
+   -------------------------------------------------------------------------- */
+
+let lastWeekPlanMoves = [];
+
+function renderWeekPlanDialog() {
+  if (!dom.weekPlanDialog || !dom.weekPlanList || !dom.weekPlanEmpty) return;
+  const days = weekDays().map(isoDate);
+  const todayKey = isoDate(new Date());
+  const plan = buildWeekPlan({
+    tasks: state.tasks || [],
+    weekDays: days,
+    todayKey,
+    planningContext: getPlanningContext(),
+  });
+  lastWeekPlanMoves = plan.moves;
+
+  if (dom.weekPlanIntro) {
+    dom.weekPlanIntro.textContent = plan.totalFlexible === 0
+      ? "Keine offenen flexiblen Einzelaufgaben in dieser Woche."
+      : `${plan.moves.length} ${plural(plan.moves.length, "Vorschlag", "Vorschläge")} zur Umplanung (${plan.keptCount} ${plural(plan.keptCount, "Aufgabe bleibt", "Aufgaben bleiben")} wie geplant). Es ändert sich nur der Tag – keine feste Uhrzeit.`;
+  }
+
+  dom.weekPlanList.innerHTML = plan.moves.map(({ task, fromDay, toDay, needMinutes, reason }) => {
+    const cat = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    return `
+      <li class="pool-item" data-weekplan-row="${escapeHtml(task.id)}">
+        <span class="triage-dot" style="--cat:${cat.color};--cat-ink:${cat.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
+        <div class="pool-copy">
+          <strong>${escapeHtml(task.title)}</strong>
+          <small>${escapeHtml(formatDayShort(parseISODate(fromDay)))} → ${escapeHtml(formatDayShort(parseISODate(toDay)))} · ≈ ${escapeHtml(formatDuration(needMinutes * 60, "short"))} · ${escapeHtml(reason)}</small>
+        </div>
+        <div class="pool-actions">
+          <button type="button" class="triage-btn is-primary" data-weekplan-apply="${escapeHtml(task.id)}" data-target-day="${escapeHtml(toDay)}">Übernehmen</button>
+        </div>
+      </li>`;
+  }).join("");
+
+  if (dom.weekPlanUnplaced) {
+    if (plan.unplaced.length) {
+      dom.weekPlanUnplaced.hidden = false;
+      dom.weekPlanUnplaced.innerHTML = `<p class="week-plan-unplaced-title">Passt in dieser Woche nicht vollständig:</p><ul>${plan.unplaced.map((entry) => `<li><strong>${escapeHtml(entry.task.title)}</strong> · ≈ ${escapeHtml(formatDuration(entry.needMinutes * 60, "short"))} — ${escapeHtml(entry.reason)}</li>`).join("")}</ul>`;
+    } else {
+      dom.weekPlanUnplaced.hidden = true;
+      dom.weekPlanUnplaced.innerHTML = "";
+    }
+  }
+
+  dom.weekPlanEmpty.hidden = plan.moves.length > 0 || plan.unplaced.length > 0;
+  if (dom.applyAllWeekPlanBtn) {
+    dom.applyAllWeekPlanBtn.hidden = plan.moves.length === 0;
+    dom.applyAllWeekPlanBtn.textContent = plan.moves.length > 1
+      ? `Alle übernehmen (${plan.moves.length})`
+      : "Übernehmen";
+  }
+}
+
+function openWeekPlanDialog() {
+  if (!dom.weekPlanDialog) return;
+  renderWeekPlanDialog();
+  if (!dom.weekPlanDialog.open) dom.weekPlanDialog.showModal();
+  document.body.classList.add("modal-open");
+}
+
+function closeWeekPlanDialog() {
+  if (dom.weekPlanDialog && dom.weekPlanDialog.open) dom.weekPlanDialog.close();
+  document.body.classList.remove("modal-open");
+}
+
+if (dom.weekPlanBtn) {
+  dom.weekPlanBtn.addEventListener("click", openWeekPlanDialog);
+}
+if (dom.weekPlanDialog) {
+  dom.weekPlanDialog.querySelectorAll("[data-close-week-plan]").forEach((btn) => btn.addEventListener("click", closeWeekPlanDialog));
+  dom.weekPlanDialog.addEventListener("close", () => document.body.classList.remove("modal-open"));
+}
+if (dom.weekPlanList) {
+  dom.weekPlanList.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-weekplan-apply]");
+    if (!btn) return;
+    const taskId = btn.dataset.weekplanApply;
+    const targetDay = btn.dataset.targetDay;
+    const task = taskById(taskId);
+    if (!task || !isISODate(targetDay)) return;
+    const prevDay = task.day;
+    task.day = targetDay;
+    state.isDemo = false;
+    saveState();
+    renderAll();
+    renderWeekPlanDialog();
+    showToast(`„${task.title}“ auf ${formatDayShort(parseISODate(targetDay))} gelegt.`, {
+      label: "Rückgängig",
+      action: () => {
+        const target = taskById(taskId);
+        if (!target) return;
+        target.day = prevDay;
+        saveState();
+        renderAll();
+      },
+    });
+  });
+}
+if (dom.applyAllWeekPlanBtn) {
+  dom.applyAllWeekPlanBtn.addEventListener("click", () => {
+    if (!lastWeekPlanMoves.length) return;
+    const snapshots = lastWeekPlanMoves.map(({ task, fromDay }) => ({ id: task.id, prevDay: fromDay }));
+    lastWeekPlanMoves.forEach(({ task, toDay }) => {
+      const target = taskById(task.id);
+      if (target) target.day = toDay;
+    });
+    state.isDemo = false;
+    saveState();
+    closeWeekPlanDialog();
+    renderAll();
+    showToast(`${snapshots.length} ${plural(snapshots.length, "Aufgabe", "Aufgaben")} nach Wochenfahrplan eingeplant.`, {
+      label: "Rückgängig",
+      action: () => {
+        snapshots.forEach(({ id, prevDay }) => {
+          const target = taskById(id);
+          if (target) target.day = prevDay;
+        });
+        saveState();
+        renderAll();
+      },
+    });
+  });
+}
+
+

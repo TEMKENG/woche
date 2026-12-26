@@ -35,6 +35,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  NEXT_STEP_MAX,
   isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
@@ -70,6 +71,7 @@ import {
   timeToMinutes,
 } from "./calendar.js";
 import {
+  computeDayScript,
   computeGaps,
   dayBalance,
   DEFAULT_FRAME,
@@ -77,6 +79,7 @@ import {
   normalizeFrame,
   suggestForGap,
 } from "./free-time.js";
+import { buildWeekPlan } from "./week-plan.js";
 import {
   describeRule,
   describeRuleShort,
@@ -243,6 +246,13 @@ const dom = {
   moveEditDetailsBtn: document.getElementById("moveEditDetailsBtn"),
   weekPoolBtn: document.getElementById("weekPoolBtn"),
   weekPoolLabel: document.getElementById("weekPoolLabel"),
+  weekPlanBtn: document.getElementById("weekPlanBtn"),
+  weekPlanDialog: document.getElementById("weekPlanDialog"),
+  weekPlanIntro: document.getElementById("weekPlanIntro"),
+  weekPlanList: document.getElementById("weekPlanList"),
+  weekPlanUnplaced: document.getElementById("weekPlanUnplaced"),
+  weekPlanEmpty: document.getElementById("weekPlanEmpty"),
+  applyAllWeekPlanBtn: document.getElementById("applyAllWeekPlanBtn"),
   weekFoldBtn: document.getElementById("weekFoldBtn"),
   weekFoldLabel: document.getElementById("weekFoldLabel"),
   poolDialog: document.getElementById("poolDialog"),
@@ -255,6 +265,14 @@ const dom = {
   goalRunwayHintText: document.getElementById("goalRunwayHintText"),
   dayFocusTaskSelect: document.getElementById("dayFocusTaskSelect"),
   dayFocusSelectNote: document.getElementById("dayFocusSelectNote"),
+  dayFocusResumeNote: document.getElementById("dayFocusResumeNote"),
+  dayFocusResumeBar: document.getElementById("dayFocusResumeBar"),
+  dayFocusResumeInput: document.getElementById("dayFocusResumeInput"),
+  focusResumeNote: document.getElementById("focusResumeNote"),
+  focusResumeBar: document.getElementById("focusResumeBar"),
+  focusResumeInput: document.getElementById("focusResumeInput"),
+  gapDayScript: document.getElementById("gapDayScript"),
+  taskNextStep: document.getElementById("taskNextStep"),
   syncStatus: document.getElementById("syncStatus"),
   backupsMenuItem: document.getElementById("backupsMenuItem"),
   backupDialog: document.getElementById("backupDialog"),
@@ -593,6 +611,7 @@ const ui = {
   drawnGeneration: {},
   anchor: new Date(),
   editingId: null,
+  resumePromptTaskId: null,
   // One query for the focus search of the day and the week panel.
   focusQuery: "",
   // Ideen-Inbox & Ziele: dialog state, search and filters.
@@ -1782,6 +1801,7 @@ function renderDayFocus(tasks) {
   dom.dayFocusToggle.disabled = !task;
   dom.dayFocusToggle.setAttribute("aria-pressed", String(isActive));
   dom.dayFocusDone.disabled = !task;
+  renderFocusResume(task, dom.dayFocusResumeNote, dom.dayFocusResumeBar, dom.dayFocusResumeInput);
 
   if (isActive) {
     dom.dayFocusHint.textContent = "Läuft weiter – auch wenn du die Seite neu lädst.";
@@ -1968,6 +1988,7 @@ function renderFocus() {
   dom.focusToggle.setAttribute("aria-pressed", String(isRunning));
   dom.focusDoneBtn.disabled = !selected;
   dom.focusDoneBtn.title = selected ? `„${selected.title}“ als erledigt markieren` : "Keine Aufgabe ausgewählt";
+  renderFocusResume(selected, dom.focusResumeNote, dom.focusResumeBar, dom.focusResumeInput);
 
   if (isRunning) {
     dom.focusHint.textContent = "Läuft weiter – auch wenn du die Seite neu lädst.";
@@ -2693,6 +2714,136 @@ function renderBoard() {
 }
 
 /* --------------------------------------------------------------------------
+   Wochenfahrplan ("Woche durchplanen")
+   -------------------------------------------------------------------------- */
+
+let lastWeekPlanMoves = [];
+
+function renderWeekPlanDialog() {
+  if (!dom.weekPlanDialog || !dom.weekPlanList || !dom.weekPlanEmpty) return;
+  const days = weekDays().map(isoDate);
+  const todayKey = isoDate(new Date());
+  const plan = buildWeekPlan({
+    tasks: state.tasks || [],
+    weekDays: days,
+    todayKey,
+    planningContext: getPlanningContext(),
+  });
+  lastWeekPlanMoves = plan.moves;
+
+  if (dom.weekPlanIntro) {
+    dom.weekPlanIntro.textContent = plan.totalFlexible === 0
+      ? "Keine offenen flexiblen Einzelaufgaben in dieser Woche."
+      : `${plan.moves.length} ${plural(plan.moves.length, "Vorschlag", "Vorschläge")} zur Umplanung (${plan.keptCount} ${plural(plan.keptCount, "Aufgabe bleibt", "Aufgaben bleiben")} wie geplant). Es ändert sich nur der Tag – keine feste Uhrzeit.`;
+  }
+
+  dom.weekPlanList.innerHTML = plan.moves.map(({ task, fromDay, toDay, needMinutes, reason }) => {
+    const cat = CATEGORIES[task.category] || CATEGORIES.sonstiges;
+    return `
+      <li class="pool-item" data-weekplan-row="${escapeHtml(task.id)}">
+        <span class="triage-dot" style="--cat:${cat.color};--cat-ink:${cat.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
+        <div class="pool-copy">
+          <strong>${escapeHtml(task.title)}</strong>
+          <small>${escapeHtml(formatDayShort(parseISODate(fromDay)))} → ${escapeHtml(formatDayShort(parseISODate(toDay)))} · ≈ ${escapeHtml(formatDuration(needMinutes * 60, "short"))} · ${escapeHtml(reason)}</small>
+        </div>
+        <div class="pool-actions">
+          <button type="button" class="triage-btn is-primary" data-weekplan-apply="${escapeHtml(task.id)}" data-target-day="${escapeHtml(toDay)}">Übernehmen</button>
+        </div>
+      </li>`;
+  }).join("");
+
+  if (dom.weekPlanUnplaced) {
+    if (plan.unplaced.length) {
+      dom.weekPlanUnplaced.hidden = false;
+      dom.weekPlanUnplaced.innerHTML = `<p class="week-plan-unplaced-title">Passt in dieser Woche nicht vollständig:</p><ul>${plan.unplaced.map((entry) => `<li><strong>${escapeHtml(entry.task.title)}</strong> · ≈ ${escapeHtml(formatDuration(entry.needMinutes * 60, "short"))} — ${escapeHtml(entry.reason)}</li>`).join("")}</ul>`;
+    } else {
+      dom.weekPlanUnplaced.hidden = true;
+      dom.weekPlanUnplaced.innerHTML = "";
+    }
+  }
+
+  dom.weekPlanEmpty.hidden = plan.moves.length > 0 || plan.unplaced.length > 0;
+  if (dom.applyAllWeekPlanBtn) {
+    dom.applyAllWeekPlanBtn.hidden = plan.moves.length === 0;
+    dom.applyAllWeekPlanBtn.textContent = plan.moves.length > 1
+      ? `Alle übernehmen (${plan.moves.length})`
+      : "Übernehmen";
+  }
+}
+
+function openWeekPlanDialog() {
+  if (!dom.weekPlanDialog) return;
+  renderWeekPlanDialog();
+  if (!dom.weekPlanDialog.open) dom.weekPlanDialog.showModal();
+  document.body.classList.add("modal-open");
+}
+
+function closeWeekPlanDialog() {
+  if (dom.weekPlanDialog && dom.weekPlanDialog.open) dom.weekPlanDialog.close();
+  document.body.classList.remove("modal-open");
+}
+
+if (dom.weekPlanBtn) {
+  dom.weekPlanBtn.addEventListener("click", openWeekPlanDialog);
+}
+if (dom.weekPlanDialog) {
+  dom.weekPlanDialog.querySelectorAll("[data-close-week-plan]").forEach((btn) => btn.addEventListener("click", closeWeekPlanDialog));
+  dom.weekPlanDialog.addEventListener("close", () => document.body.classList.remove("modal-open"));
+}
+if (dom.weekPlanList) {
+  dom.weekPlanList.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-weekplan-apply]");
+    if (!btn) return;
+    const taskId = btn.dataset.weekplanApply;
+    const targetDay = btn.dataset.targetDay;
+    const task = taskById(taskId);
+    if (!task || !isISODate(targetDay)) return;
+    const prevDay = task.day;
+    task.day = targetDay;
+    state.isDemo = false;
+    saveState();
+    renderAll();
+    renderWeekPlanDialog();
+    showToast(`„${task.title}“ auf ${formatDayShort(parseISODate(targetDay))} gelegt.`, {
+      label: "Rückgängig",
+      action: () => {
+        const target = taskById(taskId);
+        if (!target) return;
+        target.day = prevDay;
+        saveState();
+        renderAll();
+      },
+    });
+  });
+}
+if (dom.applyAllWeekPlanBtn) {
+  dom.applyAllWeekPlanBtn.addEventListener("click", () => {
+    if (!lastWeekPlanMoves.length) return;
+    const snapshots = lastWeekPlanMoves.map(({ task, fromDay }) => ({ id: task.id, prevDay: fromDay }));
+    lastWeekPlanMoves.forEach(({ task, toDay }) => {
+      const target = taskById(task.id);
+      if (target) target.day = toDay;
+    });
+    state.isDemo = false;
+    saveState();
+    closeWeekPlanDialog();
+    renderAll();
+    showToast(`${snapshots.length} ${plural(snapshots.length, "Aufgabe", "Aufgaben")} nach Wochenfahrplan eingeplant.`, {
+      label: "Rückgängig",
+      action: () => {
+        snapshots.forEach(({ id, prevDay }) => {
+          const target = taskById(id);
+          if (target) target.day = prevDay;
+        });
+        saveState();
+        renderAll();
+      },
+    });
+  });
+}
+
+
+/* --------------------------------------------------------------------------
    Render: Wochen-Wetter (forecast from the personal estimation factor)
    -------------------------------------------------------------------------- */
 
@@ -2999,9 +3150,10 @@ function gapPilotModel(dayKey, tasks) {
   const next = gaps[0] || null;
   const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
+  const script = computeDayScript(gaps, flexible, { calibration, exclude });
   const smallest = flexible.filter((task) => !exclude.includes(task.id))
     .reduce((min, task) => Math.min(min, neededMinutes(task, calibration)), Infinity);
-  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated: Boolean(calibration.ready), running };
+  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated: Boolean(calibration.ready), running };
 }
 
 function renderGapPilot(dayKey, tasks) {
@@ -3009,7 +3161,7 @@ function renderGapPilot(dayKey, tasks) {
   const model = gapPilotModel(dayKey, tasks);
   dom.gapPilot.hidden = !model;
   if (!model) return;
-  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated } = model;
+  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated } = model;
   const free = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
   dom.gapPilotFrameLabel.textContent = `Tagesrahmen ${frame.start}–${frame.end}`;
   if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = frame.start;
@@ -3054,6 +3206,7 @@ function renderGapPilot(dayKey, tasks) {
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
           <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
+          ${task.nextStep ? `<span class="gap-suggestion-note">weiter bei: ${escapeHtml(task.nextStep)}</span>` : ""}
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>
       </li>`;
@@ -3081,6 +3234,32 @@ function renderGapPilot(dayKey, tasks) {
   }
   dom.gapPilotBalance.classList.toggle("is-over", balance.overbooked);
   dom.gapPilot.classList.toggle("is-over", balance.overbooked);
+
+  if (dom.gapDayScript) {
+    if (!flexible.length || (!script.entries.length && !script.overflow.length)) {
+      dom.gapDayScript.hidden = true;
+      dom.gapDayScript.innerHTML = "";
+    } else {
+      dom.gapDayScript.hidden = false;
+      const finishLabel = script.finishMinute !== null ? (script.finishMinute >= 1440 ? "24:00" : minutesToTime(script.finishMinute)) : null;
+      const summary = script.overflow.length === 0 && finishLabel
+        ? `Tagesdrehbuch · <strong>Feierabend realistisch ${escapeHtml(finishLabel)}</strong>`
+        : `Tagesdrehbuch · ${finishLabel ? `bis ${escapeHtml(finishLabel)} verplant · ` : ""}<strong>${script.overflow.length} ${plural(script.overflow.length, "Aufgabe passt", "Aufgaben passen")} ${isToday ? "heute" : "an diesem Tag"} nicht mehr</strong>`;
+      const itemsHtml = script.entries.map((entry) => {
+        const range = `${minutesToTime(entry.start)}–${entry.end >= 1440 ? "24:00" : minutesToTime(entry.end)}`;
+        return `<li><button type="button" class="day-script-pick" data-script-pick="${escapeHtml(entry.task.id)}"><span class="day-script-time">${escapeHtml(range)}</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))}</small></button></li>`;
+      }).join("");
+      const overflowHtml = script.overflow.map((entry) => (
+        `<li class="is-overflow"><span class="day-script-time">offen</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>passt nicht (≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))})</small></li>`
+      )).join("");
+      dom.gapDayScript.innerHTML = `
+        <p class="day-script-summary">${summary}</p>
+        <details class="day-script-details">
+          <summary>Reihenfolge ansehen (${script.entries.length}${script.overflow.length ? ` + ${script.overflow.length} offen` : ""})</summary>
+          <ol class="day-script-list">${itemsHtml}${overflowHtml}</ol>
+        </details>`;
+    }
+  }
 }
 
 function pickGapSuggestion(taskId) {
@@ -3433,7 +3612,7 @@ function renderDayTriage(dayKey, todayKey) {
           <span class="triage-dot" style="--cat:${category.color};--cat-ink:${category.ink}" aria-hidden="true">${categoryIcon(task.category)}</span>
           <div class="triage-copy">
             <button type="button" class="triage-open" data-triage-action="open" data-triage-id="${escapeHtml(task.id)}" aria-label="„${title}“ öffnen: Details ansehen und bearbeiten" aria-describedby="triage-meta-${escapeHtml(task.id)}" title="Details ansehen und bearbeiten"><strong>${title}</strong></button>
-            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${escapeHtml(category.label)}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}${conflictNote}</small>
+            <small id="triage-meta-${escapeHtml(task.id)}">${formatDayShort(parseISODate(task.day))} · ${formatDuration(task.estimate * 60, "short")} · ${escapeHtml(category.label)}${task.deadline ? ` · ${task.deadline < todayKey ? "Frist vorbei" : `Frist ${formatDayShort(parseISODate(task.deadline))}`}` : ""}${task.nextStep ? ` · weiter bei: ${escapeHtml(task.nextStep)}` : ""}${conflictNote}</small>
             ${wanderer ? `
               <p class="triage-wander">
                 <span>${task.deferrals}× gewandert${age > 0 ? `, seit ${age} ${plural(age, "Tag", "Tagen")} unterwegs` : ""}. Vielleicht ist sie zu groß?</span>
@@ -5192,6 +5371,7 @@ function startTimer() {
 
   state.focusTaskId = task.id;
   state.activeTimer = { taskId: task.id, startedAt: Date.now() };
+  ui.resumePromptTaskId = null;
   state.isDemo = false;
   saveState();
   renderAll();
@@ -5222,6 +5402,11 @@ function stopTimer(options = {}) {
   }
 
   state.activeTimer = null;
+  if (elapsed > 0 && task && !options.silent && !options.completing && !task.done) {
+    ui.resumePromptTaskId = task.id;
+  } else if (!options.silent) {
+    ui.resumePromptTaskId = null;
+  }
   syncTrackedTime(state);
   saveState();
 
@@ -5258,6 +5443,51 @@ function activateFocusTask(task) {
   saveState();
   startTimer();
 }
+
+function renderFocusResume(task, noteEl, barEl, inputEl) {
+  const showNote = Boolean(task && isOpen(task) && task.nextStep);
+  if (noteEl) {
+    noteEl.hidden = !showNote;
+    noteEl.textContent = showNote ? `Weiter bei: ${task.nextStep}` : "";
+  }
+  const showBar = Boolean(ui.resumePromptTaskId && task && task.id === ui.resumePromptTaskId && !state.activeTimer && isOpen(task));
+  if (barEl) {
+    const wasHidden = barEl.hidden;
+    barEl.hidden = !showBar;
+    if (showBar && wasHidden && inputEl) inputEl.value = task.nextStep || "";
+  }
+}
+
+function bindResumeBar(barEl, inputEl) {
+  if (!barEl || !inputEl) return;
+  barEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const targetId = ui.resumePromptTaskId;
+    const task = targetId ? taskById(targetId) : null;
+    ui.resumePromptTaskId = null;
+    if (task && isOpen(task)) {
+      const value = inputEl.value.trim().slice(0, NEXT_STEP_MAX);
+      if (task.seriesId) applyOccurrenceFields(task, { nextStep: value });
+      else task.nextStep = value;
+      state.isDemo = false;
+      saveState();
+      renderAll();
+      showToast(value ? "Wiedereinstieg gemerkt." : "Wiedereinstieg geleert.");
+      return;
+    }
+    renderAll();
+  });
+  const dismiss = barEl.querySelector("[data-resume-dismiss]");
+  if (dismiss) {
+    dismiss.addEventListener("click", () => {
+      ui.resumePromptTaskId = null;
+      renderAll();
+    });
+  }
+}
+
+bindResumeBar(dom.focusResumeBar, dom.focusResumeInput);
+bindResumeBar(dom.dayFocusResumeBar, dom.dayFocusResumeInput);
 
 /* --------------------------------------------------------------------------
    Ideen-Inbox: park a thought in seconds, without day, duration or priority.
@@ -7520,6 +7750,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   setIconPicker("task", (source || fromGoal || fromIdeaTask || fromIdea)?.icon, ui.editScope === "occurrence");
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
+  if (dom.taskNextStep) dom.taskNextStep.value = source && source.nextStep ? source.nextStep : "";
   dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");
   dom.taskPriority.value = source ? source.priority : "normal";
   const estimate = source ? source.estimate : 30;
@@ -8211,8 +8442,8 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["icon", "title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
-const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
+const DIALOG_FIELDS = ["icon", "title", "notes", "nextStep", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
+const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "nextStep", "day", "category", "priority", "estimate", "time"];
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
 function dialogRecordValues(task, scope) {
@@ -8222,6 +8453,7 @@ function dialogRecordValues(task, scope) {
   return {
     title: source.title,
     notes: source.notes || "",
+    nextStep: source.nextStep || "",
     day: source.day,
     icon: source.icon ?? null,
     category: source.category,
@@ -8243,6 +8475,7 @@ function dialogFormValues() {
   return {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
+    nextStep: dom.taskNextStep ? dom.taskNextStep.value.trim() : "",
     day: scheduled ? ui.modalDay : null,
     icon: iconValue("task"),
     category: dom.taskCategory.value,
@@ -8333,7 +8566,7 @@ function reconcileDialog(payload, fields) {
 
 function conflictValueText(field, value) {
   if (value === null || value === undefined || value === "") {
-    return { day: "ungeplant", notes: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
+    return { day: "ungeplant", notes: "(leer)", nextStep: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
   }
   if (field === "day" || field === "deadline") return formatDayLong(parseISODate(value));
   if (field === "category") return (CATEGORIES[value] || CATEGORIES.sonstiges).label;
@@ -8542,6 +8775,7 @@ function saveTaskFromForm(event) {
   const payload = {
     title,
     notes: dom.taskNotes.value.trim(),
+    nextStep: dom.taskNextStep ? dom.taskNextStep.value.trim().slice(0, NEXT_STEP_MAX) : "",
     day: effectiveDay,
     icon: iconValue("task"),
     category: dom.taskCategory.value,
@@ -9439,8 +9673,8 @@ dom.calendarView.addEventListener("drop", (event) => {
 });
 
 dom.gapPilot.addEventListener("click", (event) => {
-  const pick = event.target.closest("[data-gap-pick]");
-  if (pick) pickGapSuggestion(pick.dataset.gapPick);
+  const pick = event.target.closest("[data-gap-pick], [data-script-pick]");
+  if (pick) pickGapSuggestion(pick.dataset.gapPick || pick.dataset.scriptPick);
 });
 dom.gapPilotFrame.addEventListener("change", () => {
   const start = dom.dayFrameStart.value;
@@ -10510,6 +10744,9 @@ Object.assign(window, {
   unscheduleTask,
   openPoolDialog,
   pickGapSuggestion,
+  computeDayScript,
+  buildWeekPlan,
+  openWeekPlanDialog,
   startTimer,
   getFocusTask,
   isFocusable,

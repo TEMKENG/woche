@@ -125,3 +125,58 @@ export function dayBalance(gaps, tasks, { calibration = null, exclude = [] } = {
     unfit: needs.filter((entry) => entry.need > largest).map((entry) => ({ id: entry.task.id, need: entry.need })),
   };
 }
+
+/**
+ * Greedy day script ("Tagesdrehbuch / Feierabend realistisch"): plays all open
+ * flexible tasks into the chronological free `gaps` and estimates the realistic
+ * finish time or which tasks no longer fit today.
+ *
+ * Pure function: never mutates tasks or creates fixed clock blocks.
+ */
+export function computeDayScript(gaps, tasks, { calibration = null, exclude = [] } = {}) {
+  const skip = new Set(exclude);
+  const sortedGaps = (Array.isArray(gaps) ? gaps : [])
+    .filter((gap) => gap && Number.isFinite(gap.start) && Number.isFinite(gap.end) && gap.end > gap.start)
+    .map((gap) => ({ start: gap.start, end: gap.end, cursor: gap.start }))
+    .sort((a, b) => a.start - b.start);
+
+  const open = (Array.isArray(tasks) ? tasks : [])
+    .filter((task) => task && isOpen(task) && !task.time && !skip.has(task.id))
+    .map((task) => ({ task, need: Math.max(5, Math.round(neededMinutes(task, calibration))) }))
+    .sort((a, b) => {
+      const aHas = Boolean(a.task.deadline);
+      const bHas = Boolean(b.task.deadline);
+      if (aHas !== bHas) return aHas ? -1 : 1;
+      if (aHas && bHas && a.task.deadline !== b.task.deadline) {
+        return a.task.deadline.localeCompare(b.task.deadline);
+      }
+      const pDiff = (PRIORITY_RANK[a.task.priority] ?? 1) - (PRIORITY_RANK[b.task.priority] ?? 1);
+      if (pDiff !== 0) return pDiff;
+      return (Number(a.task.createdAt) || 0) - (Number(b.task.createdAt) || 0);
+    });
+
+  const entries = [];
+  const overflow = [];
+  let tightAfter = null;
+
+  open.forEach(({ task, need }) => {
+    const slot = sortedGaps.find((gap) => gap.cursor + need <= gap.end);
+    if (slot) {
+      const start = slot.cursor;
+      const end = start + need;
+      entries.push({ task, start, end, need, gapStart: slot.start, gapEnd: slot.end });
+      slot.cursor = end;
+    } else {
+      overflow.push({ task, need });
+      if (tightAfter === null && sortedGaps.length > 0) {
+        tightAfter = sortedGaps[sortedGaps.length - 1].end;
+      }
+    }
+  });
+
+  const finishMinute = entries.length > 0
+    ? entries.reduce((max, entry) => Math.max(max, entry.end), 0)
+    : null;
+
+  return { entries, overflow, finishMinute, tightAfter };
+}
