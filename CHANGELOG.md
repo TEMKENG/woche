@@ -22,6 +22,10 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 - Ziele lassen sich beliebig tief als Unterziele verschachteln, per Drag & Drop oder Menü verschieben und wieder herauslösen; der Fortschritt eines Oberziels fasst seine Unterziele zusammen.
 
+### Changed
+
+- Die Sitzungsdauer der Handy-Verbindung per QR-Code ist von 15 auf 60 Minuten erhöht.
+
 ---
 
 ## [0.1.3] – 2026-12-20
