@@ -105,6 +105,7 @@ def test_foreign_host_header_rejected(server):
 
 
 def test_internal_files_not_served(server):
+    assert get("/windows/serve.ps1")[0] == 404
     assert get("/serve.ps1")[0] == 404
     assert get("/tests/conftest.py")[0] == 404
     assert get("/package.json")[0] == 404

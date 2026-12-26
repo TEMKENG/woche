@@ -4,10 +4,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = [System.IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path))
+$scriptDir = [System.IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path))
+$root = [System.IO.Path]::GetFullPath((Split-Path -Parent $scriptDir))
 $startupFolder = [System.Environment]::GetFolderPath("Startup")
 $shortcutPath = Join-Path $startupFolder "woche.lnk"
-$launcherPath = Join-Path $root "start-hidden.vbs"
+$launcherPath = Join-Path $scriptDir "start-hidden.vbs"
 
 function Get-WocheShortcut {
   $wscript = Join-Path $env:WINDIR "System32\wscript.exe"

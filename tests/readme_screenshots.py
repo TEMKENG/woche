@@ -3,7 +3,7 @@
     cd tests
     python readme_screenshots.py
 
-Startet serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
+Startet windows/serve.ps1 auf Port 4392, stellt die Uhr fest auf Mittwoch,
 18.11.2026, 10:15 (Europe/Berlin) und lädt einen erfundenen, neutralen
 Datenstand: zwei Wochen erledigte Aufgaben mit Timer-Buchungen (damit das
 Wochen-Wetter lernen kann), die laufende Woche mit Liegengebliebenem und

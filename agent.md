@@ -4,7 +4,7 @@ Pflegeregeln: [AGENTS.md](AGENTS.md). Diese Datei bewusst kurz halten (< 9.300 B
 
 ## Produkt und Stack
 
-Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` mit Zod Mini per esbuild → `js/validation.js`). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
+Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` → `js/validation.js` sowie `src/rich-editor.js` → `js/rich-editor.js` per esbuild). Zwei Betriebswege: **PowerShell-HTTP-Server** (`windows/serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
 
 ## Aufgaben-Router: was lesen, was prüfen
 
@@ -18,7 +18,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | Release | [Release](skills/woche-release/SKILL.md) | Build-Check, Lint, Secret-Scan |
 | Sync-Fehlersuche | [Sync-Fehlersuche](skills/woche-sync-debug/SKILL.md) | Merge-Tests |
 | Neues JS-Modul | Abschnitt „Erweiterungs-Regeln“ in `vertraege.md` | `tests/test_server.py` + Modultest |
-| Server/Store | `serve.ps1` bzw. `src-tauri/src/{storage,phone}.rs` bereichsweise | `npm run test:affected`; `cargo test --lib` |
+| Server/Store | `windows/serve.ps1` bzw. `src-tauri/src/{storage,phone}.rs` bereichsweise | `npm run test:affected`; `cargo test --lib` |
 | Tagesabschluss | [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md) | `tests/test_changelog_day.py` |
 | Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `mkdocs.yml` | `python -m mkdocs build --strict` |
 
@@ -48,8 +48,8 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `js/leporello.js` | Wochen-Leporello: Spalten-Faltung, Grid-Spur-Berechnung und Schätzungs-Schrittweite (gerätelokal in `woche.leporello.v1`). |
 | `js/release-check.js` | Versionshinweis und Android-APK-Link; `tests/test_release_check.py`. |
 | `js/utils.js` | Kleine gemeinsame Primitives, HTML-Escaping/IDs. |
-| `serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
-| `start.bat`, `start-hidden.vbs`, `beenden.*`, `autostart*` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
+| `windows/serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
+| `windows/{start.bat,start-hidden.vbs,beenden.*,autostart*}` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
 | `src-tauri/src/{lib,main}.rs` | Tauri-Boot, Datenpfad, verwalteter StateStore, IPC, Desktop-Process-/optionales Updater-Plugin. |
 | `src-tauri/src/phone.{rs,html,js}`, `src/app/30-handysitzung.js` | Temporärer QR-Zugang für Tagesaufgaben über den Desktop-Controller, Tests in `tests/test_phone_and_notes.py`. |
 | `src-tauri/src/storage.rs` | Native Parität zum PowerShell-Store: ETags, atomisches Schreiben, Validierung, Backups/Rotation und Storage-Tests. |
@@ -76,7 +76,7 @@ python -m pytest tests -q            # volle Suite nur bei Kernänderungen
 cargo test --manifest-path src-tauri/Cargo.toml --lib
 ```
 
-Testumgebung: `tests/conftest.py` startet `serve.ps1` mit Temp-Datenordner; Browser über `WOCHE_BROWSER` (`msedge`, unter Linux `chrome`). Linux braucht `pwsh`. `tests/test_shared_state.py` scheitert unter Linux bekanntermaßen (nicht als Regression werten). Lint meldet Zeilen in `js/app.js`: über `src/INDEX.md` bzw. `grep -n` im Teil zurückfinden.
+Testumgebung: `tests/conftest.py` startet `windows/serve.ps1` mit Temp-Datenordner; Browser über `WOCHE_BROWSER` (`msedge`, unter Linux `chrome`). Linux braucht `pwsh`. `tests/test_shared_state.py` scheitert unter Linux bekanntermaßen (nicht als Regression werten). Lint meldet Zeilen in `js/app.js`: über `src/INDEX.md` bzw. `grep -n` im Teil zurückfinden.
 
 ## Arbeitsweise mit wenig Kontext
 

@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TESTS = path.join(ROOT, "tests");
-const ALWAYS = { "serve.ps1": ["test_server.py", "test_server_restart.py", "test_shared_state.py"], "map/": ["test_system_map.py"], "CHANGELOG.md": ["test_changelog_day.py"], "scripts/changelog-day.mjs": ["test_changelog_day.py"], "src/styles/": ["test_design.py"] };
+const ALWAYS = { "windows/serve.ps1": ["test_server.py", "test_server_restart.py", "test_shared_state.py"], "map/": ["test_system_map.py"], "CHANGELOG.md": ["test_changelog_day.py"], "scripts/changelog-day.mjs": ["test_changelog_day.py"], "src/styles/": ["test_design.py"] };
 const SMOKE = ["test_flows.py"];
 const MAX_FILES = 8;
 
