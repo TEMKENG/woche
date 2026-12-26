@@ -126,7 +126,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
       : "");
 
   const notePreview = task.notes && task.notes.trim()
-    ? `<p class="task-note-preview">${escapeHtml(task.notes.trim())}</p>`
+    ? `<p class="task-note-preview">${richNote(task.notes.trim())}</p>`
     : "";
   const canStep = isOpen(task) && !task.seriesId;
   const canFocus = isOpen(task) && isFocusable(task, today);
@@ -142,6 +142,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
     <article
       class="task-card ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
+      data-priority="${task.priority}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
       draggable="${!isCancelled(task)}"
@@ -159,10 +160,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
         >
           <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
         </button>
-        <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${escapeHtml(category.label)}</span>
-        ${task.seriesId ? repeatBadge(task, true) : ""}
-        ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
-        ${wandererBadge(task, true)}
+        <span class="task-cat" title="${escapeHtml(category.label)}"><span class="task-cat-dot" aria-hidden="true"></span><span>${escapeHtml(category.label)}</span></span>
         ${isOpen(task) ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
           <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
         </button>` : ""}
@@ -176,8 +174,10 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
         ${actual}
-        ${goalBadgeMarkup(task, true)}
+        ${wandererBadge(task, true)}
+        ${priorityMark(task, "task-priority")}
       </div>
+      ${task.seriesId || task.goalId || task.ideaId ? `<div class="series-context">${task.seriesId ? repeatBadge(task, !task.goalId && !task.ideaId) : ""}${goalBadgeMarkup(task, true)}</div>` : ""}
       ${zoomActions}
     </article>
   `;

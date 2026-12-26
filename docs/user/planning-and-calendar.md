@@ -35,6 +35,14 @@ Archivierte Kategorien bleiben an bisherigen Einträgen sichtbar, können aber n
 
 ![Aufgabendialog mit Frist, Kipppunkt und realistischer Dauer](assets/screenshots/task-dialog.png)
 
+Die Zeichen **↑ Hoch**, **= Normal** und **↓ Niedrig** helfen beim Überfliegen. In der Tages- und Wochenansicht stehen die Wörter neben den Zeichen. Der Kalender verwendet die kürzeren Zeichen. Bei flexiblen Aufgaben hat die höhere Priorität Vorrang. Feste Uhrzeiten bleiben an ihrem Platz.
+
+### Notizen formatieren
+
+Markiere Text in einer Aufgabe, Idee oder Zielbeschreibung und wähle **B** für fett, **I** für kursiv oder **S** zum Durchstreichen. **Liste** setzt Aufzählungszeichen vor die markierten Zeilen. **Vorschau** zeigt das Ergebnis beim Schreiben. Tastaturkürzel sind `Strg+B` und `Strg+I` (auf dem Mac mit der Befehlstaste).
+
+Auch beim Tippen kannst du `**fett**`, `_kursiv_`, `~~gestrichen~~` und `- Punkt` am Zeilenanfang verwenden. Die Zeichen zählen zum Limit von 500 Zeichen und bleiben beim Export erhalten. HTML wird als Text angezeigt.
+
 ### Die 15 Kategorien
 
 Jede Kategorie hat ein eigenes Symbol und eine eigene Farbe:

@@ -32,6 +32,10 @@ Du kannst `woche.` fast vollständig mit der Tastatur bedienen. Die wichtigsten 
 
 ---
 
+## Notizen formatieren
+
+Markiere Text in der Notiz einer Aufgabe, Idee oder eines Ziels. Mit **`Strg+B`** wird er fett, mit **`Strg+I`** kursiv. Auf dem Mac funktioniert auch die Befehlstaste. Mit **Vorschau** siehst du die [Formatierung](planning-and-calendar.md#notizen-formatieren).
+
 ## In Dialogen und beim Verschieben
 
 ![Schutz vor ungespeicherten Änderungen beim Schließen mit Esc oder Alt+Q](assets/screenshots/dialog-schliessen.png)

@@ -212,13 +212,13 @@ function dayTaskMarkup(task) {
         <div class="day-task-kicker">
           ${timeChip(task)}
           <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
-          ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
+          ${priorityMark(task, "day-task-priority")}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
         <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
-        ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
+        ${task.notes ? `<p class="day-task-notes">${richNote(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
           ${deadlineMeta(task)}

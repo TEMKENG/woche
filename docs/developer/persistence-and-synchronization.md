@@ -80,9 +80,17 @@ Beim Öffnen merkt sich `#taskDialog` den Ausgangszustand (`ui.dialogBase`).
 
 ---
 
+## Handyzugriff
+
+Die Desktop-App startet den HTTP-Dienst erst nach Auswahl von **QR-Code anzeigen**. `src-tauri/src/phone.rs` liefert die eingebetteten Dateien `phone.html` und `phone.js`. Die Sitzung ist auf 15 Minuten begrenzt und an die erste autorisierte IP-Adresse gebunden. Der Browser entfernt das QR-Fragment aus der Adresszeile. Der Dienst arbeitet über unverschlüsseltes HTTP im vertrauenswürdigen lokalen Netz. Die App richtet keine Firewallregel ein.
+
+Über einen Tauri-IPC-Kanal prüft `src/app/30-handysitzung.js` Lese- und Änderungsanfragen. Bei der Bearbeitung schickt das Handy den ursprünglichen Stand und die neuen Feldwerte. Nach `syncSharedNow()` behält der Desktop zwischenzeitliche Änderungen anderer Felder bei und meldet gleichzeitige abweichende Änderungen desselben Felds an das Handy zurück. Gelöschte oder bereits abgeschlossene Aufgaben stehen nicht mehr zur Bearbeitung. Eine wiederholte Übermittlung derselben Änderungs-ID erzeugt in der Sitzung kein Duplikat.
+
+Die Bestätigung erfolgt erst nach dem Abgleich mit dem gemeinsamen Speicher. Der Handybrowser führt keinen unabhängigen Offline-Plan und erhält keine Zeitbuchungen, Timer, Backups oder Tombstones. Die [Schnittstellen und Speicherverträge](vertraege.md#persistenz-und-synchronisierung) beschreiben die Grenzen der Freigabe.
+
 ## Bewusste Architekturgrenzen
 
-- **Stufe 3 (Mehrere Geräte / Handy)** ist bewusst nicht umgesetzt (erfordert entweder geräteweise Dateien in einem Sync-Ordner oder ein eigenes Backend – siehe [docs/synchronization-analysis.md](../synchronization-analysis.md)).
+- **Unabhängige Installationen** gleichen ihre Daten weiterhin über Export und Import ab. Der temporäre Handyzugriff bearbeitet den Plan des laufenden PCs. Der [historische Stufenplan](../synchronization-analysis.md) beschreibt weitergehende Ansätze.
 - **Top-Level-Felder außerhalb `COLLECTIONS`:** Neue fachliche Daten sollten als skalare Felder an bestehenden Records (`tasks`, `sessions`, `ideas`) oder abgeleitet umgesetzt werden; unregistrierte Top-Level-Listen werden von `mergeStates` nicht recordweise zusammengeführt.
 
 ---

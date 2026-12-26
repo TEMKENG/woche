@@ -435,9 +435,9 @@ function saveTaskFromForm(event) {
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
-function saveOccurrenceFromForm(task, payload) {
+function applyOccurrenceFields(task, payload) {
   const series = taskSeries(task);
-  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return;
+  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return false;
   const key = task.occurrenceKey;
   const record = series.repeat.occurrences[key] || { done: false, completedAt: null, spent: 0 };
   OVERRIDE_FIELDS.forEach((field) => {
@@ -449,6 +449,11 @@ function saveOccurrenceFromForm(task, payload) {
   });
   series.repeat.occurrences[key] = record;
   if (isEmptyOccurrence(record)) delete series.repeat.occurrences[key];
+  return true;
+}
+
+function saveOccurrenceFromForm(task, payload) {
+  if (!applyOccurrenceFields(task, payload)) return;
   state.isDemo = false;
   saveState();
   closeTaskDialog();

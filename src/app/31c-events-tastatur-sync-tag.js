@@ -56,7 +56,9 @@ dom.dataMenu.addEventListener("click", (event) => {
   const action = item.dataset.action;
   setMenuOpen(false);
 
-  if (action === "categories") {
+  if (action === "phone") {
+    openPhoneDialog();
+  } else if (action === "categories") {
     openCategoryDialog();
   } else if (action === "export") {
     exportData();

@@ -83,6 +83,7 @@ import {
   isEmptyOccurrence,
   isoWeekday,
   nextOccurrenceKey,
+  nextOpenOccurrence,
   normalizeRule,
   OVERRIDE_FIELDS,
   ruleKeys,

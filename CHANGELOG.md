@@ -18,9 +18,22 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+Noch nichts übernommen.
+
+---
+
+## [0.1.3] – 2026-12-20
+
+Lokale Desktop-Version für Windows.
+
 ### Added
 
-- **Wochen-Leporello:** Einzelne Tage oder vergangene Tage der Woche lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf eine schmale 44-px-Falz einklappen; gefaltete Spalten bleiben aktive Drag-and-Drop-Ziele mit Live-Auswirkungs-Anzeige, während verbreiterte offene Spalten per Semantischem Zoom Notiz-Vorschau, `±15m`-Schätzungs-Stepper (mit Rückgängig) und direkten Fokus-Start zeigen (`js/leporello.js`).
+- Die Desktop-App gibt offene Aufgaben bei Bedarf per QR-Code für 15 Minuten im eigenen WLAN frei. Änderungen vom Handy landen direkt im gemeinsamen Speicher.
+- Der Skill `cloud-geraet` unterstützt die isolierte Arbeit mit beliebigen Git-Repositories und variablen Gerätepfaden.
+- Die Icon-Auswahl bietet 200 lokale Symbole und lässt sich nach den 15 Standardkategorien durchsuchen.
+- Prioritätszeichen, verknüpfte Serien mit nächstem Termin und formatierbare Notizen machen die Planung übersichtlicher.
+- Die Aktualisierungen für Playwright, globals und setup-node aus #73 bis #75 sind übernommen.
+- **Wochen-Leporello** ([`868d7c9`]) – Einzelne Tage oder vergangene Tage der Woche lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf eine schmale 44-px-Falz einklappen; gefaltete Spalten bleiben aktive Drag-and-Drop-Ziele mit Live-Auswirkungs-Anzeige, während verbreiterte offene Spalten per Semantischem Zoom Notiz-Vorschau, `±15m`-Schätzungs-Stepper (mit Rückgängig) und direkten Fokus-Start zeigen (`js/leporello.js`).
 
 ### Fixed
 
@@ -293,3 +306,4 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`c53db0a`]: https://github.com/TEMKENG/woche/commit/c53db0a
 [`dd7bb2f`]: https://github.com/TEMKENG/woche/commit/dd7bb2f
 [`ba29d97`]: https://github.com/TEMKENG/woche/commit/ba29d97
+[`868d7c9`]: https://github.com/TEMKENG/woche/commit/868d7c9

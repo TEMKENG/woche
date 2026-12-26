@@ -8,6 +8,8 @@ Diese Anleitung erklärt, wie du `woche.` als **installierbare App** (Windows, m
 
 Du kannst `woche.` wie jedes andere Programm direkt auf deinem Computer oder Android-Handy installieren – ganz ohne Browser-Tabs und ohne Konto.
 
+Für kurze Änderungen am Handy genügt die Desktop-App auf dem PC. Im selben vertrauenswürdigen WLAN kannst du über **Daten und Optionen → Handy verbinden** einen [QR-Code für den Handybrowser](data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) öffnen.
+
 ### Herunterladen
 Öffne die **[Release-Seite von `woche.`](https://github.com/TEMKENG/woche/releases/latest)** und lade die passende Datei für dein Gerät herunter:
 

@@ -86,6 +86,8 @@ function createTaskOccurrence(series, key) {
   return {
     id,
     seriesId: series.id,
+    get goalId() { return series.goalId ?? null; },
+    get ideaId() { return series.ideaId ?? null; },
     get icon() { return series.icon ?? null; },
     occurrenceKey: key,
     createdAt: series.createdAt,

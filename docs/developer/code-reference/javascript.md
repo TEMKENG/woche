@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10007 | 28 | 0 |
+| [`js/app.js`](#jsappjs) | 10361 | 28 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -20,14 +20,14 @@
 | [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 460 | 1 | 11 |
 | [`js/goal-runway.js`](#jsgoal-runwayjs) | 422 | 6 | 5 |
 | [`js/goals.js`](#jsgoalsjs) | 250 | 4 | 10 |
-| [`js/icons.js`](#jsiconsjs) | 92 | 0 | 3 |
+| [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
 | [`js/insights.js`](#jsinsightsjs) | 285 | 3 | 15 |
 | [`js/leftover-triage.js`](#jsleftover-triagejs) | 160 | 3 | 14 |
 | [`js/leporello.js`](#jsleporellojs) | 124 | 1 | 11 |
 | [`js/plan-impact.js`](#jsplan-impactjs) | 579 | 8 | 10 |
 | [`js/quick-entry.js`](#jsquick-entryjs) | 337 | 3 | 10 |
-| [`js/recurrence.js`](#jsrecurrencejs) | 251 | 1 | 16 |
+| [`js/recurrence.js`](#jsrecurrencejs) | 278 | 1 | 17 |
 | [`js/release-check.js`](#jsrelease-checkjs) | 56 | 0 | 5 |
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
@@ -1051,6 +1051,10 @@ still appear when they carry history (done or booked time).
 #### `function nextOccurrenceKey(series, fromKey)`
 
 First occurrence key on or after `fromKey` (within a year), or null.
+
+#### `function nextOpenOccurrence(series, fromKey)`
+
+First open occurrence by effective day, including moves across the series boundary.
 
 #### `function describeRuleShort(rule)`
 

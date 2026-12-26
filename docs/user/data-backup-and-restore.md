@@ -1,6 +1,6 @@
 # Daten, Backup & mehrere Browser
 
-Alle deine Aufgaben, Zeitbuchungen und Ideen bleiben vollständig auf deinem eigenen Computer. Es werden keine Daten ins Internet übertragen, und es gibt kein Benutzerkonto.
+Dein Computer speichert den Plan lokal. Auf Wunsch kannst du offene Tagesaufgaben vorübergehend mit dem Handybrowser im eigenen WLAN bearbeiten. Dafür brauchst du kein Benutzerkonto.
 
 ![Datenmenü: gemeinsamer Speicher aktiv, Export, Import und Sicherungen](assets/screenshots/datenmenue.png)
 
@@ -32,6 +32,20 @@ Du kannst `woche.` problemlos in mehreren Tabs oder mehreren Browsern auf demsel
 - **Was je Browser getrennt bleibt:** Ein laufender Fokus-Timer, die gewählte Fokusaufgabe, deine Darstellung (Hell/Dunkel), die gewählte Ansicht und dein Tagesrahmen gelten jeweils pro Browser.
 
 ---
+
+## Aufgaben am Handy bearbeiten
+
+Die Desktop-App kann für 15 Minuten eine kleine Aufgabenansicht im Handybrowser öffnen. Auf dem Handy brauchst du weder App noch Konto. PC und Handy müssen im selben vertrauenswürdigen WLAN sein. Die Übertragung erfolgt über unverschlüsseltes HTTP. Nutze den Zugang nur im privaten Netz und halte den QR-Code geheim.
+
+1. Öffne am PC in der installierten App **Daten und Optionen → Handy verbinden → QR-Code anzeigen**.
+2. Scanne den Code mit der Handykamera und öffne den Link im Browser. Die erste verbundene IP-Adresse erhält Zugriff. Auf dem PC verschwindet der Code, sobald die Verbindung steht.
+3. Wähle einen Tag. Tippe auf eine offene Aufgabe oder auf **+ Aufgabe**. Titel, Tag, Priorität, Dauer, Kategorie und Notiz lassen sich ändern. Bei einer Serie bearbeitest du nur den gewählten Termin. Verschiebe Serientermine und ändere feste Uhrzeiten am PC.
+4. Tippe auf **Speichern** und warte auf **Auf dem PC gespeichert**. Die Ansicht aktualisiert sich alle zehn Sekunden und beim Zurückkehren in den Browser. Änderungen an unterschiedlichen Feldern werden zusammengeführt. Bei einem Konflikt im selben Feld bleibt dein Entwurf geöffnet. Kopiere bei Bedarf den Text und lade mit **Zurück** den aktuellen Stand. Fehlt die Bestätigung, prüfe die Aufgabe am PC, bevor du sie neu anlegst.
+5. Mit **Am PC weiterarbeiten** bleibt der Zugang offen. Das Handysymbol oben öffnet den Dialog erneut. **Zugriff beenden**, Schließen des Dialogs oder Beenden der App beendet die Freigabe. Nach 15 Minuten läuft sie automatisch ab. Schließe auch den Tab auf dem Handy.
+
+Der Browser erhält die offenen Aufgaben des jeweils gewählten Tages samt Notizen und die verfügbaren Kategorien. Er speichert keine dauerhafte Kopie des Plans. Der PC muss laufen und erreichbar sein. Nach Neuladen der Seite oder einem Netzwechsel starte bei Bedarf eine neue Sitzung. Timer, Sicherungen und das Löschen von Aufgaben bleiben am PC.
+
+**Falls der Link nicht öffnet**, prüfe das WLAN beider Geräte. Gastnetze, VPN oder die Firewall können den Zugriff sperren. Erlaube der App den Zugriff gegebenenfalls nur im vertrauten privaten Netz. Die reine Browserfassung am PC bietet diese Freigabe nicht.
 
 ## Daten exportieren (persönliches Backup)
 
@@ -69,5 +83,5 @@ Hast du versehentlich etwas überschrieben oder gelöscht:
 
 ## Einschränkungen im Alltag
 
-- **Ein Computer:** Die gemeinsame Datei verbindet Browser und Profile auf *demselben* Windows-Computer. Zwischen zwei verschiedenen Computern oder einem Smartphone werden Daten nicht automatisch synchronisiert – dafür steht dir **Export** und **Import → Zusammenführen** zur Verfügung.
+- **Ein Computer:** Die gemeinsame Datei verbindet Browser und Profile auf *demselben* Windows-Computer. Für einen zweiten unabhängigen Plan auf einem anderen Gerät steht dir **Export** und **Import → Zusammenführen** zur Verfügung.
 - **Ohne lokalen Server:** Öffnest du `index.html` direkt ohne `start.bat`, speichert jeder Browser nur für sich allein, und es stehen keine automatischen Dateisicherungen zur Verfügung.

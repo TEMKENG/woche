@@ -36,6 +36,7 @@
 | `tests/test_leporello.py` | 7 | Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration). |
 | `tests/test_optional_scheduling.py` | 4 | Tests für Fix 2: Optionale Aufgabenplanung innerhalb von Zielen und Ideen. |
 | `tests/test_overdue_details.py` | 11 | Liegen gebliebene Aufgaben lassen sich öffnen, bearbeiten und neu planen – |
+| `tests/test_phone_and_notes.py` | 4 | Handyzugriff und Darstellung mit getrennten Browserprofilen und Testdaten. |
 | `tests/test_plan_impact.py` | 15 | Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass (js/plan-impact.js). |
 | `tests/test_quick_entry.py` | 14 | Schnellzeile: eine Zeile wird zur Aufgabe. |
 | `tests/test_recurring.py` | 18 | Wiederkehrende Aufgaben: eine Regel (Serie), daraus abgeleitete Termine, |
@@ -369,6 +370,12 @@ die Detailansicht ist dieselbe wie für jede andere Aufgabe.
 Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 
 **Funktionen & Testfälle:** `scenario()`, `test_overdue_row_opens_full_dialog()`, `test_overdue_task_can_be_edited_and_rescheduled()`, `test_overdue_task_status_change_from_dialog()`, `test_overdue_open_is_keyboard_reachable()`, `test_done_items_in_day_view_open_details()`, `test_whole_triage_row_opens_details()`, `test_triage_buttons_keep_their_own_action()`, `test_open_button_describes_the_row()`, `test_gap_between_decision_buttons_does_not_open()`, `test_text_selection_elsewhere_does_not_block_row_click()`
+
+## `tests/test_phone_and_notes.py`
+
+Handyzugriff und Darstellung mit getrennten Browserprofilen und Testdaten.
+
+**Funktionen & Testfälle:** `test_notes_and_priorities()`, `test_linked_series()`, `test_next_linked_occurrence_respects_exceptions()`, `test_phone_editor()`
 
 ## `tests/test_plan_impact.py`
 

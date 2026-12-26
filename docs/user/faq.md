@@ -16,7 +16,7 @@ Das Wochen-Wetter rechnet ausschließlich mit deinem eigenen Tempo statt mit Fan
 Nein. Deine Daten bleiben dauerhaft erhalten. Wenn du `woche.` über `start.bat` startest, liegen sie zusätzlich in einer gemeinsamen Datei auf deinem Computer – selbst das Löschen von Browser-Daten nimmt sie dann nicht mit. Eine wöchentliche Sicherung über **`…` → Daten exportieren** bleibt für externe Backups trotzdem sinnvoll.
 
 ### Werden meine Daten in eine Cloud oder an eine KI geschickt?
-Nein. `woche.` läuft zu 100 % lokal auf deinem Computer. Es gibt kein Benutzerkonto, keine Cloud, keine Werbung und keine KI- oder Online-Dienste. Zeitfaktor, Wochen-Wetter, Lückenlotse, Kipppunkt und Sehendes Umplanen sind reine lokale Berechnungen auf deinen eigenen Daten.
+Nein. Die Planung läuft lokal auf deinem Computer. Aktivierst du den Handyzugriff, erhält der verbundene Browser die offenen Aufgaben des ausgewählten Tages über das lokale Netzwerk. Zeitfaktor, Wochen-Wetter, Lückenlotse, Kipppunkt und Sehendes Umplanen sind reine lokale Berechnungen auf deinen eigenen Daten.
 
 ### Wie pflege ich Gebetszeiten?
 Gebetszeiten legst du am besten als **tägliche wiederkehrende Aufgabe mit fester Uhrzeit** in der Kategorie **Glaube & Gebet** an. Wenn sich die Uhrzeit im Jahresverlauf verschiebt, passt du einfach die Serie (oder einzelne Tage) an. Eine automatische Berechnung nach Standort ist bewusst nicht eingebaut, damit keine Standortdaten benötigt werden und alles ohne Internet funktioniert.
@@ -52,7 +52,7 @@ Deine Daten in `%LOCALAPPDATA%\woche` bleiben dabei erhalten.
 
 ## Alltagsrelevante Einschränkungen
 
-- **Ein Computer (kein Handy-Sync):** `woche.` synchronisiert mehrere Browser und Profile auf *einem* Windows-Computer. Zwischen zwei verschiedenen Geräten (z. B. PC und Smartphone) gibt es keine automatische Synchronisierung; zwischen zwei PCs kannst du per **Export → Import → Zusammenführen** abgleichen.
+- **Handy ohne Installation** – Öffne in der Desktop-App **Daten und Optionen → Handy verbinden** und scanne den QR-Code im selben vertrauenswürdigen WLAN. Der [Handyzugriff](data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) dauert bis zu 15 Minuten. Unabhängige Installationen kannst du über **Export → Import → Zusammenführen** abgleichen.
 - **Verzögerung zwischen verschiedenen Browsern:** Zwischen Tabs *desselben* Browsers erscheinen Änderungen sofort. Zwischen zwei *verschiedenen* Browsern (z. B. Chrome und Edge) dauert der Abgleich höchstens wenige Sekunden.
 - **Timer und Fokus je Browser:** Ein laufender Timer in Chrome ist in Firefox oder Edge nicht zu sehen.
 - **Horizont von 21 Tagen:** Kipppunkte und Frist-Dominoeffekte beim Sehenden Umplanen rechnen bis zu **21 Tage** im Voraus. Weiter entfernte Fristen werden ruhig als *„noch weit weg“* angezeigt.

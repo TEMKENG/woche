@@ -182,7 +182,7 @@ dom.board.addEventListener("click", (event) => {
   }
 
   const card = event.target.closest("[data-task-id]");
-  if (card) openTaskDialog(card.dataset.taskId);
+  if (card && !event.target.closest("button")) openTaskDialog(card.dataset.taskId);
 });
 
 dom.calendarView.addEventListener("click", (event) => {

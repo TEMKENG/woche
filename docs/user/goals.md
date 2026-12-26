@@ -62,8 +62,14 @@ Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – e
 
 Mit **Cockpit** öffnest du für das gewählte Ziel eine umfassende Übersicht. Sie ist optional und verändert nichts, solange du keine Abhängigkeit bearbeitest. Details: [Zielcockpit](goal-cockpit.md).
 
+## Wiederkehrende Aufgaben im Ziel und in der Idee
+
+Unter **Wiederkehrend** erscheint jede Serie einmal mit ihrem Rhythmus, der Zahl der erledigten Termine und dem nächsten offenen Termin ab heute. Verschobene und übersprungene Termine werden berücksichtigt. Der Titel öffnet die Serie, **Nächster Termin** öffnet die einzelne Wiederholung. Mit dem Kreis erledigst du nur diesen Termin. Gibt es keinen bevorstehenden Termin, entfällt der Kreis.
+
+In Tag und Woche führt die Verknüpfung am Termin zurück zum Ziel oder zur Idee. Der Fortschritt des Ziels zählt verknüpfte Aufgaben. Einzelne Wiederholungen zählen innerhalb ihrer Serie.
+
 ## Icons wählen
 
 Im Dialog einer Idee, eines Ziels oder einer Aufgabe **Icon wählen** öffnen. Nach einem Begriff suchen, etwa „Buch“, und das Symbol auswählen. **Kein Icon** entfernt es. Beim Umwandeln einer Idee bleibt das Icon erhalten. Neue Aufgaben kopieren es einmalig; spätere Änderungen am Ziel ändern bestehende Aufgaben nicht.
 
-Die 80 Symbole sind lokal eingebettet: Google Material Symbols Outlined, `@material-symbols/svg-400` 0.31.0, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Der Lizenztext liegt in `MATERIAL-SYMBOLS-LICENSE.txt` im Repository.
+Über **Alle Kategorien** kannst du die Auswahl filtern. Suche auch nach einer der 15 Standardkategorien wie „Glaube“, „Haushalt“ oder „Finanzen“. Die 200 Symbole sind lokal eingebettet: Google Material Symbols Outlined, `@material-symbols/svg-400` 0.31.0, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Der Lizenztext liegt in `MATERIAL-SYMBOLS-LICENSE.txt` im Repository.

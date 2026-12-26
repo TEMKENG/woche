@@ -8,7 +8,7 @@ Diese Seite dokumentiert bekannte technische Grenzen der aktuellen Architektur s
 
 | Bereich | Einschränkung / Bewusste Entscheidung |
 |---|---|
-| **Gerätegrenze (Stufe 3 offen)** | `serve.ps1` bindet ausschließlich an `127.0.0.1`. Die gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` verbindet Browser und Profile auf *einem* Windows-Rechner, nicht mehrere Geräte oder Smartphones. |
+| **Gerätegrenze (Stufe 3 offen)** | `serve.ps1` bindet ausschließlich an `127.0.0.1`. Die gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` verbindet Browser und Profile auf *einem* Windows-Rechner, nicht mehrere unabhängige Installationen. Die Desktop-App kann getrennt davon einen [temporären Handyzugriff](../user/data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) starten. |
 | **Kein Live-Push zwischen Browsern** | Zwischen Tabs *desselben* Browsers wirkt das `storage`-Event sofort. Zwischen *verschiedenen* Browsern erfolgt der Abgleich per Polling (4 s bei sichtbarem Tab) sowie bei `focus`/`visibilitychange`. |
 | **Gleichzeitige Änderung desselben Felds außerhalb von Dialogen** | Z. B. gleichzeitiges Drag & Drop in zwei Browsern: Der neuere Feld-Zeitstempel gewinnt (LWW auf Feldebene) mit Hinweis; ein Rückgängig für den verworfenen Wert gibt es nur innerhalb des Aufgabendialogs. |
 | **Grabstein-TTL (90 Tage)** | Ein Browser oder ein Backup-Import älter als 90 Tage kann zwischenzeitlich gelöschte Datensätze wiederbeleben, da Grabsteine nach `TOMBSTONE_TTL_MS` ablaufen. |

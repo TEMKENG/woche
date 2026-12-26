@@ -40,7 +40,6 @@
   box-shadow: var(--focus-ring);
 }
 
-.task-priority + .task-move,
 .task-move + .task-clone {
   margin-left: 0;
 }

@@ -84,6 +84,7 @@ import {
   isEmptyOccurrence,
   isoWeekday,
   nextOccurrenceKey,
+  nextOpenOccurrence,
   normalizeRule,
   OVERRIDE_FIELDS,
   ruleKeys,
@@ -1150,6 +1151,8 @@ function createTaskOccurrence(series, key) {
   return {
     id,
     seriesId: series.id,
+    get goalId() { return series.goalId ?? null; },
+    get ideaId() { return series.ideaId ?? null; },
     get icon() { return series.icon ?? null; },
     occurrenceKey: key,
     createdAt: series.createdAt,
@@ -1315,6 +1318,139 @@ function planTaskForToday(taskId) {
   });
 }
 
+function priorityMark(task, className = "cal-prio") {
+  const level = Object.hasOwn(PRIORITY_LABELS, task.priority) ? task.priority : "normal";
+  const label = PRIORITY_LABELS[level];
+  const mark = { high: "↑", normal: "=", low: "↓" }[level];
+  return `<span class="${className} is-${level}" title="Priorität: ${label}" aria-label="Priorität: ${label}">${mark}${className !== "cal-prio" ? " " + label : ""}</span>`;
+}
+
+// One row per series. The check always addresses a real, open occurrence.
+function parentSeriesMarkup(series, prefix, today) {
+  const id = escapeHtml(series.id);
+  const title = escapeHtml(series.title);
+  const records = Object.values(series.repeat.occurrences || {});
+  const done = records.filter((entry) => entry.done && !entry.skipped).length;
+  const next = isOpen(series) && nextOpenOccurrence(series, today);
+  const occurrence = next ? createTaskOccurrence(series, next.key) : null;
+  const when = next ? `${next.day === today ? "Heute" : formatDayShort(parseISODate(next.day))}${occurrence.time ? " · " + occurrence.time : ""}` : "";
+  return `<li class="goal-task-item linked-task-item parent-series" data-row-task="${id}" data-task-title="${escapeHtml(fold(series.title))}">
+    ${next ? `<button type="button" class="linked-task-check" data-${prefix}-complete-task="${escapeHtml(occurrence.id)}" aria-label="Termin ${escapeHtml(when)} von „${title}“ erledigen">○</button>` : ""}
+    <div class="series-summary">
+      <button type="button" class="linked-task-open" data-${prefix}-open-task="${id}">
+        <strong>${priorityMark(series)}${renderIcon(series.icon)}${title}</strong>
+        <span>↻ ${escapeHtml(describeRuleShort(series.repeat))} · ${done} erledigt</span>
+      </button>
+      ${next ? `<button type="button" class="series-next" data-${prefix}-open-task="${escapeHtml(occurrence.id)}">Nächster Termin · ${escapeHtml(when)}${occurrence.title !== series.title ? " · " + escapeHtml(occurrence.title) : ""}</button>`
+    : `<span>${isCancelled(series) ? "Storniert" : "Kein bevorstehender Termin"}</span>`}
+    </div>
+  </li>`;
+}
+// Formatting stays in the original text so old clients can still edit and merge it.
+const noteFormats = [
+  ["Fett", "**", "B", "b"],
+  ["Kursiv", "_", "I", "i"],
+  ["Durchgestrichen", "~~", "S", ""],
+  ["Liste", "- ", "• Liste", ""],
+];
+
+function richNote(text) {
+  return text.split("\n").map((line) => {
+    const bullet = line.startsWith("- ");
+    const body = escapeHtml(bullet ? line.slice(2) : line)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(>])_([^_]+)_(?=$|[\s.,!?:;)<])/g, "$1<em>$2</em>")
+      .replace(/~~([^~]+)~~/g, "<s>$1</s>");
+    return bullet ? `<span class="note-item">• ${body}</span>` : body;
+  }).join("<br>");
+}
+
+function installNoteEditor(input) {
+  const label = input.closest("label");
+  label.htmlFor = input.id;
+  const tools = document.createElement("div");
+  tools.className = "note-tools";
+  tools.setAttribute("role", "group");
+  tools.setAttribute("aria-label", "Notiz formatieren");
+  const preview = document.createElement("div");
+  preview.className = "note-preview";
+  preview.hidden = true;
+  const field = document.createElement("div");
+  field.className = "field note-editor";
+  label.before(field);
+  field.append(label, tools, input, preview);
+  label.classList.remove("field");
+
+  function refresh() {
+    if (!preview.hidden) preview.innerHTML = richNote(input.value) || "Noch keine Notiz";
+  }
+
+  function applyFormat([name, mark]) {
+    const { value, selectionStart: start, selectionEnd: end } = input;
+    const list = mark === "- ";
+    const from = list && start > 0 ? value.lastIndexOf("\n", start - 1) + 1 : start;
+    const part = value.slice(from, end);
+    const lines = part.split("\n");
+    const multiline = lines.length > 1;
+    const surrounded = !list && !multiline && from >= mark.length
+      && value.slice(from - mark.length, from) === mark && value.startsWith(mark, end);
+    const strip = part && lines.every((line) => !line || (line.startsWith(mark)
+      && (list || (line.length >= 2 * mark.length && line.endsWith(mark)))));
+    const offset = surrounded ? mark.length : 0;
+    const replacement = surrounded ? part : lines.map((line) => {
+      if (!line && multiline) return "";
+      if (strip) return list ? line.slice(mark.length) : line.slice(mark.length, -mark.length);
+      return list ? mark + line : mark + (line || name) + mark;
+    }).join("\n");
+    input.focus();
+    if (value.length - part.length - offset * 2 + replacement.length > input.maxLength) {
+      showToast("Die Formatierung würde die 500 Zeichen überschreiten.");
+      return;
+    }
+    input.setRangeText(replacement, from - offset, end + offset, "select");
+    if (list && start === end) {
+      const cursor = from + replacement.length;
+      input.setSelectionRange(cursor, cursor);
+    } else if (!list && !multiline && !strip && !surrounded) {
+      input.setSelectionRange(start + mark.length, start + replacement.length - mark.length);
+    }
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  for (const format of noteFormats) {
+    const [name, , symbol, key] = format;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = symbol;
+    button.title = key ? `${name} (Strg+${symbol})` : name;
+    button.setAttribute("aria-label", name);
+    button.addEventListener("click", () => applyFormat(format));
+    tools.append(button);
+  }
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.textContent = "Vorschau";
+  const setPreview = (show) => {
+    toggle.setAttribute("aria-pressed", String(show));
+    preview.hidden = !show;
+    refresh();
+  };
+  setPreview(false);
+  toggle.addEventListener("click", () => setPreview(preview.hidden));
+  tools.append(toggle);
+  input.closest("dialog").addEventListener("close", () => setPreview(false));
+  input.addEventListener("input", refresh);
+  input.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const format = noteFormats.find((entry) => entry[3] && entry[3] === event.key.toLowerCase());
+    if (!format) return;
+    event.preventDefault();
+    event.stopPropagation();
+    applyFormat(format);
+  });
+}
+
+document.querySelectorAll("textarea[id$='Notes']").forEach(installNoteEditor);
 /* --------------------------------------------------------------------------
    Render: chrome + hero
    -------------------------------------------------------------------------- */
@@ -1651,13 +1787,13 @@ function dayTaskMarkup(task) {
         <div class="day-task-kicker">
           ${timeChip(task)}
           <span class="task-cat has-icon" style="--cat:${category.color};--cat-ink:${category.ink}">${Object.hasOwn(ICONS, task.icon) ? "" : categoryIcon(task.category)}${escapeHtml(category.label)}</span>
-          ${task.priority !== "normal" ? `<span class="day-task-priority is-${task.priority}">${PRIORITY_LABELS[task.priority]}</span>` : ""}
+          ${priorityMark(task, "day-task-priority")}
           ${task.seriesId ? repeatBadge(task) : ""}
           ${goalBadgeMarkup(task)}
           ${wandererBadge(task)}
         </div>
         <h3>${renderIcon(task.icon)}${escapeHtml(task.title)}</h3>
-        ${task.notes ? `<p class="day-task-notes">${escapeHtml(task.notes)}</p>` : ""}
+        ${task.notes ? `<p class="day-task-notes">${richNote(task.notes)}</p>` : ""}
         <div class="day-task-meta">
           <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>${formatDuration(task.estimate * 60, "short")}</span>
           ${deadlineMeta(task)}
@@ -2068,7 +2204,7 @@ function isDailySeries(task) {
 function calendarTaskLabel(task) {
   const parts = [task.title];
   if (isFixed(task)) parts.unshift(timeRangeLabel(task));
-  if (task.priority === "high") parts.push("hohe Priorität");
+  parts.push(`Priorität: ${PRIORITY_LABELS[task.priority]}`);
   if (task.seriesId) parts.push("wiederkehrend");
   if (isCancelled(task)) parts.push("storniert");
   if (task.done) parts.push("erledigt");
@@ -2125,7 +2261,7 @@ function calendarChip(task, todayKey) {
       title="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? " – überfällig" : ""}" aria-label="${escapeHtml(calendarTaskLabel(task))}${isOverdue(task, todayKey) ? ", überfällig" : ""}">
       <span class="cal-chip-dot" aria-hidden="true"></span>
       <span class="cal-chip-title">${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
-      ${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}
+      ${priorityMark(task)}
       ${task.seriesId ? '<span class="cal-repeat" aria-hidden="true">↻</span>' : ""}
     </button>`;
 }
@@ -2180,7 +2316,7 @@ function renderCalendarGrid(days, byDay, todayKey) {
           title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}${escapeHtml(conflict)}"
           aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}${escapeHtml(conflict)}">
           <span class="cal-event-time">${escapeHtml(timeRangeLabel(task))}${task.seriesId ? ' <span aria-hidden="true">↻</span>' : ""}${conflict ? ' <span class="cal-conflict-mark" aria-hidden="true">⚠</span>' : ""}</span>
-          <span class="cal-event-title">${task.priority === "high" ? '<span class="cal-prio" aria-hidden="true">!</span>' : ""}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
+          <span class="cal-event-title">${priorityMark(task)}${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>
         </button>`;
     }).join("");
     const nowLine = day === todayKey && nowMinutes >= range.start * 60 && nowMinutes <= range.end * 60
@@ -2220,7 +2356,7 @@ function renderCalendarMonth(days, byDay, todayKey) {
       return `<button type="button" class="cal-item ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}"
         style="--cat:${category.color}" data-cal-task="${escapeHtml(task.id)}" title="${escapeHtml(calendarTaskLabel(task))}${overdue ? " – überfällig" : ""}"
         aria-label="${escapeHtml(calendarTaskLabel(task))}${overdue ? ", überfällig" : ""}">
-        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b>' : ""}
+        ${isFixed(task) ? `<time>${escapeHtml(task.time)}</time>` : '<i aria-hidden="true"></i>'}<span>${renderIcon(task.icon)}${escapeHtml(task.title)}${isCancelled(task) ? " · storniert" : ""}</span>${priorityMark(task)}
       </button>`;
     }).join("");
     const more = items.length > 3 ? `<button type="button" class="cal-more" data-cal-goto="${day}">+ ${items.length - 3} weitere</button>` : "";
@@ -2398,7 +2534,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
       : "");
 
   const notePreview = task.notes && task.notes.trim()
-    ? `<p class="task-note-preview">${escapeHtml(task.notes.trim())}</p>`
+    ? `<p class="task-note-preview">${richNote(task.notes.trim())}</p>`
     : "";
   const canStep = isOpen(task) && !task.seriesId;
   const canFocus = isOpen(task) && isFocusable(task, today);
@@ -2414,6 +2550,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
     <article
       class="task-card ${isFixed(task) ? "is-fixed" : ""} ${isCancelled(task) ? "is-cancelled" : task.done ? "is-done" : ""} ${ui.justDoneId === task.id ? "is-just-done" : ""} ${ui.justMovedId === task.id ? "is-just-moved" : ""}"
       style="--cat:${category.color};--cat-ink:${category.ink};--i:${index}"
+      data-priority="${task.priority}"
       data-task-id="${escapeHtml(task.id)}"
       tabindex="0"
       draggable="${!isCancelled(task)}"
@@ -2431,10 +2568,7 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
         >
           <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
         </button>
-        <span class="task-cat"><span class="task-cat-dot" aria-hidden="true"></span>${escapeHtml(category.label)}</span>
-        ${task.seriesId ? repeatBadge(task, true) : ""}
-        ${task.priority === "high" ? '<span class="task-priority" title="Hohe Priorität" aria-label="Hohe Priorität">!</span>' : ""}
-        ${wandererBadge(task, true)}
+        <span class="task-cat" title="${escapeHtml(category.label)}"><span class="task-cat-dot" aria-hidden="true"></span><span>${escapeHtml(category.label)}</span></span>
         ${isOpen(task) ? `<button type="button" class="task-move" data-move-id="${escapeHtml(task.id)}" aria-label="Aufgabe verschieben" title="Verschieben (M)" aria-keyshortcuts="M">
           <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
         </button>` : ""}
@@ -2448,8 +2582,10 @@ function taskCardMarkup(task, index, today = isoDate(new Date())) {
         <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>${formatDuration(task.estimate * 60, "short")}</span>
         ${actual}
-        ${goalBadgeMarkup(task, true)}
+        ${wandererBadge(task, true)}
+        ${priorityMark(task, "task-priority")}
       </div>
+      ${task.seriesId || task.goalId || task.ideaId ? `<div class="series-context">${task.seriesId ? repeatBadge(task, !task.goalId && !task.ideaId) : ""}${goalBadgeMarkup(task, true)}</div>` : ""}
       ${zoomActions}
     </article>
   `;
@@ -2892,7 +3028,7 @@ function renderGapPilot(dayKey, tasks) {
         <button type="button" class="gap-suggestion ${isFocus ? "is-selected" : ""}" data-gap-pick="${escapeHtml(task.id)}" style="--cat:${category.color}"
           aria-label="„${escapeHtml(task.title)}“ als Fokusaufgabe wählen, braucht ${estimateWord} etwa ${formatDuration(need * 60, "long")}">
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
-          <span class="gap-suggestion-title">${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b> ' : ""}${escapeHtml(task.title)}</span>
+          <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>
@@ -5134,6 +5270,7 @@ const ATLAS_MOSAIC_LIMIT = 240;
 function parentTaskStatus(task, todayKey) {
   if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
+  if (task.repeat && !task.seriesId) return "series";
   if (!task.day) return "unplanned";
   return task.day < todayKey ? "overdue" : "planned";
 }
@@ -5142,8 +5279,8 @@ function parentTaskStatus(task, todayKey) {
 function taskMosaicMarkup(tasks) {
   if (!tasks.length) return "";
   const todayKey = isoDate(new Date());
-  const rank = { done: 0, overdue: 1, planned: 2, unplanned: 3 };
-  const labels = { done: "erledigt", overdue: "überfällig", planned: "eingeplant", unplanned: "ohne Tag" };
+  const rank = { done: 0, overdue: 1, planned: 2, unplanned: 3, series: 4 };
+  const labels = { done: "erledigt", overdue: "überfällig", planned: "eingeplant", unplanned: "ohne Tag", series: "wiederkehrend" };
   const cells = tasks.map((task) => ({ task, status: parentTaskStatus(task, todayKey) }))
     .sort((a, b) => rank[a.status] - rank[b.status]);
   const counts = cells.reduce((acc, cell) => ({ ...acc, [cell.status]: (acc[cell.status] || 0) + 1 }), {});
@@ -5163,6 +5300,7 @@ function taskMosaicMarkup(tasks) {
 function parentTaskRowMarkup(task, prefix, todayKey) {
   const tid = escapeHtml(task.id);
   const tTitle = escapeHtml(task.title);
+  if (task.repeat && !task.seriesId) return parentSeriesMarkup(task, prefix, todayKey);
   const status = parentTaskStatus(task, todayKey);
   const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
   const waiting = isOpen(task) && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
@@ -5175,7 +5313,7 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
+        <span class="goal-task-title linked-task-title">${priorityMark(task)}${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
@@ -5313,7 +5451,8 @@ function ideaDetailMarkup(idea) {
        <button type="button" class="triage-btn" data-idea-action="edit" data-idea-id="${id}">Bearbeiten</button>
        <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
   const groups = [
-    ["open", "Offen", openLinked],
+    ["series", "Wiederkehrend", openLinked.filter((task) => task.repeat)],
+    ["open", "Offen", openLinked.filter((task) => !task.repeat)],
     ["done", "Erledigt", doneLinked],
     ["cancelled", "Storniert", state.tasks.filter((t) => t.ideaId === idea.id && isCancelled(t) && visibleTask(t))],
   ];
@@ -5324,7 +5463,7 @@ function ideaDetailMarkup(idea) {
       <header class="atlas-card-head">
         <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
         <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${renderIcon(idea.icon)}${title}</button></h2>
-        ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
+        ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${richNote(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
       ${groups.some(([, , items]) => items.length) ? `
@@ -5763,12 +5902,16 @@ function goalById(id) {
 
 /** Subtle clickable badge on task cards linking back to the parent goal. */
 function goalBadgeMarkup(task, compact = false) {
-  if (!task || !task.goalId) return "";
+  if (!task) return "";
+  const idea = ideaById(task.ideaId);
+  const source = idea && isPlainIdea(idea)
+    ? `<button type="button" class="task-goal-chip" data-open-idea="${escapeHtml(idea.id)}" title="Idee: ${escapeHtml(idea.title)}"><span>Idee · ${escapeHtml(idea.title)}</span></button>` : "";
+  if (!task.goalId) return source;
   const goal = goalById(task.goalId);
-  if (!goal) return "";
+  if (!goal) return source;
   const title = escapeHtml(goal.title);
   const shortTitle = compact && goal.title.length > 22 ? `${escapeHtml(goal.title.slice(0, 20))}…` : title;
-  return `<button type="button" class="task-goal-chip" data-open-goal="${escapeHtml(goal.id)}" title="Ziel: ${title}" aria-label="Zum Ziel „${title}“"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>${shortTitle}</span></button>`;
+  return `<button type="button" class="task-goal-chip" data-open-goal="${escapeHtml(goal.id)}" title="Ziel: ${title}" aria-label="Zum Ziel „${title}“"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>${shortTitle}</span></button>${source}`;
 }
 
 function renderGoalsTabCount() {
@@ -5994,7 +6137,8 @@ function goalCardMarkup(goal, runway = null) {
 
   const allLinked = [...open, ...done];
   const groups = [
-    ["planned", "Eingeplant", open.filter((t) => t.day)],
+    ["series", "Wiederkehrend", open.filter((t) => t.repeat)],
+    ["planned", "Eingeplant", open.filter((t) => t.day && !t.repeat)],
     ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
     ["done", "Erledigt", done],
     ["cancelled", "Storniert", state.tasks.filter((t) => t.goalId === goal.id && isCancelled(t) && visibleTask(t))],
@@ -6010,7 +6154,7 @@ function goalCardMarkup(goal, runway = null) {
           ${targetChip}
         </div>
         <h2 class="atlas-title goal-card-title">${renderIcon(goal.icon)}${title}</h2>
-        ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
+        ${goal.notes ? `<p class="goal-card-notes atlas-notes">${richNote(goal.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
         <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
@@ -6444,6 +6588,16 @@ if (dom.deleteGoalBtn) {
   });
 }
 document.addEventListener("click", (event) => {
+  const idea = event.target.closest("[data-open-idea]");
+  if (idea) {
+    event.stopPropagation();
+    ui.ideaQuery = "";
+    dom.ideaSearch.value = "";
+    ui.view = "ideas";
+    applyView("ideas");
+    selectIdea(idea.dataset.openIdea);
+    return;
+  }
   const chip = event.target.closest("[data-open-goal]");
   if (!chip) return;
   event.stopPropagation();
@@ -6769,6 +6923,7 @@ function setIconPicker(kind, key, hidden = false) {
   const symbol = renderIcon(key);
   summary.innerHTML = `${symbol}Icon wählen: ${symbol ? ICONS[key].label : key ? "unbekannt" : "kein Icon"}`;
   picker.querySelector("input").value = "";
+  picker.querySelector("select").value = "";
   picker.querySelector(".icon-grid").replaceChildren();
 }
 
@@ -6776,12 +6931,18 @@ for (const kind of ["task", "idea", "goal"]) {
   const picker = document.getElementById(`${kind}Icon`);
   const search = picker.querySelector("input");
   const grid = picker.querySelector(".icon-grid");
+  const category = picker.querySelector("select");
+  const names = new Set(Object.values(ICONS).map((icon) => icon.group));
+  [...names].sort((a, b) => a.localeCompare(b, "de")).forEach((name) => category.add(new Option(name, name)));
   const draw = () => {
-    const term = search.value.trim().toLowerCase();
-    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords }]) =>
-      `${key} ${label} ${keywords}`.toLowerCase().includes(term))
+    const term = fold(search.value.trim());
+    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords, group }]) =>
+      (!category.value || category.value === group) && fold(`${key} ${label} ${keywords} ${group}`).includes(term))
       .map(([key, { label }]) => `<button type="button" data-icon="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === iconValue(kind)}">${renderIcon(key)}</button>`).join("");
+    if (!grid.childElementCount) grid.textContent = "Kein passendes Icon gefunden.";
+    grid.scrollTop = 0;
   };
+  category.addEventListener("change", draw);
   picker.addEventListener("toggle", () => {
     if (!picker.open) return;
     draw();
@@ -8240,9 +8401,9 @@ function saveTaskFromForm(event) {
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
-function saveOccurrenceFromForm(task, payload) {
+function applyOccurrenceFields(task, payload) {
   const series = taskSeries(task);
-  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return;
+  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return false;
   const key = task.occurrenceKey;
   const record = series.repeat.occurrences[key] || { done: false, completedAt: null, spent: 0 };
   OVERRIDE_FIELDS.forEach((field) => {
@@ -8254,6 +8415,11 @@ function saveOccurrenceFromForm(task, payload) {
   });
   series.repeat.occurrences[key] = record;
   if (isEmptyOccurrence(record)) delete series.repeat.occurrences[key];
+  return true;
+}
+
+function saveOccurrenceFromForm(task, payload) {
+  if (!applyOccurrenceFields(task, payload)) return;
   state.isDemo = false;
   saveState();
   closeTaskDialog();
@@ -8594,6 +8760,192 @@ dom.importPreviewDialog.addEventListener("close", () => {
 dom.importPreviewClose.addEventListener("click", closeImportPreview);
 dom.importPreviewCancel.addEventListener("click", closeImportPreview);
 
+// The phone can request one day and edit a small set of fields. All changes
+// pass through the same desktop state, revision stamps and ETag merge.
+const phoneDialog = document.getElementById("phoneDialog");
+const phoneMenu = document.getElementById("phoneMenu");
+const phoneStart = document.getElementById("phoneStart");
+const phoneClose = document.getElementById("phoneClose");
+const phoneQr = document.getElementById("phoneQr");
+const phoneStatus = document.getElementById("phoneStatus");
+const phoneActive = document.getElementById("phoneActive");
+const phoneMinimize = document.getElementById("phoneMinimize");
+let phoneSession = null;
+const phoneFields = ["title", "day", "category", "estimate", "priority", "notes"];
+
+function phoneTask(task) {
+  return {
+    id: task.id, title: task.title, day: task.day, category: task.category,
+    estimate: task.estimate, priority: task.priority, notes: task.notes || "",
+    time: task.time || "", series: Boolean(task.seriesId),
+  };
+}
+
+function phoneDay(day) {
+  return tasksInRange(day, day).get(day).filter(isOpen);
+}
+
+function validPhoneDate(day) {
+  return typeof day === "string" && isISODate(day) && day >= "1000-01-01" && day < "9999-12-31";
+}
+
+function applyPhoneChange({ base, fields, changeId }, session) {
+  if (typeof changeId !== "string" || !/^[0-9-]{7,48}$/.test(changeId)
+      || !fields || typeof fields.title !== "string" || !fields.title.trim() || fields.title.length > 120
+      || typeof fields.notes !== "string" || fields.notes.length > 500 || !validPhoneDate(fields.day)
+      || !Number.isInteger(fields.estimate) || fields.estimate < 1 || fields.estimate > 600
+      || typeof fields.priority !== "string" || !Object.hasOwn(PRIORITY_LABELS, fields.priority)
+      || typeof fields.category !== "string" || !Object.hasOwn(CATEGORIES, fields.category)) {
+    return { error: "Bitte Titel, Tag, Kategorie und Dauer (1–600 Minuten) prüfen." };
+  }
+  const signature = stableStringify(fields);
+  const previous = session.changes.get(changeId);
+  if (previous) {
+    if (previous.signature === signature && previous.baseId === base?.id) return previous;
+    return { error: "Die erste Änderung wurde bereits verarbeitet. Bitte die Liste neu laden." };
+  }
+  const conflict = { error: "Die Aufgabe wurde inzwischen geändert oder entfernt. Deine Eingabe bleibt hier. Mit „Zurück“ lädst du den aktuellen Stand." };
+  const task = base && validPhoneDate(base.day) && phoneDay(base.day).find((item) => item.id === base.id);
+  if (base && (!task || Boolean(task.seriesId) !== base.series)) return conflict;
+  const patch = Object.fromEntries(phoneFields.map((key) => [key, fields[key]]));
+  patch.title = patch.title.trim();
+  if (task) {
+    const current = phoneTask(task);
+    for (const key of phoneFields) {
+      if (current[key] === base[key] || current[key] === patch[key]) continue;
+      if (patch[key] !== base[key]) return conflict;
+      patch[key] = current[key];
+    }
+  }
+  if (CATEGORIES[patch.category].archived && task?.category !== patch.category) return conflict;
+  if (task?.deadline && patch.day > task.deadline) return { error: "Der gewählte Tag liegt nach der Frist." };
+  let saved = task;
+  if (!task) {
+    saved = newTaskFromDraft(patch);
+    saved.notes = patch.notes;
+    state.tasks.push(saved);
+  } else if (task.seriesId) {
+    if (task.day !== patch.day) return { error: "Serientermine bitte am PC verschieben." };
+    applyOccurrenceFields(task, { ...patch, time: task.time });
+  } else {
+    if (patch.day !== task.day) Object.assign(task, applyDeferral(task, patch.day, isoDate(new Date())));
+    Object.assign(task, patch);
+  }
+  const change = { signature, baseId: base?.id, id: saved.id, patch };
+  session.changes.set(changeId, change);
+  state.isDemo = false;
+  saveState();
+  renderAll();
+  return change;
+}
+
+async function handlePhoneRequest(body, session) {
+  const active = () => session === phoneSession && session.until > Date.now();
+  if (!active()) return { error: "Zugriff beendet." };
+  await syncSharedNow();
+  if (!active() || sharedSync.status !== "connected") return { error: "PC-Speicher nicht erreichbar." };
+  let day = body?.day || isoDate(new Date());
+  if (body?.action === "save") {
+    const change = applyPhoneChange(body, session);
+    if (change.error) return change;
+    day = change.patch.day;
+    await syncSharedNow();
+    const saved = phoneDay(day).find((task) => task.id === change.id);
+    const confirmed = saved && phoneTask(saved);
+    if (!confirmed || phoneFields.some((key) => confirmed[key] !== change.patch[key])
+        || sharedSync.status !== "connected" || holdsUnsentChanges()) {
+      return { error: "Speicherung nicht bestätigt. Bitte am PC prüfen." };
+    }
+  } else if (body?.action !== "list" || !validPhoneDate(day)) {
+    return { error: "Bitte einen gültigen Tag wählen." };
+  }
+  const categories = Object.fromEntries(Object.entries(CATEGORIES)
+    .filter(([, category]) => !category.archived).map(([id, category]) => [id, category.label]));
+  session.connected = true;
+  return { day, categories, tasks: phoneDay(day).map(phoneTask), seconds: Math.max(0, Math.floor((session.until - Date.now()) / 1000)) };
+}
+
+function openPhoneDialog() {
+  if (!phoneSession) phoneStatus.textContent = "";
+  phoneDialog.returnValue = "";
+  phoneDialog.showModal();
+}
+
+async function stopPhoneSession() {
+  const session = phoneSession;
+  if (!session) return;
+  phoneSession = null;
+  window.clearInterval(session.timer);
+  phoneQr.hidden = true;
+  phoneQr.removeAttribute("src");
+  phoneStart.hidden = false;
+  phoneActive.hidden = true;
+  phoneMinimize.hidden = true;
+  phoneMenu.textContent = "Handy verbinden";
+  phoneClose.textContent = "Schließen";
+  phoneStatus.textContent = "Zugriff beendet.";
+  await window.__TAURI__.core.invoke("phone_stop");
+}
+
+phoneStart.addEventListener("click", async () => {
+  const { invoke, Channel } = window.__TAURI__.core;
+  phoneStart.disabled = true;
+  const session = { changes: new Map(), connected: false };
+  phoneSession = session;
+  try {
+    const channel = new Channel();
+    channel.onmessage = async ({ id, body }) => {
+      let result;
+      try {
+        result = await handlePhoneRequest(body, session);
+      } catch {
+        result = { error: "Bitte Angaben prüfen und erneut versuchen." };
+      }
+      if (session === phoneSession) await invoke("phone_reply", { id, result });
+    };
+    const { qr, seconds } = await invoke("phone_start", { channel });
+    if (phoneSession !== session) {
+      await invoke("phone_stop");
+      return;
+    }
+    session.until = Date.now() + seconds * 1000;
+    phoneQr.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr);
+    phoneQr.hidden = false;
+    phoneStart.hidden = true;
+    phoneActive.hidden = false;
+    phoneMinimize.hidden = false;
+    phoneMenu.textContent = "Handyzugriff verwalten";
+    phoneMinimize.focus();
+    phoneClose.textContent = "Zugriff beenden";
+    const tick = () => {
+      const remaining = Math.ceil((session.until - Date.now()) / 1000);
+      if (remaining <= 0) return stopPhoneSession();
+      phoneQr.hidden = session.connected;
+      phoneActive.title = `Handyzugriff aktiv · noch ${Math.ceil(remaining / 60)} Min.`;
+      phoneStatus.textContent = `${session.connected ? "Handy verbunden" : "Bereit zum Scannen"} · noch ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} Min.`;
+      return undefined;
+    };
+    tick();
+    session.timer = window.setInterval(tick, 1000);
+  } catch (error) {
+    phoneSession = null;
+    phoneStatus.textContent = `Kein Handyzugriff möglich. ${String(error)}`;
+  } finally {
+    phoneStart.disabled = false;
+  }
+});
+phoneActive.addEventListener("click", openPhoneDialog);
+phoneMinimize.addEventListener("click", () => phoneDialog.close("minimize"));
+phoneClose.addEventListener("click", () => phoneDialog.close("stop"));
+phoneDialog.addEventListener("close", () => {
+  if (phoneDialog.returnValue === "minimize" && phoneSession) {
+    phoneActive.focus();
+    return;
+  }
+  stopPhoneSession();
+  dom.menuBtn.focus();
+});
+if (window.__TAURI__?.core?.Channel && !/Android|iPhone|iPad/.test(navigator.userAgent)) phoneMenu.hidden = false;
 /* --------------------------------------------------------------------------
    Events
    -------------------------------------------------------------------------- */
@@ -8778,7 +9130,7 @@ dom.board.addEventListener("click", (event) => {
   }
 
   const card = event.target.closest("[data-task-id]");
-  if (card) openTaskDialog(card.dataset.taskId);
+  if (card && !event.target.closest("button")) openTaskDialog(card.dataset.taskId);
 });
 
 dom.calendarView.addEventListener("click", (event) => {
@@ -9555,7 +9907,9 @@ dom.dataMenu.addEventListener("click", (event) => {
   const action = item.dataset.action;
   setMenuOpen(false);
 
-  if (action === "categories") {
+  if (action === "phone") {
+    openPhoneDialog();
+  } else if (action === "categories") {
     openCategoryDialog();
   } else if (action === "export") {
     exportData();
