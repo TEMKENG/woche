@@ -39,14 +39,14 @@ Für kurze Änderungen am Handy genügt die Desktop-App auf dem PC. Im selben ve
 ### Anwendung starten
 
 1. Öffne den Ordner von `woche.`.
-2. Doppelklicke auf **`start.bat`**.
+2. Doppelklicke auf **`windows/start.bat`**.
 
 Die App startet auf deinem Computer und öffnet sich automatisch im Browser unter `http://127.0.0.1:4173/`.
 
 - Läuft `woche.` bereits im Hintergrund, wird einfach die App im Browser geöffnet, ohne ein zweites Programm zu starten.
 - Ist der Standard-Zugang (`4173`) bereits von einem anderen Programm belegt, weicht `woche.` automatisch auf einen freien Anschluss aus. Deine Daten bleiben trotzdem vollständig erhalten.
 
-> **Tipp:** Starte `woche.` am besten immer über `start.bat` (oder den Autostart) statt die Datei `index.html` direkt anzuklicken. Nur so teilen sich alle Browser auf deinem Computer denselben Datenstand und es werden automatische Sicherungen angelegt.
+> **Tipp:** Starte `woche.` am besten immer über `windows/start.bat` (oder den Autostart) statt die Datei `index.html` direkt anzuklicken. Nur so teilen sich alle Browser auf deinem Computer denselben Datenstand und es werden automatische Sicherungen angelegt.
 
 ---
 
@@ -56,12 +56,12 @@ Wenn `woche.` nach jeder Windows-Anmeldung direkt bereitstehen soll, kannst du d
 
 | Wunsch | Datei im Programmordner |
 |---|---|
-| Autostart einrichten | `autostart-installieren.bat` doppelklicken |
-| Autostart wieder entfernen | `autostart-entfernen.bat` doppelklicken |
+| Autostart einrichten | `windows/autostart-installieren.bat` doppelklicken |
+| Autostart wieder entfernen | `windows/autostart-entfernen.bat` doppelklicken |
 
 Nach dem Einrichten startet `woche.` beim Anmelden still im Hintergrund (ohne schwarzes Konsolenfenster) und öffnet sich im Browser.
 
-> **Wichtig beim Verschieben des Ordners:** Wenn du den `woche.`-Ordner später an einen anderen Ort auf deinem Computer verschiebst, führe vorher `autostart-entfernen.bat` aus und danach am neuen Ort erneut `autostart-installieren.bat`.
+> **Wichtig beim Verschieben des Ordners:** Wenn du den `woche.`-Ordner später an einen anderen Ort auf deinem Computer verschiebst, führe vorher `windows/autostart-entfernen.bat` aus und danach am neuen Ort erneut `windows/autostart-installieren.bat`.
 
 ---
 
@@ -70,7 +70,7 @@ Nach dem Einrichten startet `woche.` beim Anmelden still im Hintergrund (ohne sc
 Du hast drei einfache Möglichkeiten:
 
 1. **Direkt in der App:** Klicke oben rechts auf **`…`** → **App beenden**.
-2. **Ohne offenes Browserfenster:** Doppelklicke auf **`beenden.bat`** im Programmordner.
+2. **Ohne offenes Browserfenster:** Doppelklicke auf **`windows/beenden.bat`** im Programmordner.
 3. **Im gestarteten Konsolenfenster:** Drücke `Strg+C` oder schließe das Fenster.
 
 Alle deine Aufgaben, Zeiten und Ideen bleiben beim Beenden selbstverständlich gespeichert.

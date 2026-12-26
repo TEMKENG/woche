@@ -1,6 +1,6 @@
 """Gemeinsame Fixtures für die woche.-Testsuite.
 
-Startet serve.ps1 einmal pro Testlauf auf einem eigenen Port und liefert
+Startet windows/serve.ps1 einmal pro Testlauf auf einem eigenen Port und liefert
 für jeden Test einen frischen Browser-Kontext (eigener localStorage,
 Zeitzone Europe/Berlin, Sprache de-DE).
 """
@@ -35,7 +35,7 @@ CHANNEL = os.environ.get("WOCHE_BROWSER", "msedge")  # msedge | chrome | chromiu
 
 
 def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
-    """Startet serve.ps1. Der gemeinsame Speicher (/api/state) ist für Tests
+    """Startet windows/serve.ps1. Der gemeinsame Speicher (/api/state) ist für Tests
     standardmäßig aus und zeigt nie auf die echte Datei unter %LOCALAPPDATA%;
     test_shared_state.py schaltet ihn mit eigenem Datenordner ein."""
     server_env = dict(os.environ)
@@ -44,7 +44,7 @@ def start_server(port: int, env: dict | None = None) -> subprocess.Popen:
     server_env.update(env or {})
     proc = subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-         "-File", str(ROOT / "serve.ps1"), "-Port", str(port), "-NoBrowser"],
+         "-File", str(ROOT / "windows" / "serve.ps1"), "-Port", str(port), "-NoBrowser"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=server_env,
     )
     return proc

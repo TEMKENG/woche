@@ -8,7 +8,7 @@ Dein Computer speichert den Plan lokal. Auf Wunsch kannst du offene Tagesaufgabe
 
 ## Wo deine Daten liegen
 
-Wenn du `woche.` wie empfohlen über **`start.bat`** (oder den Autostart) startest, speichert die App deine Daten automatisch in **einer gemeinsamen Datei auf deinem Computer** – zusätzlich zum Zwischenspeicher deines Browsers.
+Wenn du `woche.` wie empfohlen über **`windows/start.bat`** (oder den Autostart) startest, speichert die App deine Daten automatisch in **einer gemeinsamen Datei auf deinem Computer** – zusätzlich zum Zwischenspeicher deines Browsers.
 
 Das hat zwei große Vorteile im Alltag:
 1. **Browser-Daten löschen kostet nichts mehr:** Selbst wenn du im Browser Verlauf und Website-Daten löschst, holt `woche.` beim nächsten Start automatisch deinen vollständigen Stand aus der gemeinsamen Datei zurück.
@@ -72,7 +72,7 @@ Sie enthält alle deine Aufgaben, Zeitbuchungen und Ideen.
 
 ## Automatische Sicherungen wiederherstellen
 
-Wenn du `woche.` über `start.bat` nutzt, legt das Programm vor größeren Änderungen automatisch **Sicherungen der gemeinsamen Datei** an (höchstens alle zehn Minuten, die letzten 30 Stände bleiben erhalten).
+Wenn du `woche.` über `windows/start.bat` nutzt, legt das Programm vor größeren Änderungen automatisch **Sicherungen der gemeinsamen Datei** an (höchstens alle zehn Minuten, die letzten 30 Stände bleiben erhalten).
 
 Hast du versehentlich etwas überschrieben oder gelöscht:
 1. Klicke oben rechts auf **`…`** → **Sicherungen der gemeinsamen Datei**.
@@ -84,4 +84,4 @@ Hast du versehentlich etwas überschrieben oder gelöscht:
 ## Einschränkungen im Alltag
 
 - **Ein Computer:** Die gemeinsame Datei verbindet Browser und Profile auf *demselben* Windows-Computer. Für einen zweiten unabhängigen Plan auf einem anderen Gerät steht dir **Export** und **Import → Zusammenführen** zur Verfügung.
-- **Ohne lokalen Server:** Öffnest du `index.html` direkt ohne `start.bat`, speichert jeder Browser nur für sich allein, und es stehen keine automatischen Dateisicherungen zur Verfügung.
+- **Ohne lokalen Server:** Öffnest du `index.html` direkt ohne `windows/start.bat`, speichert jeder Browser nur für sich allein, und es stehen keine automatischen Dateisicherungen zur Verfügung.

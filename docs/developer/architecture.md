@@ -11,9 +11,9 @@
 | Oberfläche | Semantisches HTML5 (`<dialog>`), CSS3 (Custom Properties, `color-mix`, Hell-/Dunkelmodus), inline SVG-Sprite |
 | Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein UI-Framework, esbuild nur für Zod Mini und die Schemas |
 | Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` gerätelokaler Laufzustand), lokale Datei `%LOCALAPPDATA%\woche\state.json`, JSON-Export/-Import |
-| Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `serve.ps1` (`js/shared-store.js`) |
+| Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `windows/serve.ps1` (`js/shared-store.js`) |
 | Handyzugriff | Desktop-Tauri startet auf Wunsch `src-tauri/src/phone.rs` mit Axum, Tokio und einem lokal erzeugten QR-Code. [Ablauf und Grenzen](persistence-and-synchronization.md#handyzugriff) |
-| Lokaler Server | `serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
+| Lokaler Server | `windows/serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
 | Qualitätssicherung | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe-core |
 
 ---
@@ -46,7 +46,7 @@ flowchart LR
     ST["js/shared-store.js<br/>GET/PUT /api/state"]
     LS[("localStorage<br/>Offline-Zwischenspeicher")]
   end
-  SRV["serve.ps1<br/>127.0.0.1:4173"]
+  SRV["windows/serve.ps1<br/>127.0.0.1:4173"]
   FILE[("%LOCALAPPDATA%\woche\state.json<br/>+ backups/")]
 
   SRV -- statische Dateien aus js/ --> UI
@@ -114,10 +114,10 @@ js/                                Native ES-Module
   day-clock.js                     Automatischer Tageswechsel über Mitternacht
   date-utils.js                    Kalender-, ISO-Wochen- und Formatierungsfunktionen
   utils.js                         escapeHtml, clamp, uid
-serve.ps1                          Lokaler HTTP-Server: Whitelist, Sicherheitsheader, Zustands- & Backup-API
-start.bat / start-hidden.vbs       Sichtbarer bzw. unsichtbarer Starter für Windows
-autostart.ps1 / autostart-*.bat    Autostart-Verwaltung unter Windows
-beenden.bat / beenden.ps1          Sauberes Beenden des lokalen Servers
+windows/serve.ps1                  Lokaler HTTP-Server: Whitelist, Sicherheitsheader, Zustands- & Backup-API
+windows/start.bat / start-hidden.vbs  Sichtbarer bzw. unsichtbarer Starter für Windows
+windows/autostart.ps1 / autostart-*.bat  Autostart-Verwaltung unter Windows
+windows/beenden.bat / beenden.ps1  Sauberes Beenden des lokalen Servers
 docs/
   user/                            Benutzerdokumentation + assets/screenshots/
   developer/                       Entwicklerdokumentation

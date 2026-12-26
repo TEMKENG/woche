@@ -6,8 +6,8 @@ Stand der Git-Basis `b44f56d`; Datum jeweils letzter Commit im Bereich, nicht Ze
 |---|---|---|---|
 | `AGENTS.md`, `agent.md` | Catalog und bestehende Verträge | 2026-12-05 / 2026-12-06 | Agenteneinstieg und Pflegepflichten; zusätzliche Map-Routen auf diesem Branch. |
 | `index.html`, `styles.css`, Root-Assets | Product: Anwendungsoberfläche | 2026-11-28 | Browser und `scripts/prepare-frontend.mjs`, Tauri-Frontend. |
-| `js/` | Product: Controller und Fachmodule | 2026-11-28 | `index.html`, Modulimports, `serve.ps1`-Whitelist, Frontend-Kopie, Tests. |
-| `serve.ps1`, Windows-Start-/Stopp-Skripte | Product: Server und Bedienwerkzeuge | 2026-11-28 (`serve.ps1`) | Startskripte, Browser-HTTP, Server-/Browsertests. |
+| `js/` | Product: Controller und Fachmodule | 2026-11-28 | `index.html`, Modulimports, `windows/serve.ps1`-Whitelist, Frontend-Kopie, Tests. |
+| `windows/serve.ps1`, Windows-Start-/Stopp-Skripte | Product: Server und Bedienwerkzeuge | 2026-11-28 (`windows/serve.ps1`) | Startskripte, Browser-HTTP, Server-/Browsertests. |
 | `src-tauri/` | Product und Build-Konfiguration | 2026-11-28 | Tauri-Build, `package.json`, Frontend-Vorbereitung, native Storage-Tests; Icons/Installer nicht einzeln untersucht. |
 | `scripts/` | Factory: Build-, Doku- und Releasewerkzeuge | 2026-11-28 | npm-Skripte, Workflows, Entwicklerdoku; Ausgaben und Seiteneffekte in `scripts/CONTEXT.md`. |
 | `tests/` | Factory: Prüfungen; Berichte/Screenshots als Ergebnisartefakte | 2026-12-06 | Pytest, npm-Lint und CI; Testserver nutzt temporäres Datenverzeichnis. |

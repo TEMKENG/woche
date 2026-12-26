@@ -10,8 +10,8 @@ on:
       - src/**
       - tests/*.py
       - src-tauri/src/*.rs
-      - serve.ps1
-      - autostart.ps1
+      - windows/serve.ps1
+      - windows/autostart.ps1
       - scripts/generate-api-docs.mjs
       - package.json
       - mkdocs.yml
@@ -27,8 +27,8 @@ on:
       - src/**
       - tests/*.py
       - src-tauri/src/*.rs
-      - serve.ps1
-      - autostart.ps1
+      - windows/serve.ps1
+      - windows/autostart.ps1
       - scripts/generate-api-docs.mjs
       - package.json
       - mkdocs.yml

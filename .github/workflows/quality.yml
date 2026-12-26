@@ -10,8 +10,8 @@ on:
       - scripts/build-bundles.mjs
       - index.html
       - styles.css
-      - serve.ps1
-      - autostart.ps1
+      - windows/serve.ps1
+      - windows/autostart.ps1
       - package.json
       - package-lock.json
       - .secretlintrc.json
@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
-          Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit
+          Invoke-ScriptAnalyzer -Path ./windows/serve.ps1 -Severity Error -EnableExit
       - name: Run unit and Playwright tests
         run: python -m pytest tests -q
 

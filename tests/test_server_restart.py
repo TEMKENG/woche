@@ -61,18 +61,20 @@ def build_of(script: Path) -> str:
 def old_copy_of_serve() -> Path:
     """A serve.ps1 that differs in one comment line: same behaviour, another build."""
     folder = Path(tempfile.mkdtemp(prefix="woche-old-serve-"))
-    script = folder / "serve.ps1"
-    script.write_text((ROOT / "serve.ps1").read_text(encoding="utf-8") + "\n# older build\n", encoding="utf-8")
+    win_dir = folder / "windows"
+    win_dir.mkdir()
+    script = win_dir / "serve.ps1"
+    script.write_text((ROOT / "windows" / "serve.ps1").read_text(encoding="utf-8") + "\n# older build\n", encoding="utf-8")
     return script
 
 
 def test_health_reports_the_build_of_serve_ps1():
     port = free_port()
-    proc = run_serve(ROOT / "serve.ps1", port)
+    proc = run_serve(ROOT / "windows" / "serve.ps1", port)
     base = f"http://127.0.0.1:{port}"
     try:
         wait_health(base, proc=proc)
-        assert health(port)["build"] == build_of(ROOT / "serve.ps1")
+        assert health(port)["build"] == build_of(ROOT / "windows" / "serve.ps1")
     finally:
         stop_server(base, proc)
 
@@ -92,10 +94,10 @@ def test_server_starts_under_foreign_psmodulepath(tmp_path: Path):
     polluted = f"{fake_mod.parent};{existing_path}" if existing_path else str(fake_mod.parent)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    proc = run_serve(ROOT / "serve.ps1", port, extra_env={"PSModulePath": polluted})
+    proc = run_serve(ROOT / "windows" / "serve.ps1", port, extra_env={"PSModulePath": polluted})
     try:
         wait_health(base, proc=proc)
-        assert health(port)["build"] == build_of(ROOT / "serve.ps1")
+        assert health(port)["build"] == build_of(ROOT / "windows" / "serve.ps1")
     finally:
         stop_server(base, proc)
 
@@ -109,33 +111,33 @@ def test_outdated_server_is_replaced_on_start():
     try:
         wait_health(base, proc=old_proc)
         assert health(port)["build"] == build_of(old)
-        new_proc = run_serve(ROOT / "serve.ps1", port)
+        new_proc = run_serve(ROOT / "windows" / "serve.ps1", port)
         # The old server is asked to stop and the new one takes the same port (same origin).
         old_proc.wait(20)
         deadline = time.time() + 20
         while time.time() < deadline:
             try:
-                if health(port)["build"] == build_of(ROOT / "serve.ps1"):
+                if health(port)["build"] == build_of(ROOT / "windows" / "serve.ps1"):
                     break
             except Exception:
                 pass
             time.sleep(0.2)
-        assert health(port)["build"] == build_of(ROOT / "serve.ps1")
+        assert health(port)["build"] == build_of(ROOT / "windows" / "serve.ps1")
         assert new_proc.poll() is None, "the new server must keep running"
     finally:
         stop_server(base, new_proc or old_proc)
         if old_proc.poll() is None:
             old_proc.kill()
-        shutil.rmtree(old.parent, ignore_errors=True)
+        shutil.rmtree(old.parent.parent, ignore_errors=True)
 
 
 def test_current_server_is_reused():
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    first = run_serve(ROOT / "serve.ps1", port)
+    first = run_serve(ROOT / "windows" / "serve.ps1", port)
     try:
         wait_health(base, proc=first)
-        second = run_serve(ROOT / "serve.ps1", port, wait=True)
+        second = run_serve(ROOT / "windows" / "serve.ps1", port, wait=True)
         assert second.returncode == 0
         assert first.poll() is None, "a server of the same build must not be restarted"
     finally:
@@ -145,11 +147,11 @@ def test_current_server_is_reused():
 def test_beenden_stops_the_server():
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    proc = run_serve(ROOT / "serve.ps1", port)
+    proc = run_serve(ROOT / "windows" / "serve.ps1", port)
     try:
         wait_health(base, proc=proc)
         result = subprocess.run(
-            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "beenden.ps1"),
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "windows" / "beenden.ps1"),
              "-Port", str(port)], capture_output=True, text=True, timeout=60)
         assert "wurde beendet" in result.stdout
         proc.wait(20)

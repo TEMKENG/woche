@@ -13,7 +13,7 @@ Der Fokusmodus gehört bewusst dem **Heute**, damit dein Fokus-Panel ruhig bleib
 Das Wochen-Wetter rechnet ausschließlich mit deinem eigenen Tempo statt mit Fantasiewerten. Es startet nach **5 erledigten Aufgaben mit erfasster Zeit**. Deine übliche Tageskapazität berechnet `woche.` ab **5 Tagen mit erfasster Arbeit**.
 
 ### Verliere ich meine Daten, wenn ich den Browser schließe oder Windows neu starte?
-Nein. Deine Daten bleiben dauerhaft erhalten. Wenn du `woche.` über `start.bat` startest, liegen sie zusätzlich in einer gemeinsamen Datei auf deinem Computer – selbst das Löschen von Browser-Daten nimmt sie dann nicht mit. Eine wöchentliche Sicherung über **`…` → Daten exportieren** bleibt für externe Backups trotzdem sinnvoll.
+Nein. Deine Daten bleiben dauerhaft erhalten. Wenn du `woche.` über `windows/start.bat` startest, liegen sie zusätzlich in einer gemeinsamen Datei auf deinem Computer – selbst das Löschen von Browser-Daten nimmt sie dann nicht mit. Eine wöchentliche Sicherung über **`…` → Daten exportieren** bleibt für externe Backups trotzdem sinnvoll.
 
 ### Werden meine Daten in eine Cloud oder an eine KI geschickt?
 Nein. Die Planung läuft lokal auf deinem Computer. Aktivierst du den Handyzugriff, erhält der verbundene Browser die offenen Aufgaben des ausgewählten Tages über das lokale Netzwerk. Zeitfaktor, Wochen-Wetter, Lückenlotse, Kipppunkt und Sehendes Umplanen sind reine lokale Berechnungen auf deinen eigenen Daten.
@@ -31,11 +31,11 @@ Beim *Loslassen* in der Weichenstellung und beim *Verschieben* bietet der Hinwei
 
 ### Die Seite zeigt „KW 46“ und eine leere Woche und reagiert nicht. Was tun?
 
-Dann läuft meist noch ein **älterer lokaler Server**, etwa aus dem Autostart, während `woche.` inzwischen aktualisiert wurde. Seit dieser Version erkennt `start.bat` das selbst und startet den alten Server automatisch neu. Die Seite zeigt außerdem oben den Hinweis **„woche. konnte nicht starten.“** statt still nicht zu reagieren.
+Dann läuft meist noch ein **älterer lokaler Server**, etwa aus dem Autostart, während `woche.` inzwischen aktualisiert wurde. Seit dieser Version erkennt `windows/start.bat` das selbst und startet den alten Server automatisch neu. Die Seite zeigt außerdem oben den Hinweis **„woche. konnte nicht starten.“** statt still nicht zu reagieren.
 
 Wenn es trotzdem einmal passiert:
-1. `beenden.bat` ausführen,
-2. `start.bat` ausführen,
+1. `windows/beenden.bat` ausführen,
+2. `windows/start.bat` ausführen,
 3. die Seite mit `Strg+F5` neu laden.
 
 **Deine Daten sind davon nicht betroffen.** Solange die App nicht startet, schreibt sie auch nichts.
@@ -57,5 +57,5 @@ Deine Daten in `%LOCALAPPDATA%\woche` bleiben dabei erhalten.
 - **Timer und Fokus je Browser:** Ein laufender Timer in Chrome ist in Firefox oder Edge nicht zu sehen.
 - **Horizont von 21 Tagen:** Kipppunkte und Frist-Dominoeffekte beim Sehenden Umplanen rechnen bis zu **21 Tage** im Voraus. Weiter entfernte Fristen werden ruhig als *„noch weit weg“* angezeigt.
 - **Wiederkehrende Aufgaben:** Du kannst entweder einen einzelnen Termin oder die gesamte Serie ändern (erledigte Termine bleiben dabei geschützt). Eine Option „Dieser und alle folgenden Termine“ gibt es nicht – dafür kannst du die Serie ab einem Tag beenden und neu anlegen.
-- **Windows-Server:** Der mitgelieferte lokale Starter (`start.bat`) ist für Windows gedacht. Auf anderen Systemen lässt sich `index.html` zwar im Browser öffnen, dann allerdings ohne gemeinsamen Speicher zwischen Browsern und ohne automatische Sicherungen.
+- **Windows-Server:** Der mitgelieferte lokale Starter (`windows/start.bat`) ist für Windows gedacht. Auf anderen Systemen lässt sich `index.html` zwar im Browser öffnen, dann allerdings ohne gemeinsamen Speicher zwischen Browsern und ohne automatische Sicherungen.
 - **Dunkelmodus-Hinweis:** Im Dunkelmodus ist die Beschriftung „Stoppen“ des Fokus-Knopfs derzeit etwas kontrastarm.
