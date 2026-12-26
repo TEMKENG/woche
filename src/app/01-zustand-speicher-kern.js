@@ -16,6 +16,8 @@ const TRIAGE_COLLAPSED_KEY = "woche.triage.collapsed.v1";
 // should stay quiet about ({ [signature]: { until: ISO day | "never" } }).
 const RHYTHM_DISMISS_KEY = "woche.rhythm.v1";
 const RHYTHM_SNOOZE_LABEL = "einer Woche";
+// Per browser: folded days in the week board (Wochen-Leporello).
+const LEPORELLO_STORAGE_KEY = "woche.leporello.v1";
 const CALENDAR_MODES = ["day", "week", "month"];
 const BACKUP_EXPORTED_AT_KEY = "woche.backup.exportedAt.v1";
 const BACKUP_REMINDER_AT_KEY = "woche.backup.reminderAt.v1";
@@ -49,6 +51,8 @@ const dom = {
   moveEditDetailsBtn: document.getElementById("moveEditDetailsBtn"),
   weekPoolBtn: document.getElementById("weekPoolBtn"),
   weekPoolLabel: document.getElementById("weekPoolLabel"),
+  weekFoldBtn: document.getElementById("weekFoldBtn"),
+  weekFoldLabel: document.getElementById("weekFoldLabel"),
   poolDialog: document.getElementById("poolDialog"),
   poolDialogClose: document.getElementById("poolDialogClose"),
   poolDialogIntro: document.getElementById("poolDialogIntro"),
@@ -383,6 +387,14 @@ const rememberedView = (() => {
 
 const ui = {
   view: ["week", "calendar", "ideas", "goals"].includes(rememberedView) ? rememberedView : "day",
+  foldedDays: (() => {
+    try {
+      const raw = window.localStorage.getItem(LEPORELLO_STORAGE_KEY);
+      return raw ? normalizeFoldedDays(JSON.parse(raw)) : [];
+    } catch (error) {
+      return [];
+    }
+  })(),
   // Render generations: see renderAll() and applyView().
   renderGeneration: 0,
   drawnGeneration: {},

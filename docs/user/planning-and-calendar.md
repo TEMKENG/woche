@@ -35,6 +35,14 @@ Archivierte Kategorien bleiben an bisherigen Einträgen sichtbar, können aber n
 
 ![Aufgabendialog mit Frist, Kipppunkt und realistischer Dauer](assets/screenshots/task-dialog.png)
 
+Die Zeichen **↑ Hoch**, **= Normal** und **↓ Niedrig** helfen beim Überfliegen. In der Tages- und Wochenansicht stehen die Wörter neben den Zeichen. Der Kalender verwendet die kürzeren Zeichen. Bei flexiblen Aufgaben hat die höhere Priorität Vorrang. Feste Uhrzeiten bleiben an ihrem Platz.
+
+### Notizen formatieren
+
+Markiere Text in einer Aufgabe, Idee oder Zielbeschreibung und wähle **B** für fett, **I** für kursiv oder **S** zum Durchstreichen. **Liste** setzt Aufzählungszeichen vor die markierten Zeilen. **Vorschau** zeigt das Ergebnis beim Schreiben. Tastaturkürzel sind `Strg+B` und `Strg+I` (auf dem Mac mit der Befehlstaste).
+
+Auch beim Tippen kannst du `**fett**`, `_kursiv_`, `~~gestrichen~~` und `- Punkt` am Zeilenanfang verwenden. Die Zeichen zählen zum Limit von 500 Zeichen und bleiben beim Export erhalten. HTML wird als Text angezeigt.
+
 ### Die 15 Kategorien
 
 Jede Kategorie hat ein eigenes Symbol und eine eigene Farbe:
@@ -117,6 +125,18 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - **Verschieben-Dialog (`M` oder Verschieben-Symbol):** Fokussiere eine offene Aufgabe in Tag oder Woche und drücke **`M`** (oder klicke auf das Verschieben-Symbol an der Aufgabe). Du siehst alle 7 Tage der Woche (mit Wochenwechsel und eigenem Datum), ihren Status (`passt`, `knapp`, `voll`, `Konflikt`, `nach Frist`, `vorbei`), eine feine Auslastungslinie und unten die genaue Begründung samt Alternativtag-Knopf (*„Besser: Fr, 20. Nov …“*). Mit `←`/`→` prüfst du Tage, `Enter` oder Klick verschiebt – immer mit **Rückgängig**. Funktioniert auch für einzelne Serientermine.
 - **Ziehen mit Live-Vorschau:** Im Wochenboard zeigt jede Tagesspalte eine feine Auslastungslinie; beim Ziehen einer Karte leuchten alle 7 Spalten mit ihrem Live-Status auf und schraffieren Tage nach einer Frist. In der Tagesansicht kannst du offene Aufgaben direkt nach oben auf den 7-Tage-Streifen ziehen.
 - **Im Aufgabendialog:** Wenn du Tag, Uhrzeit, Dauer, Kategorie oder Frist änderst, zeigt eine ruhige Zeile direkt unter dem Tag sofort die Auswirkung – bei Konflikten mit 1-Klick-Knopf auf den besten Alternativtag.
+
+---
+
+## Wochen-Leporello: Tage falten und mehr Details sehen
+
+**Welches Problem es löst:** Ab der Wochenmitte belegen vergangene Tage im 7-Spalten-Wochenboard viel Platz, während die restlichen Tage der Woche eng bleiben.
+
+**Bedienung:**
+- Klicke auf den **Pfeil-Knopf im Spaltenkopf** eines Tages (oder drücke **`F`** bzw. klicke auf **„Vergangene falten“**), um vergangene bzw. einzelne Tage auf eine schmale Papier-Falz einzuklappen. Mit **`Shift` + `F`** (oder einem Klick auf die gefaltete Spalte) entfaltest du sie wieder. Mindestens ein Tag der Woche bleibt immer offen.
+- **Aktives Ablageziel:** Auch gefaltete Tage bleiben volle Drag-and-Drop-Ziele inklusive Live-Auswirkungs-Vorschau beim Ziehen. Ein Klick auf einen Tag im **Wochen-Wetter** entfaltet die Zielspalte automatisch.
+- **Semantischer Zoom:** Dehnen sich offene Spalten durch das Falten auf mehr Breite aus, zeigen Aufgabenkarten automatisch die erste Notizzeile sowie kompakte **`−15m` / `+15m`**-Schätzungs-Knöpfe (mit Rückgängig) und für heutige Aufgaben einen direkten **Fokus**-Knopf.
+- Die Faltung wird rein gerätelokal gespeichert und beeinflusst keine anderen Geräte oder Synchronisationen.
 
 **Einschränkungen:** Frist-Dominoeffekte werden wie der Kipppunkt bis zu 21 Tage im Voraus geprüft. `woche.` bevormundet dich nie: Du kannst eine Aufgabe trotz Warnung bewusst auf jeden gewünschten Tag legen.
 

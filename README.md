@@ -2,7 +2,7 @@
 
 **Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build zum Starten – alle Daten bleiben auf deinem Computer und stehen dort allen Browsern über eine gemeinsame lokale Datei zur Verfügung.
+`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build zum Starten – der Plan liegt lokal auf deinem Computer und steht dort allen Browsern über eine gemeinsame Datei zur Verfügung. Die Desktop-App kann offene Aufgaben für 15 Minuten über einen [QR-Code im eigenen WLAN](docs/user/data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) freigeben.
 
 ![Tagesansicht von woche. mit Fokus-Timer, Tagesleiste, Schnellzeile und Lückenlotse](docs/user/assets/screenshots/day-view.png)
 

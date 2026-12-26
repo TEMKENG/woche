@@ -19,6 +19,7 @@ def test_catalog(page):
       }
       return [...ICON_KEYS];
     }''')
+    assert len(keys) == 200
     assert hashlib.sha256(','.join(keys[:80]).encode()).hexdigest() == '61fc621853a225cfa6010fbeef7d0d675425e632bc31ba5359788604bbca057b'
 
 
@@ -41,6 +42,12 @@ def test_picker(page):
     boot(page, make_state([task('a', '2026-11-18')]), query='?view=week')
     page.evaluate("openTaskDialog('a')")
     page.click('#taskIcon summary')
+    picker = page.locator('#taskIcon select')
+    assert picker.locator('option').count() == 16
+    picker.select_option('Glaube & Gebet')
+    assert page.locator('#taskIcon .icon-grid button').count() >= 8
+    assert page.locator('#taskIcon [data-icon="mosque"]').count() == 1
+    picker.select_option('')
     page.fill('#taskIcon input', 'buch')
     page.press('#taskIcon input', 'Enter')
     page.click('#saveTaskBtn')

@@ -1,0 +1,81 @@
+/* Priority uses shape as well as color, leaving the category stripe intact. */
+:is(.task-priority, .day-task-priority, .cal-prio) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.task-card .task-cat > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.task-card .task-top { gap: 4px; }
+.task-card .task-cat { letter-spacing: .025em; }
+.task-card .task-meta { flex-wrap: wrap; }
+.task-priority { flex: none; margin-left: auto; padding: 2px 4px; border-radius: 4px; font-size: .6875rem; }
+.cal-prio { margin-inline-end: 4px; }
+.day-task-priority { font-size: var(--fs-micro); padding: 2px 6px; border-radius: 4px; }
+:is(.task-priority, .day-task-priority, .cal-prio).is-high {
+  color: var(--danger);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+:is(.task-priority, .day-task-priority, .cal-prio).is-low { color: var(--accent-ink); }
+.task-card[data-priority="high"]:not(.is-done, .is-cancelled) .task-title { font-weight: 800; }
+.task-card[data-priority="low"] .task-title { font-weight: 500; color: var(--ink-soft); }
+
+.mosaic-cell.is-series, .mosaic-legend .is-series { background: var(--accent-ink); }
+.series-context {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+  font-size: var(--fs-micro);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.task-goal-chip span { overflow: hidden; text-overflow: ellipsis; }
+.parent-series .series-summary { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.parent-series .linked-task-open,
+.parent-series .series-next {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 4px;
+  background: transparent;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.series-summary .linked-task-open > span { font-size: .8125rem; color: var(--muted); }
+.parent-series .linked-task-open strong { display: block; }
+.parent-series .series-next { border: 0; cursor: pointer; color: var(--accent-ink); font-size: .8125rem; justify-self: start; }
+.series-summary button:hover { text-decoration: underline; }
+
+.note-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.note-tools button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: .8125rem;
+  color: var(--ink-soft);
+  background: var(--surface);
+}
+.note-tools button:nth-child(1) { font-weight: 800; }
+.note-tools button:nth-child(2) { font-style: italic; }
+.note-tools button:nth-child(3) { text-decoration: line-through; }
+.note-tools button:last-child { margin-left: auto; }
+.note-tools button:is(:hover, [aria-pressed=true]) { background: var(--accent); color: var(--on-accent); }
+.note-preview {
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--accent-ink);
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.note-item { display: inline; }
+:is(.note-tools, .series-summary) button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .note-tools button, .parent-series .series-next { min-height: 44px; min-width: 44px; }
+}

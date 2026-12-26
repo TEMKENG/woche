@@ -7,7 +7,7 @@ export default [
   { ignores: ["js/validation.js"] },
   js.configs.recommended,
   {
-    files: ["js/**/*.js"],
+    files: ["js/**/*.js", "src-tauri/src/phone.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",

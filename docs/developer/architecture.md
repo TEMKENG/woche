@@ -12,6 +12,7 @@
 | Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein UI-Framework, esbuild nur für Zod Mini und die Schemas |
 | Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` gerätelokaler Laufzustand), lokale Datei `%LOCALAPPDATA%\woche\state.json`, JSON-Export/-Import |
 | Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `serve.ps1` (`js/shared-store.js`) |
+| Handyzugriff | Desktop-Tauri startet auf Wunsch `src-tauri/src/phone.rs` mit Axum, Tokio und einem lokal erzeugten QR-Code. [Ablauf und Grenzen](persistence-and-synchronization.md#handyzugriff) |
 | Lokaler Server | `serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
 | Qualitätssicherung | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe-core |
 

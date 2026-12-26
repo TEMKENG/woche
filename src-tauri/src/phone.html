@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>woche. · Aufgaben</title>
+<style>
+:root { color-scheme:light dark; --paper:#f3efe6; --ink:#1d1c18; --surface:#fbf9f4; --rule:#cbc6ba; --muted:#635e53; --accent:#d8f26b; --font:system-ui,sans-serif }
+@media(prefers-color-scheme:dark) { :root { --paper:#1d1c18; --ink:#fbf9f4; --surface:#2a2923; --rule:#555247; --muted:#c9c4b8 } }
+* { box-sizing:border-box }
+body { margin:auto; max-width:540px; padding:24px 16px; background:var(--paper); color:var(--ink); font:1rem/1.45 var(--font) }
+header,nav,.pair { display:flex; gap:8px; align-items:center }
+header { justify-content:space-between }
+h1 { margin:0; font: bold 2rem Georgia,serif; letter-spacing:-.04em }
+h2 { font-size:1.125rem; margin:16px 0 }
+small,label,#status { font-size:.875rem; color:var(--muted) }
+label { display:grid; gap:4px; margin-bottom:12px; min-width:0; flex:1 }
+input,select,textarea,button { min-height:48px; min-width:0; border:1px solid var(--rule); border-radius:12px; padding:12px; background:var(--surface); color:var(--ink); font:1rem var(--font) }
+button { font-weight:600; cursor:pointer }
+button:disabled { opacity:.65 }
+input,textarea,select,.primary { width:100% }
+.primary { background:var(--accent); color:#1d1c18; border-color:transparent; flex:1 }
+:focus-visible { outline:3px solid currentColor; outline-offset:2px }
+nav { margin-block:16px }
+#tasks button { display:grid; width:100%; text-align:left; gap:4px; border:0; border-radius:0; background:none; border-bottom:1px solid var(--rule); padding:16px 0; overflow-wrap:anywhere }
+#tasks button:active { background:var(--surface) }
+#status { min-height:20px; margin:12px 0 }
+[hidden] { display:none }
+</style>
+<header><h1>woche.</h1><small>Handyzugriff · <span id="clock"></span></small></header>
+<p role="status" id="status">Verbinde mit dem PC …</p>
+<main id="list">
+  <nav><input id="date" type="date" aria-label="Tag"><button id="today">Heute</button></nav>
+  <button class="primary" id="add" disabled>+ Aufgabe</button>
+  <h2>Offene Aufgaben</h2>
+  <div id="tasks"></div>
+</main>
+<form id="editor" autocomplete="off" hidden>
+  <h2 id="heading"></h2>
+  <label>Aufgabe<input id="title" required maxlength="120"></label>
+  <label>Tag<input type="date" id="day" required></label>
+  <div class="pair">
+    <label>Priorität<select id="priority"><option value="high">↑ Hoch</option><option value="normal">= Normal</option><option value="low">↓ Niedrig</option></select></label>
+    <label>Minuten<input id="estimate" type="number" inputmode="numeric" min="1" max="600" required></label>
+  </div>
+  <label>Kategorie<select id="category"></select></label>
+  <label>Notiz<textarea id="notes" rows="3" maxlength="500"></textarea></label>
+  <div class="pair"><button id="cancel" type="button">Zurück</button><button class="primary" id="save">Speichern</button></div>
+</form>
+<script src="/phone.js"></script>
+</html>

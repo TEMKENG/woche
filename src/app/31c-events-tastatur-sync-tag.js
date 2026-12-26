@@ -56,7 +56,9 @@ dom.dataMenu.addEventListener("click", (event) => {
   const action = item.dataset.action;
   setMenuOpen(false);
 
-  if (action === "categories") {
+  if (action === "phone") {
+    openPhoneDialog();
+  } else if (action === "categories") {
     openCategoryDialog();
   } else if (action === "export") {
     exportData();
@@ -134,6 +136,10 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key.toLowerCase() === "u" && ui.view === "week" && dom.weekPoolBtn && !dom.weekPoolBtn.hidden) {
     event.preventDefault();
     openPoolDialog();
+  } else if (event.key.toLowerCase() === "f" && ui.view === "week") {
+    event.preventDefault();
+    if (event.shiftKey) unfoldWeekUI();
+    else toggleFoldPastUI();
   } else if (event.key.toLowerCase() === "m" && (ui.view === "day" || ui.view === "week")) {
     const focused = target instanceof HTMLElement ? target.closest("[data-task-id], [data-day-task-id]") : null;
     const focusedId = focused ? (focused.dataset.taskId || focused.dataset.dayTaskId) : null;

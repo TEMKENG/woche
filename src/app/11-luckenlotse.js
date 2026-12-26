@@ -106,7 +106,7 @@ function renderGapPilot(dayKey, tasks) {
         <button type="button" class="gap-suggestion ${isFocus ? "is-selected" : ""}" data-gap-pick="${escapeHtml(task.id)}" style="--cat:${category.color}"
           aria-label="„${escapeHtml(task.title)}“ als Fokusaufgabe wählen, braucht ${estimateWord} etwa ${formatDuration(need * 60, "long")}">
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
-          <span class="gap-suggestion-title">${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b> ' : ""}${escapeHtml(task.title)}</span>
+          <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>

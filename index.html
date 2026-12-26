@@ -108,6 +108,9 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="phoneActive" aria-label="Handyzugriff verwalten" hidden>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>
+        </button>
         <div class="menu-wrap">
           <button type="button" class="icon-btn" id="menuBtn" aria-label="Daten und Optionen" aria-haspopup="menu" aria-expanded="false" aria-controls="dataMenu">
             <svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>
@@ -123,6 +126,7 @@
             <div class="menu-sep"></div>
             <button type="button" class="menu-item" role="menuitem" data-action="categories">Kategorien verwalten</button>
             <div class="menu-label">Deine Daten</div>
+            <button type="button" class="menu-item" role="menuitem" id="phoneMenu" data-action="phone" hidden>Handy verbinden</button>
             <p class="menu-sync" id="syncStatus" data-status="pending" role="status">Gemeinsamer Speicher wird geprüft …</p>
             <button type="button" class="menu-item" role="menuitem" data-action="export">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
@@ -560,6 +564,10 @@
               <svg class="icon" aria-hidden="true"><use href="#i-move"/></svg>
               Karten ziehen, um sie zu verschieben
             </span>
+            <button type="button" class="btn btn-secondary btn-small week-fold-btn" id="weekFoldBtn" hidden title="Vergangene Tage falten / entfalten (F) · Shift+F öffnet alle" aria-keyshortcuts="F">
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+              <span id="weekFoldLabel">Vergangene falten</span>
+            </button>
             <button type="button" class="btn btn-secondary btn-small week-pool-btn" id="weekPoolBtn" hidden title="Ungeplante Aufgaben aus Zielen und Ideen einplanen (U)" aria-keyshortcuts="U">
               <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
               <span id="weekPoolLabel">Aus Vorrat</span>
@@ -831,6 +839,25 @@
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" popover="manual"></div>
   <p class="sr-only" id="quickEntryStatus" role="status" aria-live="polite"></p>
 
+  <dialog class="modal" id="phoneDialog" aria-labelledby="phoneHeading">
+    <div class="modal-card">
+      <h2 id="phoneHeading">Handy verbinden</h2>
+      <p>Öffne die Kamera im selben WLAN und scanne den QR-Code. Du kannst offene Aufgaben ansehen, bearbeiten und neue anlegen.</p>
+      <p>Nur in einem vertrauenswürdigen WLAN verwenden. Die Verbindung ist unverschlüsselt. Das erste verbundene Gerät hat bis zu 15 Minuten Zugriff. Halte den Code privat.</p>
+      <img id="phoneQr" hidden alt="QR-Code für den einmaligen Handyzugang">
+      <p id="phoneStatus" role="status"></p>
+      <details>
+        <summary>Keine Verbindung?</summary>
+        <p>PC und Handy müssen im selben Netz sein. Gastnetze, VPN oder die Firewall können den Zugriff blockieren. Lass die App geöffnet und prüfe, ob Windows den Zugriff im privaten Netzwerk erlaubt.</p>
+      </details>
+      <div class="phone-actions">
+        <button type="button" class="btn btn-secondary" id="phoneClose">Schließen</button>
+        <button type="button" class="btn btn-primary" id="phoneMinimize" hidden>Am PC weiterarbeiten</button>
+        <button type="button" class="btn btn-primary" id="phoneStart">QR-Code anzeigen</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="modal move-dialog" id="moveDialog" aria-labelledby="moveDialogHeading">
     <div class="modal-card move-dialog-card">
       <div class="modal-head">
@@ -900,8 +927,11 @@
       </label>
       <details class="icon-picker" id="ideaIcon">
         <summary>Icon wählen</summary>
-        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
-        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-filter">
+          <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+          <select aria-label="Icon-Kategorie"><option value="">Alle Kategorien</option></select>
+          <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        </div>
         <div class="icon-grid"></div>
       </details>
       <label class="field">
@@ -956,8 +986,11 @@
       </label>
       <details class="icon-picker" id="goalIcon">
         <summary>Icon wählen</summary>
-        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
-        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-filter">
+          <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+          <select aria-label="Icon-Kategorie"><option value="">Alle Kategorien</option></select>
+          <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        </div>
         <div class="icon-grid"></div>
       </details>
 
@@ -1036,8 +1069,11 @@
       </label>
       <details class="icon-picker" id="taskIcon">
         <summary>Icon wählen</summary>
-        <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
-        <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        <div class="icon-filter">
+          <input type="search" aria-label="Icon suchen" placeholder="Icon suchen …" autocomplete="off">
+          <select aria-label="Icon-Kategorie"><option value="">Alle Kategorien</option></select>
+          <button type="button" class="btn btn-ghost" data-icon="">Kein Icon</button>
+        </div>
         <div class="icon-grid"></div>
       </details>
 

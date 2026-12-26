@@ -123,6 +123,34 @@ dom.board.addEventListener("click", (event) => {
     return;
   }
 
+  const foldButton = event.target.closest("[data-fold-day]");
+  if (foldButton) {
+    event.stopPropagation();
+    toggleFoldDayUI(foldButton.dataset.foldDay);
+    return;
+  }
+
+  const stepButton = event.target.closest("[data-step-estimate]");
+  if (stepButton) {
+    event.stopPropagation();
+    adjustTaskEstimateStep(stepButton.dataset.stepEstimate, Number(stepButton.dataset.stepDelta));
+    return;
+  }
+
+  const quickFocusButton = event.target.closest("[data-quick-focus]");
+  if (quickFocusButton) {
+    event.stopPropagation();
+    const focusTask = taskById(quickFocusButton.dataset.quickFocus);
+    if (focusTask) activateFocusTask(focusTask);
+    return;
+  }
+
+  const foldedCol = event.target.closest(".day-col.is-folded");
+  if (foldedCol && !event.target.closest("button")) {
+    toggleFoldDayUI(foldedCol.dataset.day);
+    return;
+  }
+
   const addButton = event.target.closest("[data-add-day]");
   if (addButton) {
     openTaskDialog(null, addButton.dataset.addDay);
@@ -154,7 +182,7 @@ dom.board.addEventListener("click", (event) => {
   }
 
   const card = event.target.closest("[data-task-id]");
-  if (card) openTaskDialog(card.dataset.taskId);
+  if (card && !event.target.closest("button")) openTaskDialog(card.dataset.taskId);
 });
 
 dom.calendarView.addEventListener("click", (event) => {

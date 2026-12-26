@@ -10,12 +10,16 @@ function goalById(id) {
 
 /** Subtle clickable badge on task cards linking back to the parent goal. */
 function goalBadgeMarkup(task, compact = false) {
-  if (!task || !task.goalId) return "";
+  if (!task) return "";
+  const idea = ideaById(task.ideaId);
+  const source = idea && isPlainIdea(idea)
+    ? `<button type="button" class="task-goal-chip" data-open-idea="${escapeHtml(idea.id)}" title="Idee: ${escapeHtml(idea.title)}"><span>Idee · ${escapeHtml(idea.title)}</span></button>` : "";
+  if (!task.goalId) return source;
   const goal = goalById(task.goalId);
-  if (!goal) return "";
+  if (!goal) return source;
   const title = escapeHtml(goal.title);
   const shortTitle = compact && goal.title.length > 22 ? `${escapeHtml(goal.title.slice(0, 20))}…` : title;
-  return `<button type="button" class="task-goal-chip" data-open-goal="${escapeHtml(goal.id)}" title="Ziel: ${title}" aria-label="Zum Ziel „${title}“"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>${shortTitle}</span></button>`;
+  return `<button type="button" class="task-goal-chip" data-open-goal="${escapeHtml(goal.id)}" title="Ziel: ${title}" aria-label="Zum Ziel „${title}“"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>${shortTitle}</span></button>${source}`;
 }
 
 function renderGoalsTabCount() {
@@ -241,7 +245,8 @@ function goalCardMarkup(goal, runway = null) {
 
   const allLinked = [...open, ...done];
   const groups = [
-    ["planned", "Eingeplant", open.filter((t) => t.day)],
+    ["series", "Wiederkehrend", open.filter((t) => t.repeat)],
+    ["planned", "Eingeplant", open.filter((t) => t.day && !t.repeat)],
     ["pool", "Noch ohne Tag", open.filter((t) => !t.day)],
     ["done", "Erledigt", done],
     ["cancelled", "Storniert", state.tasks.filter((t) => t.goalId === goal.id && isCancelled(t) && visibleTask(t))],
@@ -257,7 +262,7 @@ function goalCardMarkup(goal, runway = null) {
           ${targetChip}
         </div>
         <h2 class="atlas-title goal-card-title">${renderIcon(goal.icon)}${title}</h2>
-        ${goal.notes ? `<p class="goal-card-notes atlas-notes">${escapeHtml(goal.notes)}</p>` : ""}
+        ${goal.notes ? `<p class="goal-card-notes atlas-notes">${richNote(goal.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions goal-card-actions" role="group" aria-label="Aktionen für „${title}“">
         <button type="button" class="triage-btn is-primary" data-goal-action="add-task" data-goal-id="${id}">+ Aufgabe</button>
@@ -691,6 +696,16 @@ if (dom.deleteGoalBtn) {
   });
 }
 document.addEventListener("click", (event) => {
+  const idea = event.target.closest("[data-open-idea]");
+  if (idea) {
+    event.stopPropagation();
+    ui.ideaQuery = "";
+    dom.ideaSearch.value = "";
+    ui.view = "ideas";
+    applyView("ideas");
+    selectIdea(idea.dataset.openIdea);
+    return;
+  }
   const chip = event.target.closest("[data-open-goal]");
   if (!chip) return;
   event.stopPropagation();

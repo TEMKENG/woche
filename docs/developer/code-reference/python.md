@@ -33,8 +33,10 @@
 | `tests/test_icons.py` | 4 | Lokale Symbole, sichere Schlüssel und einmalige Vererbung. |
 | `tests/test_ideas.py` | 15 | Ideen-Inbox: Gedanken ohne Datum, Dauer und Priorität festhalten, getrennt |
 | `tests/test_insights.py` | 15 | Wochen-Wetter: persönlicher Zeitfaktor, Kapazität und Prognose. |
+| `tests/test_leporello.py` | 7 | Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration). |
 | `tests/test_optional_scheduling.py` | 4 | Tests für Fix 2: Optionale Aufgabenplanung innerhalb von Zielen und Ideen. |
 | `tests/test_overdue_details.py` | 11 | Liegen gebliebene Aufgaben lassen sich öffnen, bearbeiten und neu planen – |
+| `tests/test_phone_and_notes.py` | 4 | Handyzugriff und Darstellung mit getrennten Browserprofilen und Testdaten. |
 | `tests/test_plan_impact.py` | 15 | Sehendes Umplanen & Echtzeit-Auswirkungs-Kompass (js/plan-impact.js). |
 | `tests/test_quick_entry.py` | 14 | Schnellzeile: eine Zeile wird zur Aufgabe. |
 | `tests/test_recurring.py` | 18 | Wiederkehrende Aufgaben: eine Regel (Serie), daraus abgeleitete Termine, |
@@ -348,6 +350,12 @@ Browser aufgerufen; die Oberfläche wird mit fester Uhrzeit geprüft.
 
 **Funktionen & Testfälle:** `at()`, `history()`, `week_days()`, `test_calibration_ignores_untimed_and_needs_minimum()`, `test_calibration_counts_series_and_clamps_outliers()`, `test_daily_capacity_uses_good_days_before_today()`, `test_forecast_is_deterministic_and_flags_overbooked_day()`, `test_forecast_states_without_data()`, `test_forecast_panel_learns_first()`, `test_forecast_panel_shows_weather_and_overbooked_day()`, `test_forecast_turns_stormy_when_week_is_overloaded()`, `test_estimate_hint_in_task_dialog()`, `test_estimate_hint_hidden_without_history()`, `test_carry_over_leftovers_with_undo()`, `test_leftovers_only_offered_in_current_week()`
 
+## `tests/test_leporello.py`
+
+Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration).
+
+**Funktionen & Testfälle:** `test_leporello_pure_module()`, `test_fold_column_persists_locally_and_keeps_shared_state_clean()`, `test_keyboard_shortcut_f_and_shift_f_with_input_guard()`, `test_drag_onto_folded_column_shows_impact_and_moves_task()`, `test_semantic_zoom_note_stepper_undo_and_quick_focus()`, `test_forecast_jump_unfolds_target_day()`, `test_mobile_folded_board_has_no_overflow()`
+
 ## `tests/test_optional_scheduling.py`
 
 Tests für Fix 2: Optionale Aufgabenplanung innerhalb von Zielen und Ideen.
@@ -362,6 +370,12 @@ die Detailansicht ist dieselbe wie für jede andere Aufgabe.
 Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 
 **Funktionen & Testfälle:** `scenario()`, `test_overdue_row_opens_full_dialog()`, `test_overdue_task_can_be_edited_and_rescheduled()`, `test_overdue_task_status_change_from_dialog()`, `test_overdue_open_is_keyboard_reachable()`, `test_done_items_in_day_view_open_details()`, `test_whole_triage_row_opens_details()`, `test_triage_buttons_keep_their_own_action()`, `test_open_button_describes_the_row()`, `test_gap_between_decision_buttons_does_not_open()`, `test_text_selection_elsewhere_does_not_block_row_click()`
+
+## `tests/test_phone_and_notes.py`
+
+Handyzugriff und Darstellung mit getrennten Browserprofilen und Testdaten.
+
+**Funktionen & Testfälle:** `test_notes_and_priorities()`, `test_linked_series()`, `test_next_linked_occurrence_respects_exceptions()`, `test_phone_editor()`
 
 ## `tests/test_plan_impact.py`
 
