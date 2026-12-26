@@ -4,10 +4,9 @@ Dieser Bereich bündelt die historischen und aktuellen Grundsatzentscheidungen z
 
 ## Vorhandene Dokumente
 
-- **[Synchronisierungsanalyse (Stufen 0–3)](../synchronization-analysis.md)** – Konfliktanalyse, feldweiser Merge, Grabsteine (`tombstones`) und lokale Shared-State-API.
-- **[Lückenlotse – Team-Entscheidung](../lueckenlotse-team-entscheidung.md)** – Bewusste Abgrenzung von freien Lücken, Tageskapazität und ruhiger Darstellung ohne Karten-Überladung.
-- **[Feature-Backlog & Multi-Agent-Runden 1–4](../feature-ideas.md)** – Vollständige Bewertungsmatrizen, umgesetzte Innovationen (*Fristen mit Kipppunkt*, *Sehendes Umplanen*, *Wiederkehr-Gedächtnis*, *Mehrwochen-Bugwellen-Simulator*) sowie zurückgestellte und verworfene Ideen.
-- **[Desktop-, Android- & Weekly-Release-Setup](../developer/desktop-mobile-release.md)** – Tauri-v2-Integration unter Beibehaltung der 100 %-Datenkompatibilität zu `serve.ps1`.
+- **[Feature-Katalog (kompakt)](../feature-ideas.md)** – Status, Beschreibung, gelöstes Problem, Nutzungsszenarien und Innovationsmatrix (ohne Machbarkeitsspalte).
+- **[Persistenz & Synchronisierung](../developer/persistence-and-synchronization.md)** – Konfliktanalyse, feldweiser Merge, Grabsteine (`tombstones`) und lokale Shared-State-API (Stufen 0–2).
+- **[Desktop-, Android- & Weekly-Release-Setup](../developer/desktop-mobile-release.md)** – Tauri-v2-Integration unter Beibehaltung der 100 %-Datenkompatibilität zu `windows/serve.ps1`.
 
 ## Verbindliche Dokumentationsregeln
 

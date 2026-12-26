@@ -6,7 +6,7 @@
 - Reference (nur bei Bedarf): `../agent.md`
 - Reference (nur bei Bedarf): `decisions/index.md`
 
-Nicht alle Screenshots, generierten Referenzen oder Handbücher pauschal laden.
+Nicht alle Screenshots, generierten Referenzen, Handbücher oder die ausführlichen User-Seiten in `features/` pauschal laden (`features/` ist ausdrücklich nur für menschliche Leser gedacht).
 
 ## Process
 1. Bei fehlenden Eingaben stoppen; Zielgruppe und maßgebliche Quelle der betroffenen Aussage bestimmen.

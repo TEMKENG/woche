@@ -45,7 +45,6 @@ Für folgende Befunde gibt es weiterhin erwartete Fehler (`xfail`):
 
 ## Entscheidungs- & Planungsdokumente
 
-- [docs/synchronization-analysis.md](../synchronization-analysis.md) — detaillierte Analyse T1–T7, Optionen A–G und Umsetzungsstand
-- [docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md) — Scope-Entscheidungen zum Lückenlotsen
-- [docs/feature-ideas.md](../feature-ideas.md) — Produktideen-Backlog für künftige Erweiterungen
+- [docs/developer/persistence-and-synchronization.md](persistence-and-synchronization.md) — Sync-Stufen 0–2, Konfliktauflösung und lokale Grenzen
+- [docs/feature-ideas.md](../feature-ideas.md) — kompakter Feature-Katalog für künftige Erweiterungen
 - [tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md) — vollständiger historischer Audit-Bericht

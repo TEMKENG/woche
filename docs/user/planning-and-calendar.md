@@ -169,8 +169,22 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - Er schlägt bis zu drei flexible Aufgaben von heute vor, die realistisch (mit deinem Zeitfaktor) in die nächste Lücke passen – wichtige und oft gewanderte Aufgaben zuerst.
 - Ein Klick auf einen Vorschlag wählt die Aufgabe im Fokus aus; der Timer startet erst auf deinen Klick.
 - Unten steht eine ehrliche Tagesbilanz (*„Flexibel offen ≈ … frei ≈ …“*) und welche Aufgabe in keine einzelne Lücke passt.
+- Das **Tagesdrehbuch** rechnet deine offenen flexiblen Aufgaben chronologisch in die Lücken ein und nennt dir den realistischen Feierabend bzw. Aufgaben, die heute nicht mehr passen. Über **Reihenfolge ansehen** wählst du einzelne Schritte direkt für den Fokus aus.
 
 **Einschränkungen:** Erscheint für heute und kommende Tage (vergangene Tage blenden ihn aus). Ein laufender Timer zählt bis zu seinem realistischen Ende als belegt.
+
+---
+
+## Wochenfahrplan: Woche realistisch durchplanen
+
+- Klicke in der Wochenansicht auf **Woche durchplanen**, um einen unverbindlichen Verteilungsvorschlag für alle offenen, flexiblen Einzelaufgaben dieser Woche zu erhalten.
+- Fristaufgaben werden zuerst eingeplant; überbuchte Tage werden auf luftigere Tage entlastet. Es ändert sich ausschließlich der Tag (`task.day`), niemals eine feste Uhrzeit.
+- Übernimm Vorschläge einzeln oder gesammelt über **Alle übernehmen** (mit *Rückgängig*).
+
+## Wiedereinstiegs-Zettel: Nach Unterbrechungen sofort weitermachen
+
+- Wenn du den Fokus-Timer nach echter Arbeitszeit stoppst, ohne die Aufgabe abzuschließen, kannst du in einer nicht-modalen Zeile optional **Weiter bei …** notieren (z. B. *„Belege Nov fehlen“*).
+- Der Hinweis erscheint anschließend im Fokusbereich, im Lückenlotsen, in der Weichenstellung und im Aufgabendialog.
 
 ---
 

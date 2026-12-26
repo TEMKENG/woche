@@ -21,12 +21,20 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 ### Added
 
 - Ziele lassen sich beliebig tief als Unterziele verschachteln, per Drag & Drop oder Menü verschieben und wieder herauslösen; der Fortschritt eines Oberziels fasst seine Unterziele zusammen.
+- Der Wiedereinstiegs-Zettel (`task.nextStep`) merkt optional nach dem Stoppen des Timers den nächsten Schritt und zeigt ihn im Fokusbereich, Lückenlotsen und in der Weichenstellung.
+- Das Tagesdrehbuch im Lückenlotsen rechnet die offenen Tagesaufgaben in die freien Lücken ein und nennt den realistischen Feierabend sowie Aufgaben, die heute nicht mehr passen.
+- Der Wochenfahrplan („Woche durchplanen“) schlägt eine realistische Verteilung flexibler Wochenaufgaben auf freie Tage vor – einzeln oder gesammelt übernehmbar, mit Rückgängig.
 
 ### Changed
 
 - Die Sitzungsdauer der Handy-Verbindung per QR-Code ist von 15 auf 60 Minuten erhöht.
 - Notizfelder nutzen jetzt einen Tiptap-Editor mit Live-Markdown-Formatierung (`#`, `-`, `[ ]`, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`) und Syntax-Platzhalter.
 - Die Windows-Start-, Beenden- und Autostart-Skripte liegen gebündelt im Ordner `windows/`, und alle Verweise sind entsprechend angepasst.
+
+### Documentation
+
+- `docs/feature-ideas.md` ist auf einen kompakten Agenten-Katalog reduziert (ohne Machbarkeitsspalte in der Innovationsmatrix), `docs/features/` bündelt ausführliche Benutzerseiten mit Screenshots, und `lueckenlotse-team-entscheidung.md` sowie `synchronization-analysis.md` sind integriert und entfernt.
+- Die MkDocs-Dokumentation übernimmt die Farben der App („Wochenblatt“ / „Nachtausgabe“), korrigiert die Mermaid-Diagramme und dokumentiert alle neuen Funktionen.
 
 ---
 

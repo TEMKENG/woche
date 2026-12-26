@@ -27,9 +27,8 @@ Technischer Einstieg für `woche.`: native ES-Module, lokal eingebettete Validie
 ## Weitere technische Referenzen
 
 - **[CHANGELOG.md](https://github.com/TEMKENG/woche/blob/develop/CHANGELOG.md)** — chronologische Änderungshistorie mit PR-Referenzen und technischen Details
-- **[docs/feature-ideas.md](../feature-ideas.md)** — langfristiges Produktideen-Backlog mit Multi-Agent-Analysen und Bewertungsmatrizen
-- **[docs/synchronization-analysis.md](../synchronization-analysis.md)** — historische Analyse und Stufenplan der Synchronisierung (Stufen 0–3)
-- **[docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md)** — Architekturentscheidung zum Lückenlotsen
+- **[docs/feature-ideas.md](../feature-ideas.md)** — kompakter Feature-Katalog (Status, Problem, Szenarien, Innovationsmatrix)
+- **[docs/features/](../features/index.md)** — ausführliche Feature-Seiten mit Screenshots für Endanwender
 - **[tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md)** — historisches Qualitäts-Audit (Befunde B01–B22, FMEA)
 
 ---
