@@ -271,14 +271,14 @@ function goalRowMarkup(entry, runway, depth = 0, childCount = 0) {
     <li class="atlas-item goal-row is-${escapeHtml(status)} ${subClass} ${selected ? "is-selected" : ""}" data-goal-id="${id}"${depthStyle}>
       <div class="goal-row-inner">
         ${toggleBtn}
-        <button type="button" class="atlas-row" draggable="true" data-goal-id="${id}" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
+        <div role="button" tabindex="0" class="atlas-row" draggable="true" data-goal-id="${id}" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
           <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
           <span class="atlas-row-main">
             <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
             <small>${meta}</small>
           </span>
           <span class="atlas-row-pct">${flag}${(progress.total || childCount) ? `${progress.percent}%` : "–"}</span>
-        </button>
+        </div>
       </div>
     </li>`;
 }
@@ -752,6 +752,7 @@ if (dom.goalSearchClear) {
 }
 if (dom.goalsIndex) {
   let draggedGoalId = null;
+  let suppressGoalClick = false;
   const clearGoalDropStyles = () => {
     dom.goalsIndex.querySelectorAll(".is-drop-target, .is-dragging").forEach((el) => {
       el.classList.remove("is-drop-target", "is-dragging");
@@ -760,6 +761,7 @@ if (dom.goalsIndex) {
     if (rootZone) rootZone.hidden = true;
   };
   dom.goalsIndex.addEventListener("click", (event) => {
+    if (suppressGoalClick) return;
     const toggle = event.target.closest("[data-goal-toggle]");
     if (toggle) {
       event.stopPropagation();
@@ -772,7 +774,17 @@ if (dom.goalsIndex) {
     const row = event.target.closest("[data-goal-select]");
     if (row) selectGoal(row.dataset.goalSelect);
   });
-  dom.goalsIndex.addEventListener("keydown", (event) => handleAtlasKeys(event, "[data-goal-select]"));
+  dom.goalsIndex.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && !event.target.closest("[data-goal-toggle]")) {
+      const row = event.target.closest("[data-goal-select]");
+      if (row) {
+        event.preventDefault();
+        selectGoal(row.dataset.goalSelect);
+        return;
+      }
+    }
+    handleAtlasKeys(event, "[data-goal-select]");
+  });
   dom.goalsIndex.addEventListener("dragstart", (event) => {
     if (event.target.closest("[data-goal-toggle]")) {
       event.preventDefault();
@@ -781,8 +793,8 @@ if (dom.goalsIndex) {
     const el = event.target.closest("[data-goal-id]");
     if (!el) return;
     draggedGoalId = el.dataset.goalId;
+    suppressGoalClick = true;
     const rowLi = el.closest(".goal-row");
-    if (rowLi) rowLi.classList.add("is-dragging");
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/woche-goal", draggedGoalId);
@@ -790,7 +802,10 @@ if (dom.goalsIndex) {
     }
     const dragged = goalById(draggedGoalId);
     const rootZone = dom.goalsIndex.querySelector("[data-goal-drop-root]");
-    if (rootZone && dragged && dragged.parentGoalId) rootZone.hidden = false;
+    window.requestAnimationFrame(() => {
+      if (rowLi && draggedGoalId) rowLi.classList.add("is-dragging");
+      if (rootZone && dragged && dragged.parentGoalId && draggedGoalId) rootZone.hidden = false;
+    });
   });
   dom.goalsIndex.addEventListener("dragover", (event) => {
     const id = draggedGoalId;
@@ -824,6 +839,8 @@ if (dom.goalsIndex) {
       event.preventDefault();
       clearGoalDropStyles();
       draggedGoalId = null;
+      suppressGoalClick = true;
+      window.setTimeout(() => { suppressGoalClick = false; }, 60);
       moveGoalToParent(id, null);
       return;
     }
@@ -833,12 +850,15 @@ if (dom.goalsIndex) {
       const targetId = row.dataset.goalId;
       clearGoalDropStyles();
       draggedGoalId = null;
+      suppressGoalClick = true;
+      window.setTimeout(() => { suppressGoalClick = false; }, 60);
       moveGoalToParent(id, targetId);
     }
   });
   dom.goalsIndex.addEventListener("dragend", () => {
     clearGoalDropStyles();
     draggedGoalId = null;
+    window.setTimeout(() => { suppressGoalClick = false; }, 60);
   });
 }
 if (dom.goalSort) {

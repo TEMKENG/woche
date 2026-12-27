@@ -8779,6 +8779,8 @@ button.session-item:hover {
   flex: 1 1 auto;
   min-width: 0;
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .goal-row-inner > .atlas-row:active {
@@ -8834,7 +8836,7 @@ button.session-item:hover {
   opacity: 0.45;
 }
 
-.goal-row.is-drop-target > .atlas-row,
+.goal-row.is-drop-target .atlas-row,
 .goal-root-dropzone.is-drop-target {
   outline: 2px dashed var(--accent, var(--ink));
   outline-offset: -2px;

@@ -395,30 +395,30 @@ def test_goal_hierarchy_ui_nest_detach_and_delete(page, server):
     page.keyboard.press("Escape")
     page.wait_for_selector("#dashboardDialog", state="hidden")
 
-    # Drag & Drop event flow: drag subgoal onto root dropzone to detach
+    # Real mouse Drag & Drop: drag subgoal onto root dropzone to detach, then back onto parent row
     sub_id = page.evaluate("() => window.goalsFromIdeas(window.state.ideas).find((g) => g.title === 'Etappe 1').id")
     root_id = page.evaluate("() => window.goalsFromIdeas(window.state.ideas).find((g) => g.title === 'Lebensziel').id")
-    page.evaluate("""([subId, rootId]) => {
-      const btn = document.querySelector(`.atlas-row[data-goal-id="${subId}"]`);
-      const rootZone = document.querySelector("[data-goal-drop-root]");
-      const targetRow = document.querySelector(`.goal-row[data-goal-id="${rootId}"]`);
-      const dt = new DataTransfer();
-      btn.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
-      rootZone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
-      rootZone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
-      btn.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
-      // Verify it detached
-      if (window.goalsFromIdeas(window.state.ideas).find((g) => g.id === subId).parentGoalId !== null) throw new Error("detach failed");
-      // Now drag back onto parent row
-      const btn2 = document.querySelector(`.atlas-row[data-goal-id="${subId}"]`);
-      const target2 = document.querySelector(`.goal-row[data-goal-id="${rootId}"]`);
-      const dt2 = new DataTransfer();
-      btn2.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
-      target2.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
-      target2.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
-      btn2.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
-    }""", [sub_id, root_id])
-    assert page.locator(".goal-row.is-subgoal").count() == 1
+    sub_box = page.locator(f'.atlas-row[data-goal-id="{sub_id}"]').bounding_box()
+    assert sub_box is not None
+    page.mouse.move(sub_box["x"] + sub_box["width"] / 2, sub_box["y"] + sub_box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(sub_box["x"] + sub_box["width"] / 2, sub_box["y"] + sub_box["height"] / 2 - 20, steps=6)
+    page.wait_for_selector("[data-goal-drop-root]:not([hidden])")
+    root_zone_box = page.locator("[data-goal-drop-root]").bounding_box()
+    assert root_zone_box is not None
+    page.mouse.move(root_zone_box["x"] + root_zone_box["width"] / 2, root_zone_box["y"] + root_zone_box["height"] / 2, steps=10)
+    page.mouse.up()
+    page.wait_for_function("() => document.querySelectorAll('.goal-row.is-subgoal').length === 0")
+    detached_parent = page.evaluate(f"() => window.goalsFromIdeas(window.state.ideas).find((g) => g.id === '{sub_id}').parentGoalId")
+    assert detached_parent is None
+
+    # Drag detached subgoal back onto parent goal row
+    sub_loc = page.locator(f'.atlas-row[data-goal-id="{sub_id}"]')
+    root_loc = page.locator(f'.atlas-row[data-goal-id="{root_id}"]')
+    sub_loc.drag_to(root_loc)
+    page.wait_for_function("() => document.querySelectorAll('.goal-row.is-subgoal').length === 1")
+    renested_parent = page.evaluate(f"() => window.goalsFromIdeas(window.state.ideas).find((g) => g.id === '{sub_id}').parentGoalId")
+    assert renested_parent == root_id
 
     # Delete parent goal -> subgoal must survive at root level
     page.locator('.goal-card [data-goal-action="edit"]').click()
