@@ -43,6 +43,10 @@ plugins:
 extra_css:
   - stylesheets/woche-theme.css
 
+extra_javascript:
+  - javascripts/mermaid.min.js
+  - javascripts/mermaid-init.js
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -55,7 +59,7 @@ markdown_extensions:
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
-          class: mermaid
+          class: woche-mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
@@ -93,7 +97,6 @@ nav:
       - Testing & CI/CD: developer/testing-and-ci.md
       - Desktop-, Android- & Weekly-Release: developer/desktop-mobile-release.md
       - Erweitern & Workflow: developer/extending-and-workflow.md
-      - Performance-Bericht: developer/performance-report.md
       - Technische Einschränkungen: developer/technical-limitations.md
   - Code- & API-Referenz:
       - Übersicht: developer/code-reference/index.md

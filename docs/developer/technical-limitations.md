@@ -38,8 +38,8 @@ Für folgende Befunde gibt es weiterhin erwartete Fehler (`xfail`):
 ### Bekannte UI-Kleinigkeiten
 - Im Dunkelmodus ist die Beschriftung **„Stoppen“** des Fokus-Buttons kontrastarm.
 - `js/app.js` enthält 5 bestehende `window.confirm`-Aufrufe (ESLint-Warnung `no-alert`).
-- ~~`renderAll()` rendert auch ausgeblendete Ansichten.~~ Behoben in `perf/app-performance-optimization`: Es wird nur die aktive Ansicht gezeichnet. `applyView()` zeichnet eine Ansicht beim Einblenden, falls sie älter ist als der letzte Render-Durchlauf. Tests, die ausgeblendetes DOM prüfen, öffnen die Ansicht (`show_view`) oder nutzen `renderAll({ allViews: true })`. Siehe [performance-report.md](performance-report.md).
-- Die Übernahme einer fremden Änderung aus dem gemeinsamen Speicher (`adoptSharedDoc`) kostet bei 1 Jahr Daten (1,2 MB) rund 720 ms am Stück. Offen, siehe [performance-report.md](performance-report.md).
+- ~~`renderAll()` rendert auch ausgeblendete Ansichten.~~ Es wird nur die aktive Ansicht gezeichnet; `applyView()` zeichnet eine Ansicht beim Einblenden nach, wenn sie älter ist als der letzte Render-Durchlauf. Tests, die ausgeblendetes DOM prüfen, öffnen die Ansicht (`show_view`) oder nutzen `renderAll({ allViews: true })`.
+- Die Übernahme einer fremden Änderung aus dem gemeinsamen Speicher (`adoptSharedDoc`) kostet bei großen Datenbeständen (1 Jahr, ~1,2 MB) noch messbar Zeit am Stück.
 
 ---
 

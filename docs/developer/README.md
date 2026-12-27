@@ -19,7 +19,6 @@ Technischer Einstieg für `woche.`: native ES-Module, lokal eingebettete Validie
 | [Desktop-, Android- & Weekly-Release (Tauri v2)](desktop-mobile-release.md) | Tauri-v2-Architektur, lokaler Build für Windows/macOS/Linux/Android, Auto-Updater-Signing und wöchentlicher GitHub-Release-Workflow |
 | [Erweitern & Entwicklungsworkflow](extending-and-workflow.md) | Praxisbeispiele (neues Modul, Aufgabenfeld, Tests, Docs) sowie Branch-Konventionen, Pull Requests, Review und CHANGELOG-Pflege |
 | [Designsystem](design-system.md) | Tokens, Regeln für feste Flächen, Kopfgrammatik, Touch-Trefferflächen, Bewegung, Prüfung |
-| [Performance-Bericht](performance-report.md) | Messaufbau, Vorher/Nachher mit 1 Jahr Daten, Engpässe, Maßnahmen und offene Potenziale |
 | [Technische Einschränkungen & Befunde](technical-limitations.md) | Bekannte technische Grenzen, offene `xfail`-Befunde (`B06`–`B20`) und Architekturgrenzen |
 
 ---
