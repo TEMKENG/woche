@@ -276,6 +276,51 @@
   flex: none;
 }
 
+.goal-row-inner {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.goal-row-inner > .atlas-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: grab;
+}
+
+.goal-row-inner > .atlas-row:active {
+  cursor: grabbing;
+}
+
+.goal-tree-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.goal-tree-toggle:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.goal-tree-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.goal-tree-toggle .icon {
+  width: 14px;
+  height: 14px;
+}
+
 .goal-row.is-subgoal {
   padding-left: calc(var(--goal-depth, 1) * 16px);
   position: relative;
@@ -385,6 +430,29 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.goal-subgoals-heading::-webkit-details-marker {
+  display: none;
+}
+
+.goal-subgoals-heading::before {
+  content: "▸";
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+
+.goal-subgoals[open] > .goal-subgoals-heading::before {
+  transform: rotate(90deg);
+}
+
+.goal-subgoals[open] > .goal-subgoals-list {
+  margin-top: var(--space-2);
 }
 
 .goal-subgoals-list {

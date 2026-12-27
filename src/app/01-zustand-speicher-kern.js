@@ -431,6 +431,7 @@ const ui = {
   // Zielatlas/Ideenatlas: selected record, narrow-screen detail mode, task filter.
   selectedGoalId: null,
   selectedIdeaId: null,
+  collapsedGoals: new Set(),
   atlasDetail: { goals: false, ideas: false },
   parentTaskFilter: null,
   // Kipppunkte and shared planning context, computed once per renderAll.

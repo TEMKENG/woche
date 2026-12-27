@@ -50,6 +50,7 @@ function renderDashboard() {
     parent,
     tasks: state.tasks || [],
     sessions: state.sessions || [],
+    ideas: state.ideas || [],
     todayKey: isoDate(new Date(now)),
     now,
   });

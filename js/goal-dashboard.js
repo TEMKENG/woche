@@ -17,6 +17,7 @@
  */
 
 import { isCancelled, isOpen, isSettled } from "./state-model.js";
+import { goalDescendants } from "./goals.js";
 export { DEPENDENCY_LIMIT, normalizeDependsOn } from "./state-model.js";
 
 const DAY_MS = 86400000;
@@ -104,11 +105,17 @@ export function wouldCreateCycle(tasks, taskId, prerequisiteId) {
   return false;
 }
 
-/** Tasks linked to a goal or idea record (`goalId` / `ideaId`). */
-export function parentTasks(parent, tasks) {
+/** Tasks linked to a goal or idea record (`goalId` / `ideaId`), including subgoals when `goals` is provided. */
+export function parentTasks(parent, tasks, goals = null) {
   if (!parent || !Array.isArray(tasks)) return [];
-  const key = parent.kind === "goal" ? "goalId" : "ideaId";
-  return tasks.filter((task) => task && task[key] === parent.id);
+  if (parent.kind === "goal") {
+    const ids = new Set([parent.id]);
+    if (Array.isArray(goals)) {
+      goalDescendants(parent.id, goals).forEach((goal) => ids.add(goal.id));
+    }
+    return tasks.filter((task) => task && ids.has(task.goalId));
+  }
+  return tasks.filter((task) => task && task.ideaId === parent.id);
 }
 
 /**
@@ -377,11 +384,15 @@ export function dependencyChain(graph, id) {
  * @param {object} input.parent - Goal or idea record from `state.ideas`.
  * @param {Array<object>} input.tasks - All tasks (`state.tasks`).
  * @param {Array<object>} input.sessions - All time bookings (`state.sessions`).
+ * @param {Array<object>} [input.ideas=null] - Optional `state.ideas` array for hierarchical subgoal rollup.
  * @param {string} input.todayKey - Local today (YYYY-MM-DD).
  * @param {number} input.now - Current time in ms.
  */
-export function buildDashboardModel({ parent, tasks, sessions, todayKey, now }) {
-  const own = parentTasks(parent, tasks);
+export function buildDashboardModel({ parent, tasks, sessions, ideas = null, todayKey, now }) {
+  const subgoalCount = parent && parent.kind === "goal" && Array.isArray(ideas)
+    ? goalDescendants(parent.id, ideas).length
+    : 0;
+  const own = parentTasks(parent, tasks, ideas);
   const byId = new Map((Array.isArray(tasks) ? tasks : []).map((task) => [task.id, task]));
   const counts = { total: own.filter((task) => !isCancelled(task)).length, done: 0, open: 0, planned: 0, unplanned: 0, overdue: 0, blocked: 0, ready: 0 };
   const items = own.map((task) => {
@@ -440,6 +451,7 @@ export function buildDashboardModel({ parent, tasks, sessions, todayKey, now }) 
   return {
     parent,
     kind: parent.kind === "goal" ? "goal" : "idea",
+    subgoalCount,
     items,
     counts,
     percent,

@@ -20,7 +20,7 @@
  */
 import { daysBetween, isISODate, parseISODate } from "./date-utils.js";
 import { neededMinutes } from "./free-time.js";
-import { goalsFromIdeas, goalTasks, isGoal, isPlainIdea } from "./goals.js";
+import { goalDescendants, goalsFromIdeas, goalTasks, isGoal, isPlainIdea } from "./goals.js";
 import { ideaTasks } from "./ideas.js";
 import { netFlexibleCapacity } from "./bow-wave.js";
 import { suggestBestAlternative } from "./plan-impact.js";
@@ -93,9 +93,20 @@ function consumeDailySlack(slackByDay, days, maxDay, neededMinutesCount) {
   return availableBefore;
 }
 
-function summarizeBaseMetrics(goal, tasks, context) {
+function summarizeBaseMetrics(goal, tasks, context, goals = null) {
   const calibration = context ? context.calibration : null;
-  const { open, done, all } = goalTasks(goal.id, tasks);
+  const descendants = Array.isArray(goals) ? goalDescendants(goal.id, goals) : [];
+  let open;
+  let done;
+  let all;
+  if (descendants.length > 0 && Array.isArray(tasks)) {
+    const ids = new Set([goal.id, ...descendants.map((g) => g.id)]);
+    all = tasks.filter((t) => t && !t.cancelledAt && ids.has(t.goalId));
+    open = all.filter((t) => !t.done);
+    done = all.filter((t) => t.done);
+  } else {
+    ({ open, done, all } = goalTasks(goal.id, tasks));
+  }
   const spentMinutes = Math.round(all.reduce((sum, t) => sum + (Number(t.spent) || 0), 0) / 60);
 
   let scheduledMinutes = 0;
@@ -146,9 +157,9 @@ function summarizeBaseMetrics(goal, tasks, context) {
 /**
  * Evaluates a single goal in isolation against the given `PlanningContext`.
  */
-export function evaluateGoalRunway(goal, tasks, context) {
+export function evaluateGoalRunway(goal, tasks, context, goals = null) {
   if (!isGoal(goal)) return null;
-  const base = summarizeBaseMetrics(goal, tasks, context);
+  const base = summarizeBaseMetrics(goal, tasks, context, goals);
   const todayKey = context && isISODate(context.todayKey) ? context.todayKey : null;
   const days = context && Array.isArray(context.days) ? context.days : [];
   const horizonEnd = days.length ? days[days.length - 1] : null;
@@ -273,7 +284,7 @@ export function evaluateAllGoalsRunway(ideas, tasks, context) {
   let competingOverrunCount = 0;
 
   for (const goal of activeTargeted) {
-    const base = summarizeBaseMetrics(goal, tasks, context);
+    const base = summarizeBaseMetrics(goal, tasks, context, goals);
     const daysLeft = todayKey ? daysBetween(parseISODate(goal.targetDate), parseISODate(todayKey)) : null;
     handled.add(goal.id);
 
@@ -344,7 +355,7 @@ export function evaluateAllGoalsRunway(ideas, tasks, context) {
 
   for (const goal of goals) {
     if (handled.has(goal.id)) continue;
-    byGoalId.set(goal.id, evaluateGoalRunway(goal, tasks, context));
+    byGoalId.set(goal.id, evaluateGoalRunway(goal, tasks, context, goals));
   }
 
   return { byGoalId, competingOverrunCount };

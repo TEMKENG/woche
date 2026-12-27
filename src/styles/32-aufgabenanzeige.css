@@ -120,14 +120,35 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  margin: 4px 0;
 }
 .note-tiptap .tiptap ul[data-type="taskList"] li > label {
   flex: none;
-  margin-top: 2px;
+  margin: 3px 0 0;
+  padding: 0;
+  width: auto;
+  height: auto;
   display: inline-flex;
   align-items: center;
+  line-height: 1;
+}
+.note-tiptap .tiptap ul[data-type="taskList"] li > label > span {
+  display: none;
+}
+.note-tiptap .tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  border-radius: 4px;
+  flex: none;
+  accent-color: var(--accent-ink);
+  cursor: pointer;
 }
 .note-tiptap .tiptap ul[data-type="taskList"] li > div { flex: 1 1 auto; min-width: 0; }
+.note-tiptap .tiptap ul[data-type="taskList"] li > div > p { margin: 0; }
 .note-tiptap .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
   text-decoration: line-through;
   color: var(--muted);

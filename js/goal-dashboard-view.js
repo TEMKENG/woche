@@ -462,6 +462,7 @@ export function dashboardMarkup(model, { allTasks, selectedId = null, historyTyp
   const meta = [
     `<span class="dash-kind">${model.kind === "goal" ? "Ziel" : "Idee"}</span>`,
     `<span>${escapeHtml(status)}</span>`,
+    model.subgoalCount > 0 ? `<span>inkl. ${model.subgoalCount} ${model.subgoalCount === 1 ? "Unterziel" : "Unterziele"}</span>` : "",
     category ? `<span class="idea-cat" style="--cat:${category.color};--cat-ink:${category.ink}">${escapeHtml(category.label)}</span>` : "",
     parent.targetDate ? `<span>Zieldatum ${escapeHtml(dayLabel(parent.targetDate))}</span>` : "",
     parent.createdAt ? `<span>seit ${escapeHtml(stampLabel(parent.createdAt))}</span>` : "",

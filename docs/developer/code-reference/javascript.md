@@ -6,7 +6,7 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10842 | 30 | 0 |
+| [`js/app.js`](#jsappjs) | 10870 | 30 | 0 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
@@ -16,9 +16,9 @@
 | [`js/deadline.js`](#jsdeadlinejs) | 140 | 2 | 9 |
 | [`js/focus-policy.js`](#jsfocus-policyjs) | 43 | 1 | 4 |
 | [`js/free-time.js`](#jsfree-timejs) | 183 | 2 | 10 |
-| [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 540 | 4 | 3 |
-| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 461 | 1 | 11 |
-| [`js/goal-runway.js`](#jsgoal-runwayjs) | 422 | 6 | 5 |
+| [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 541 | 4 | 3 |
+| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 473 | 2 | 11 |
+| [`js/goal-runway.js`](#jsgoal-runwayjs) | 433 | 6 | 5 |
 | [`js/goals.js`](#jsgoalsjs) | 421 | 4 | 17 |
 | [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
@@ -476,7 +476,7 @@ task builds on). They are only ever set explicitly by the user.
 Pure module: no DOM access, no storage access, no implicit clock. `todayKey`
 (YYYY-MM-DD, local) and `now` (ms) are always passed in.
 
-**Abhängigkeiten:** `./state-model.js`
+**Abhängigkeiten:** `./state-model.js`, `./goals.js`
 
 ### Öffentliche Schnittstellen
 
@@ -493,9 +493,9 @@ IDs a task builds on (empty array when none).
 True when making `prerequisiteId` a prerequisite of `taskId` would close a
 cycle (or is a self reference). Walks the existing `dependsOn` edges.
 
-#### `function parentTasks(parent, tasks)`
+#### `function parentTasks(parent, tasks, goals = null)`
 
-Tasks linked to a goal or idea record (`goalId` / `ideaId`).
+Tasks linked to a goal or idea record (`goalId` / `ideaId`), including subgoals when `goals` is provided.
 
 #### `function taskStatus(task, todayKey)`
 
@@ -532,7 +532,7 @@ are shown as `external` nodes so no edge silently disappears.
 
 Upstream (all prerequisites) and downstream (all dependents) of one node.
 
-#### `function buildDashboardModel({ parent, tasks, sessions, todayKey, now })`
+#### `function buildDashboardModel({ parent, tasks, sessions, ideas = null, todayKey, now })`
 
 Complete dashboard model for one goal or idea.
 
@@ -540,6 +540,7 @@ Complete dashboard model for one goal or idea.
 @param {object} input.parent - Goal or idea record from `state.ideas`.
 @param {Array<object>} input.tasks - All tasks (`state.tasks`).
 @param {Array<object>} input.sessions - All time bookings (`state.sessions`).
+@param {Array<object>} [input.ideas=null] - Optional `state.ideas` array for hierarchical subgoal rollup.
 @param {string} input.todayKey - Local today (YYYY-MM-DD).
 @param {number} input.now - Current time in ms.
 
@@ -568,7 +569,7 @@ Pure module: no DOM access, no storage access, no implicit clock.
 
 ### Öffentliche Schnittstellen
 
-#### `function evaluateGoalRunway(goal, tasks, context)`
+#### `function evaluateGoalRunway(goal, tasks, context, goals = null)`
 
 Evaluates a single goal in isolation against the given `PlanningContext`.
 
