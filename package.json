@@ -23,7 +23,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
-    "@tauri-apps/cli": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-placeholder": "^3.35.3",
     "@tiptap/extension-task-item": "^3.35.3",
@@ -32,7 +32,7 @@
     "@tiptap/starter-kit": "^3.35.3",
     "esbuild": "0.28.2",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "secretlint": "^14.1.0",
     "zod": "4.6.7"
   }
