@@ -160,6 +160,28 @@ def open_page(browser, width: int, height: int, scheme: str = "light", query: st
     return page
 
 
+def optimize_png(path: Path) -> None:
+    """Compress opaque/transparent UI screenshots lossy-safely (256-color FASTOCTREE, no dither)."""
+    try:
+        import io
+        from PIL import Image
+    except ImportError:
+        return
+    before = path.stat().st_size
+    with Image.open(path) as img:
+        has_alpha = False
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            min_alpha, _ = img.convert("RGBA").getchannel("A").getextrema()
+            has_alpha = min_alpha < 255
+        base = img.convert("RGBA" if has_alpha else "RGB")
+        quant = base.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        buf = io.BytesIO()
+        quant.save(buf, format="PNG", optimize=True, compress_level=9)
+        data = buf.getvalue()
+    if len(data) < before:
+        path.write_bytes(data)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     proc = c.start_server(PORT, env={"WOCHE_SHARED_STATE": "on",
@@ -266,6 +288,7 @@ def main() -> None:
     finally:
         c.stop_server(BASE, proc)
     for path in sorted(OUT.glob("*.png")):
+        optimize_png(path)
         print(path.relative_to(c.ROOT))
 
 
