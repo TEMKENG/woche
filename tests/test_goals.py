@@ -380,6 +380,46 @@ def test_goal_hierarchy_ui_nest_detach_and_delete(page, server):
     assert "Etappe 1" in page.locator(".goal-subgoals").inner_text()
     assert "0 von 1 Aufgabe erledigt (inkl. Unterziele)" in page.locator(".goal-card").inner_text()
 
+    # Collapse & expand subgoals in the goals index tree
+    page.locator("[data-goal-toggle]").first.click()
+    assert page.locator(".goal-row.is-subgoal").count() == 0
+    page.locator("[data-goal-toggle]").first.click()
+    assert page.locator(".goal-row.is-subgoal").count() == 1
+
+    # Parent cockpit includes tasks from nested subgoals
+    page.locator('.goal-card [data-goal-action="dashboard"]').click()
+    page.wait_for_selector("#dashboardDialog[open]")
+    cockpit_text = page.locator("#dashboardBody").inner_text()
+    assert "inkl. 1 Unterziel" in cockpit_text
+    assert "Schritt A" in cockpit_text
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#dashboardDialog", state="hidden")
+
+    # Drag & Drop event flow: drag subgoal onto root dropzone to detach
+    sub_id = page.evaluate("() => window.goalsFromIdeas(window.state.ideas).find((g) => g.title === 'Etappe 1').id")
+    root_id = page.evaluate("() => window.goalsFromIdeas(window.state.ideas).find((g) => g.title === 'Lebensziel').id")
+    page.evaluate("""([subId, rootId]) => {
+      const btn = document.querySelector(`.atlas-row[data-goal-id="${subId}"]`);
+      const rootZone = document.querySelector("[data-goal-drop-root]");
+      const targetRow = document.querySelector(`.goal-row[data-goal-id="${rootId}"]`);
+      const dt = new DataTransfer();
+      btn.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      rootZone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      rootZone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      btn.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      // Verify it detached
+      if (window.goalsFromIdeas(window.state.ideas).find((g) => g.id === subId).parentGoalId !== null) throw new Error("detach failed");
+      // Now drag back onto parent row
+      const btn2 = document.querySelector(`.atlas-row[data-goal-id="${subId}"]`);
+      const target2 = document.querySelector(`.goal-row[data-goal-id="${rootId}"]`);
+      const dt2 = new DataTransfer();
+      btn2.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+      target2.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+      target2.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+      btn2.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+    }""", [sub_id, root_id])
+    assert page.locator(".goal-row.is-subgoal").count() == 1
+
     # Delete parent goal -> subgoal must survive at root level
     page.locator('.goal-card [data-goal-action="edit"]').click()
     page.wait_for_selector("#goalDialog[open]")

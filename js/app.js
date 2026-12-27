@@ -626,6 +626,7 @@ const ui = {
   // Zielatlas/Ideenatlas: selected record, narrow-screen detail mode, task filter.
   selectedGoalId: null,
   selectedIdeaId: null,
+  collapsedGoals: new Set(),
   atlasDetail: { goals: false, ideas: false },
   parentTaskFilter: null,
   // Kipppunkte and shared planning context, computed once per renderAll.
@@ -6409,16 +6410,23 @@ function goalRowMarkup(entry, runway, depth = 0, childCount = 0) {
   ].filter(Boolean).join('<span aria-hidden="true">·</span>');
   const depthStyle = depth > 0 ? ` style="--goal-depth:${Math.min(depth, 5)}"` : "";
   const subClass = depth > 0 ? "is-subgoal" : "";
+  const isCollapsed = childCount > 0 && ui.collapsedGoals.has(goal.id);
+  const toggleBtn = childCount > 0
+    ? `<button type="button" class="goal-tree-toggle" data-goal-toggle="${id}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? "Unterziele ausklappen" : "Unterziele einklappen"}" title="${isCollapsed ? "Unterziele ausklappen" : "Unterziele einklappen"}"><svg class="icon" aria-hidden="true"><use href="${isCollapsed ? "#i-chevron-right" : "#i-chevron-down"}"/></svg></button>`
+    : "";
   return `
-    <li class="atlas-item goal-row is-${escapeHtml(status)} ${subClass} ${selected ? "is-selected" : ""}" draggable="true" data-goal-id="${id}"${depthStyle}>
-      <button type="button" class="atlas-row" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
-        <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
-        <span class="atlas-row-main">
-          <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
-          <small>${meta}</small>
-        </span>
-        <span class="atlas-row-pct">${flag}${(progress.total || childCount) ? `${progress.percent}%` : "–"}</span>
-      </button>
+    <li class="atlas-item goal-row is-${escapeHtml(status)} ${subClass} ${selected ? "is-selected" : ""}" data-goal-id="${id}"${depthStyle}>
+      <div class="goal-row-inner">
+        ${toggleBtn}
+        <button type="button" class="atlas-row" draggable="true" data-goal-id="${id}" data-goal-select="${id}" aria-current="${selected ? "true" : "false"}">
+          <span class="atlas-ring" style="--p:${progress.percent}" aria-hidden="true"></span>
+          <span class="atlas-row-main">
+            <strong>${renderIcon(goal.icon)}${escapeHtml(goal.title)}</strong>
+            <small>${meta}</small>
+          </span>
+          <span class="atlas-row-pct">${flag}${(progress.total || childCount) ? `${progress.percent}%` : "–"}</span>
+        </button>
+      </div>
     </li>`;
 }
 
@@ -6462,8 +6470,8 @@ function goalCardMarkup(goal, runway = null) {
   });
 
   const subgoalsMarkup = children.length
-    ? `<section class="goal-subgoals" aria-label="Unterziele von ${title}">
-        <h3 class="goal-subgoals-heading">Unterziele (${children.length})</h3>
+    ? `<details class="goal-subgoals" open aria-label="Unterziele von ${title}">
+        <summary class="goal-subgoals-heading">Unterziele (${children.length})</summary>
         <ul class="goal-subgoals-list">
           ${children.map((child) => {
             const childProg = computeGoalProgress(child.id, state.tasks || [], allGoals);
@@ -6478,7 +6486,7 @@ function goalCardMarkup(goal, runway = null) {
             </li>`;
           }).join("")}
         </ul>
-      </section>`
+      </details>`
     : "";
 
   const allLinked = [...open, ...done];
@@ -6541,12 +6549,14 @@ function renderGoals() {
   const sortFn = GOAL_SORTS[ui.goalSort];
   const entries = sortFn
     ? filtered.map((goal) => ({ goal, progress: progressById.get(goal.id), depth: 0, childCount: goalChildren(goal.id, allGoals).length })).sort(sortFn)
-    : goalTreeOrder(filtered).map(({ goal, depth, childCount }) => ({
-        goal,
-        progress: progressById.get(goal.id),
-        depth,
-        childCount,
-      }));
+    : goalTreeOrder(filtered)
+        .filter(({ goal }) => !goalAncestors(goal.id, allGoals).some((anc) => ui.collapsedGoals.has(anc.id)))
+        .map(({ goal, depth, childCount }) => ({
+          goal,
+          progress: progressById.get(goal.id),
+          depth,
+          childCount,
+        }));
   if (dom.goalSearch && dom.goalSearch.value !== ui.goalQuery) dom.goalSearch.value = ui.goalQuery;
   if (dom.goalSearchClear) dom.goalSearchClear.hidden = !ui.goalQuery.trim();
   if (dom.goalSort && dom.goalSort.value !== ui.goalSort) dom.goalSort.value = ui.goalSort;
@@ -6897,18 +6907,33 @@ if (dom.goalsIndex) {
     if (rootZone) rootZone.hidden = true;
   };
   dom.goalsIndex.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-goal-toggle]");
+    if (toggle) {
+      event.stopPropagation();
+      const tid = toggle.dataset.goalToggle;
+      if (ui.collapsedGoals.has(tid)) ui.collapsedGoals.delete(tid);
+      else ui.collapsedGoals.add(tid);
+      renderGoals();
+      return;
+    }
     const row = event.target.closest("[data-goal-select]");
     if (row) selectGoal(row.dataset.goalSelect);
   });
   dom.goalsIndex.addEventListener("keydown", (event) => handleAtlasKeys(event, "[data-goal-select]"));
   dom.goalsIndex.addEventListener("dragstart", (event) => {
-    const row = event.target.closest(".goal-row[data-goal-id]");
-    if (!row) return;
-    draggedGoalId = row.dataset.goalId;
-    row.classList.add("is-dragging");
+    if (event.target.closest("[data-goal-toggle]")) {
+      event.preventDefault();
+      return;
+    }
+    const el = event.target.closest("[data-goal-id]");
+    if (!el) return;
+    draggedGoalId = el.dataset.goalId;
+    const rowLi = el.closest(".goal-row");
+    if (rowLi) rowLi.classList.add("is-dragging");
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/woche-goal", draggedGoalId);
+      event.dataTransfer.setData("text/plain", draggedGoalId);
     }
     const dragged = goalById(draggedGoalId);
     const rootZone = dom.goalsIndex.querySelector("[data-goal-drop-root]");
@@ -6920,6 +6945,7 @@ if (dom.goalsIndex) {
     const rootZone = event.target.closest("[data-goal-drop-root]");
     if (rootZone) {
       event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
       rootZone.classList.add("is-drop-target");
       return;
     }
@@ -6927,6 +6953,7 @@ if (dom.goalsIndex) {
     if (!row || row.dataset.goalId === id) return;
     if (!canNestGoal(id, row.dataset.goalId, goalsFromIdeas(state.ideas || []))) return;
     event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     dom.goalsIndex.querySelectorAll(".is-drop-target").forEach((el) => {
       if (el !== row) el.classList.remove("is-drop-target");
     });
@@ -6937,7 +6964,7 @@ if (dom.goalsIndex) {
     if (target && !target.contains(event.relatedTarget)) target.classList.remove("is-drop-target");
   });
   dom.goalsIndex.addEventListener("drop", (event) => {
-    const id = draggedGoalId || (event.dataTransfer ? event.dataTransfer.getData("text/woche-goal") : null);
+    const id = draggedGoalId || (event.dataTransfer ? (event.dataTransfer.getData("text/woche-goal") || event.dataTransfer.getData("text/plain")) : null);
     if (!id) return;
     const rootZone = event.target.closest("[data-goal-drop-root]");
     if (rootZone) {
@@ -7132,6 +7159,7 @@ function renderDashboard() {
     parent,
     tasks: state.tasks || [],
     sessions: state.sessions || [],
+    ideas: state.ideas || [],
     todayKey: isoDate(new Date(now)),
     now,
   });

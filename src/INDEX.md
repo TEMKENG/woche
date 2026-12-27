@@ -7,7 +7,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | Teil | Zeilen | Enthält |
 |---|---|---|
 | `00-kopf.js` | 194 | – |
-| `01-zustand-speicher-kern.js` | 659 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
+| `01-zustand-speicher-kern.js` | 660 | storedTheme, applyTheme, weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 255 | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
 | `04-aufgabenanzeige.js` | 28 | priorityMark, parentSeriesMarkup |
@@ -31,8 +31,8 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `20-focus-timer.js` | 135 | startTimer, stopTimer, toggleTimer, activateFocusTask, renderFocusResume, bindResumeBar |
 | `21-ideen-inbox.js` | 367 | ideaById, renderIdeasTabCount, ideaAge, parentTaskStatus, taskMosaicMarkup, parentTaskRowMarkup, parentTaskGroupsMarkup, rememberTaskGroups, taskFilterMarkup, applyParentTaskFilter, statsMarkup, setAtlasDetail, focusAtlasDetail, handleAtlasKeys, ideaMetaParts, ideaRowMarkup, ideaDetailMarkup, renderIdeas, addIdea, captureIdeaFromInput, populateIdeaCategorySelect, openIdeaDialog, ideaFormSnapshot |
 | `22-fenster-schliessen-tastatur.js` | 288 | isCloseShortcut, topOpenDialog, dialogIsDirty, hideCloseGuard, showCloseGuard, closeDialogNow, requestCloseDialog, closeIdeaDialog, saveIdeaFromDialog, setIdeaArchived, deleteIdea, convertIdea, selectIdea, handleIdeaListClick |
-| `23-ziele-system.js` | 936 | goalById, goalBadgeMarkup, renderGoalsTabCount, populateGoalCategorySelect, populateGoalParentSelect, populateTaskGoalSelect, populateTaskIdeaSelect, convertIdeaToGoalAndOpen, runwayStatus, runwaySummaryMarkup, moveGoalToParent, goalRowMarkup, goalCardMarkup, renderGoals, selectGoal, renderGoalDialogRunway, renderWeekPoolButton, renderPoolDialog, openPoolDialog, closePoolDialog, openGoalDialog, closeGoalDialog, saveGoalFromDialog, deleteGoal |
-| `24-zielcockpit.js` | 295 | openDashboard, closeDashboard, renderDashboard, revealDashboardNode, applyDashboardFilter, highlightDashboardChain, setTaskDependencies, addTaskDependency, updateDashboardCursor, handleDashboardClick |
+| `23-ziele-system.js` | 962 | goalById, goalBadgeMarkup, renderGoalsTabCount, populateGoalCategorySelect, populateGoalParentSelect, populateTaskGoalSelect, populateTaskIdeaSelect, convertIdeaToGoalAndOpen, runwayStatus, runwaySummaryMarkup, moveGoalToParent, goalRowMarkup, goalCardMarkup, renderGoals, selectGoal, renderGoalDialogRunway, renderWeekPoolButton, renderPoolDialog, openPoolDialog, closePoolDialog, openGoalDialog, closeGoalDialog, saveGoalFromDialog, deleteGoal |
+| `24-zielcockpit.js` | 296 | openDashboard, closeDashboard, renderDashboard, revealDashboardNode, applyDashboardFilter, highlightDashboardChain, setTaskDependencies, addTaskDependency, updateDashboardCursor, handleDashboardClick |
 | `25-task-dialog.js` | 487 | iconValue, setIconPicker, refreshCategoryCatalog, renderCategoryManager, openCategoryDialog, updateCategory, visibleTaskTitles, copyTitles, populateCategorySelect, defaultDayForNewTask, renderDayPicker, renderDayOrigin, selectedScheduleMode, hasTaskParentSelection, syncTaskScheduleControls, setScheduleMode, setModalDay, openTaskDialog, selectedTiming, fillTiming, syncTiming |
 | `26-wiederholung-dialog.js` | 196 | selectedWeekdays, setWeekdays, presetForRule, fillRepeatForm, readRepeatForm, syncRepeatForm, renderRepeatNote, renderScope, configureCancelButton, changeCancellation, endSeriesAtEditingOccurrence, enterCloneMode |
 | `27-schnellzeile.js` | 187 | quickIndex, quickBaseDay, quickDraft, renderQuickChips, resetQuickEntry, newTaskFromDraft, saveQuickEntry, openQuickInDialog, focusQuickEntry |
@@ -74,7 +74,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `23-sehendes-umplanen.css` | 574 | Clickable Wochen-Wetter day buttons · Day strip capacity state & live drop impact · Weichenstellung fixed-appointment conflict notice · Live impact line in Task Dialog and Move Dialog · Compact Sehendes Umplanen dialog (#moveDialog) |
 | `24-wiederkehr-gedaechtnis.css` | 318 | How far the current cycle has run: last time ... next time. · The day view only gets one quiet line that leads to the week. |
 | `25-premium-schliff.css` | 237 | The legend swatch looks like the events it explains. · Long forms on phones: the save button stays reachable · ---- Small typographic polish ---- |
-| `26-ziele-system.css` | 460 | – |
+| `26-ziele-system.css` | 528 | – |
 | `27-bugwellen-simulator.css` | 290 | Complete-task time capture dialog · Optional scheduling for goal & idea tasks |
 | `28-ziel-flugbahn.css` | 204 | – |
 | `29-atlas-ziele-ideen.css` | 685 | Progress ring from a single custom property (0–100). |
@@ -82,5 +82,5 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `30b-zielcockpit-verlauf-graph.css` | 437 | Verlauf · Abhängigkeiten |
 | `30c-zielcockpit-board-historie.css` | 330 | Aufgabenübersicht · Historie · Copy one task group (respects the task filter). · Completed tasks in the review open the task again. |
 | `31-wochen-leporello.css` | 292 | Folded spine (44px paper fold on desktop/tablet) · Semantic Zoom inside widened open columns (>= 245px) |
-| `32-aufgabenanzeige.css` | 156 | – |
+| `32-aufgabenanzeige.css` | 177 | – |
 | `33-handysitzung.css` | 10 | – |

@@ -35,7 +35,17 @@ def test_notes_and_priorities(page):
     page.keyboard.press("Enter")
     page.keyboard.press("Enter")
     page.keyboard.type("[ ] Aufgabe")
-    expect(editor.locator('ul[data-type="taskList"] li')).to_contain_text("Aufgabe")
+    task_li = editor.locator('ul[data-type="taskList"] li')
+    expect(task_li).to_contain_text("Aufgabe")
+    # Regression: checkbox must be compact and aligned left of text (not stretched by .field input)
+    box = page.evaluate("""() => {
+      const li = document.querySelector('#taskDialog .note-tiptap ul[data-type="taskList"] li');
+      const cb = li.querySelector('input[type="checkbox"]').getBoundingClientRect();
+      const txt = li.querySelector('div').getBoundingClientRect();
+      return { cbW: cb.width, cbH: cb.height, cbRight: cb.right, txtLeft: txt.left };
+    }""")
+    assert box["cbW"] <= 24 and box["cbH"] <= 24, box
+    assert box["cbRight"] <= box["txtLeft"] + 4, box
 
     page.click("#saveTaskBtn")
     saved_notes = stored(page)["tasks"][1]["notes"]
