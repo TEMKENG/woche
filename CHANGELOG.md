@@ -18,7 +18,9 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-Noch nichts übernommen.
+### Documentation
+
+- Dokumentationsgenerator von MkDocs Material auf Zensical (`zensical.toml`) umgestellt; lokale Offline-Mermaid-Diagramme und das Wochenblatt-/Nachtausgabe-Theme bleiben erhalten.
 
 ---
 

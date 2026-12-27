@@ -35,11 +35,11 @@ Im Projektordner mit demselben Python-Interpreter installieren und starten:
 ```powershell
 python -m pip install -r requirements-docs.txt
 npm run docs:api
-python -m mkdocs build --strict
-python -m mkdocs serve
+zensical build --strict --clean
+zensical serve
 ```
 
-Die Vorschau läuft unter [localhost:8000](http://127.0.0.1:8000/). Mit `Strg+C` beenden. Ist der Port belegt, `python -m mkdocs serve -a 127.0.0.1:8001` verwenden. Markdown wird automatisch neu geladen; nach Codeänderungen die Referenz erneut erzeugen.
+Die Vorschau läuft unter [localhost:8000](http://127.0.0.1:8000/). Mit `Strg+C` beenden. Ist der Port belegt, `zensical serve -a 127.0.0.1:8001` verwenden. Markdown wird automatisch neu geladen; nach Codeänderungen die Referenz erneut erzeugen.
 
 ### Weitere Werkzeuge
 

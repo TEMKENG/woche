@@ -255,7 +255,7 @@ function generateProjectFiles() {
     ["`src-tauri/`", "Tauri-v2-App (Desktop & Android)", "Rust-Backend (`lib.rs`, `storage.rs`), `tauri.conf.json`, NSIS/WiX-Autostart-Hooks (`nsis/hooks.nsh`, `wix/autostart.wxs`) und Plattform-Icons."],
     ["`scripts/prepare-frontend.mjs`, `scripts/bump-version.mjs`, `scripts/generate-api-docs.mjs`", "Build- & Doku-Skripte", "Frontend-Bündelung für Tauri, Single-Source-of-Truth-Versionierung und automatische API-Referenz-Generierung."],
     ["`.github/workflows/quality.yml`, `.github/workflows/release.yml`", "CI/CD & Weekly Release", "Qualitätsprüfung (ESLint, Secretlint, PSScriptAnalyzer, pytest/Playwright, Cargo) und automatisches sonntägliches Multi-Plattform-Release."],
-    ["`mkdocs.yml`, `requirements-docs.txt`", "Dokumentationswebsite", "MkDocs-Material-Konfiguration für lokale Generierung (`mkdocs serve`, `mkdocs build --strict`)."],
+    ["`zensical.toml`, `requirements-docs.txt`", "Dokumentationswebsite", "Zensical-Konfiguration für lokale Generierung (`zensical serve`, `zensical build --strict --clean`)."],
   ];
 
   const out = [

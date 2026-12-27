@@ -20,7 +20,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | Neues JS-Modul | Abschnitt „Erweiterungs-Regeln“ in `vertraege.md` | `tests/test_server.py` + Modultest |
 | Server/Store | `windows/serve.ps1` bzw. `src-tauri/src/{storage,phone}.rs` bereichsweise | `npm run test:affected`; `cargo test --lib` |
 | Tagesabschluss | [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md) | `tests/test_changelog_day.py` |
-| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `mkdocs.yml` | `python -m mkdocs build --strict` |
+| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `zensical.toml` | `zensical build --strict --clean` |
 
 ## Datei-Landkarte
 
@@ -62,7 +62,7 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `docs/features/` | **Für Agenten nicht lesen!** Ausführliche Feature-Seiten mit Screenshots für Endanwender. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
 | `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Speicher- und Handyzugriffstests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
-| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und MkDocs strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
+| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und mit Zensical strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
 
 ## Prüfbefehle
 
