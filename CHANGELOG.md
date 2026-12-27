@@ -18,42 +18,40 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
-### Added
-
-- Ziele lassen sich beliebig tief als Unterziele verschachteln, per Drag & Drop oder Menü verschieben und wieder herauslösen; der Fortschritt eines Oberziels fasst seine Unterziele zusammen.
-- Der Wiedereinstiegs-Zettel (`task.nextStep`) merkt optional nach dem Stoppen des Timers den nächsten Schritt und zeigt ihn im Fokusbereich, Lückenlotsen und in der Weichenstellung.
-- Das Tagesdrehbuch im Lückenlotsen rechnet die offenen Tagesaufgaben in die freien Lücken ein und nennt den realistischen Feierabend sowie Aufgaben, die heute nicht mehr passen.
-- Der Wochenfahrplan („Woche durchplanen“) schlägt eine realistische Verteilung flexibler Wochenaufgaben auf freie Tage vor – einzeln oder gesammelt übernehmbar, mit Rückgängig.
-
-### Changed
-
-- Die Sitzungsdauer der Handy-Verbindung per QR-Code ist von 15 auf 60 Minuten erhöht.
-- Notizfelder nutzen jetzt einen Tiptap-Editor mit Live-Markdown-Formatierung (`#`, `-`, `[ ]`, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`) und Syntax-Platzhalter.
-- Die Windows-Start-, Beenden- und Autostart-Skripte liegen gebündelt im Ordner `windows/`, und alle Verweise sind entsprechend angepasst.
-
-### Documentation
-
-- `docs/feature-ideas.md` ist auf einen kompakten Agenten-Katalog reduziert (ohne Machbarkeitsspalte in der Innovationsmatrix), `docs/features/` bündelt ausführliche Benutzerseiten mit Screenshots, und `lueckenlotse-team-entscheidung.md` sowie `synchronization-analysis.md` sind integriert und entfernt.
-- Die MkDocs-Dokumentation übernimmt die Farben der App („Wochenblatt“ / „Nachtausgabe“), korrigiert die Mermaid-Diagramme und dokumentiert alle neuen Funktionen.
+Noch nichts übernommen.
 
 ---
 
-## [0.1.3] – 2026-12-20
+## [0.1.3] – 2026-12-27
 
-Lokale Desktop-Version für Windows.
+Lokale Desktop-Version für Windows mit Ziel-Hierarchie, Tiptap-Editor und neuen Planungsassistenten.
 
 ### Added
 
-- Die Desktop-App gibt offene Aufgaben bei Bedarf per QR-Code für 15 Minuten im eigenen WLAN frei. Änderungen vom Handy landen direkt im gemeinsamen Speicher.
-- Der Skill `cloud-geraet` unterstützt die isolierte Arbeit mit beliebigen Git-Repositories und variablen Gerätepfaden.
-- Die Icon-Auswahl bietet 200 lokale Symbole und lässt sich nach den 15 Standardkategorien durchsuchen.
-- Prioritätszeichen, verknüpfte Serien mit nächstem Termin und formatierbare Notizen machen die Planung übersichtlicher.
-- Die Aktualisierungen für Playwright, globals und setup-node aus #73 bis #75 sind übernommen.
-- **Wochen-Leporello** ([`868d7c9`]) – Einzelne Tage oder vergangene Tage der Woche lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf eine schmale 44-px-Falz einklappen; gefaltete Spalten bleiben aktive Drag-and-Drop-Ziele mit Live-Auswirkungs-Anzeige, während verbreiterte offene Spalten per Semantischem Zoom Notiz-Vorschau, `±15m`-Schätzungs-Stepper (mit Rückgängig) und direkten Fokus-Start zeigen (`js/leporello.js`).
+- **Ziele mit Unterzielen (Hierarchie):** Ziele lassen sich beliebig tief verschachteln, per Drag & Drop oder Menü verschieben, ein-/ausklappen und wieder herauslösen; Fortschritt, Zielcockpit und Ziel-Flugbahn eines Oberziels fassen alle Unterziele zusammen.
+- **Wochenfahrplan („Woche durchplanen“):** Schlägt eine realistische Verteilung flexibler Wochenaufgaben auf freie Tage vor – einzeln oder gesammelt übernehmbar, mit Rückgängig (`js/week-plan.js`).
+- **Tagesdrehbuch („Feierabend realistisch“):** Rechnet offene Tagesaufgaben im Lückenlotsen chronologisch in freie Lücken ein und nennt den realistischen Feierabend sowie Aufgaben, die heute nicht mehr passen.
+- **Wiedereinstiegs-Zettel (`task.nextStep`):** Merkt optional nach dem Stoppen des Timers den nächsten Schritt und zeigt ihn im Fokusbereich, Lückenlotsen und in der Weichenstellung.
+- **Temporärer Handyzugriff:** Die Desktop-App gibt offene Aufgaben bei Bedarf per QR-Code für 60 Minuten im eigenen WLAN frei; Änderungen vom Handy landen direkt im gemeinsamen Speicher.
+- **Wochen-Leporello** ([`868d7c9`]): Einzelne oder vergangene Tage lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf 44 px falten; offene Spalten bieten Notiz-Vorschau, `±15m`-Schätzungs-Stepper und direkten Fokus-Start (`js/leporello.js`).
+- **200 lokale Icons:** Die Icon-Auswahl bietet 200 Offline-Symbole mit Suche nach den 15 Standardkategorien.
+- **Prioritäten, Serien & Skill:** Prioritätszeichen, verknüpfte Serien mit nächstem Termin, der Skill `cloud-geraet` sowie die Abhängigkeits-Updates aus #73 bis #75.
+
+### Changed
+
+- **Tiptap Rich-Text-Editor:** Notizfelder nutzen Tiptap mit Live-Markdown-Formatierung (`#`, `-`, `[ ]`, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`), korrigierter Checklisten-Darstellung und Syntax-Platzhalter.
+- **Aufgeräumte Windows-Skripte:** Alle Windows-Start-, Beenden- und Autostart-Skripte liegen gebündelt im Ordner `windows/` mit angepassten Verweisen und aktualisierter Autostart-Verknüpfung.
 
 ### Fixed
 
-- **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt. Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.
+- **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt; Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.
+- **Ziel-Hierarchie & UI:** Drag & Drop in der Zielliste, Einklappen von Unterzielen, Aggregation im Zielcockpit und Ausrichtung von Tiptap-Checklisten behoben.
+
+### Documentation
+
+- `docs/feature-ideas.md` ist als kompakter Agenten-Katalog entschlackt (ohne Machbarkeitsspalte in der Innovationsmatrix), `docs/features/` enthält ausführliche Benutzerseiten mit Screenshots, und `lueckenlotse-team-entscheidung.md` sowie `synchronization-analysis.md` sind integriert und entfernt.
+- Die MkDocs-Dokumentation übernimmt die Farben der App („Wochenblatt“ / „Nachtausgabe“), rendert Mermaid-Diagramme offline im lokalen Browser und dokumentiert alle aktuellen Funktionen.
+- Veralteter `performance-report.md` und zugehörige Benchmark-Skripte/Rohdaten entfernt.
 
 ---
 

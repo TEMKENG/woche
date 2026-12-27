@@ -6,7 +6,6 @@
 |---|---:|---|
 | `tests/audit.py` | 2 | Audit-Lauf: axe-core, Performance mit einem Jahr Daten, Screenshots. |
 | `tests/conftest.py` | 16 | Gemeinsame Fixtures für die woche.-Testsuite. |
-| `tests/performance_benchmark.py` | 2 | Reproducible browser benchmark; never opens the user's shared state. |
 | `tests/readme_screenshots.py` | 5 | Erzeugt die Screenshots für die README aus der echten, laufenden App. |
 | `tests/test_bow_wave.py` | 2 | Tests for the Multi-Week Bow-Wave Simulator & Wave-Breakers (`js/bow-wave.js`). |
 | `tests/test_calendar.py` | 19 | Kalender und zeitliche Bindung: feste Termine (Uhrzeit + Dauer) und |
@@ -75,26 +74,6 @@ für jeden Test einen frischen Browser-Kontext (eigener localStorage,
 Zeitzone Europe/Berlin, Sprache de-DE).
 
 **Funktionen & Testfälle:** `_free_test_port()`, `start_server()`, `wait_health()`, `stop_server()`, `server()`, `playwright_instance()`, `browser()`, `context()`, `page()`, `open_app()`, `wait_for_condition()`, `show_view()`, `confirm_completion()`, `task()`, `make_state()`, `stored()`
-
-## `tests/performance_benchmark.py`
-
-Reproducible browser benchmark; never opens the user's shared state.
-
-Run before and after with the same machine/browser:
-    python tests/performance_benchmark.py before
-    python tests/performance_benchmark.py after
-    python tests/performance_benchmark.py after --clock real
-
-`--clock fixed` (default) freezes Date at NOW: reproducible, but Playwright's
-fake Date makes every `new Date()` noticeably more expensive. `--clock real`
-keeps the browser clock and opens the week of NOW via ?week=; use it to judge
-Date-heavy code fairly.
-
-The fixed current week exercises Monte Carlo, deadlines and live planning.
-Results are observations, not CI timing thresholds. Heap values are retained
-Chromium JS heap after an explicit GC, not total browser/process memory.
-
-**Funktionen & Testfälle:** `year_of_data()`, `main()`
 
 ## `tests/readme_screenshots.py`
 

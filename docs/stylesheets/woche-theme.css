@@ -78,10 +78,17 @@
   border-bottom: 1px solid var(--md-default-fg-color--lightest);
 }
 
-.md-typeset .mermaid {
+.md-typeset .mermaid,
+.md-typeset .woche-mermaid {
   background: var(--md-default-bg-color--light);
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 12px;
   padding: 1rem;
   overflow-x: auto;
+  text-align: center;
+}
+
+.md-typeset .woche-mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
