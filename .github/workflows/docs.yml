@@ -14,7 +14,7 @@ on:
       - windows/autostart.ps1
       - scripts/generate-api-docs.mjs
       - package.json
-      - mkdocs.yml
+      - zensical.toml
       - requirements-docs.txt
       - .github/workflows/docs.yml
   pull_request:
@@ -31,7 +31,7 @@ on:
       - windows/autostart.ps1
       - scripts/generate-api-docs.mjs
       - package.json
-      - mkdocs.yml
+      - zensical.toml
       - requirements-docs.txt
       - .github/workflows/docs.yml
   workflow_dispatch:
@@ -47,8 +47,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      NO_MKDOCS_2_WARNING: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -66,11 +64,11 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-docs.txt
 
-      - name: Install MkDocs
+      - name: Install Zensical
         run: pip install -r requirements-docs.txt
 
       - name: Build documentation (strict)
-        run: mkdocs build --strict
+        run: zensical build --strict --clean
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'

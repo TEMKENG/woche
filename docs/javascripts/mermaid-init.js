@@ -1,4 +1,4 @@
-/* Local offline Mermaid renderer for MkDocs Material.
+/* Local offline Mermaid renderer for Zensical (Material-compatible DOM).
    Uses custom class .woche-mermaid so Material's built-in CDN loader never races or
    hides diagrams inside a shadow DOM. Works on localhost, GitHub Pages, and file://. */
 (function () {
