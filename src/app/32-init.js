@@ -158,6 +158,13 @@ Object.assign(window, {
   toggleFoldDayUI,
   toggleFoldPastUI,
   unfoldWeekUI,
+  TASK_FIELD_REGISTRY,
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  registryFieldNames,
+  registryConflictLabels,
+  registryDialogFields,
+  preserveUnknownFields,
 });
 
 if (freshlySeeded) {

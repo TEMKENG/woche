@@ -101,25 +101,7 @@ function syncOvertime(task, percent) {
   }
 }
 
-const FIELD_LABELS = {
-  icon: "Icon",
-  title: "Titel",
-  notes: "Notiz",
-  day: "Tag",
-  category: "Kategorie",
-  priority: "Priorität",
-  estimate: "Dauer",
-  time: "Uhrzeit",
-  deadline: "Frist",
-  goalId: "Ziel",
-  ideaId: "Idee",
-  repeat: "Wiederholung",
-  done: "Erledigt-Status",
-  archived: "Archiv-Status",
-  seconds: "Dauer",
-  note: "Notiz",
-  date: "Tag",
-};
+const FIELD_LABELS = registryConflictLabels([TASK_FIELD_REGISTRY, IDEA_FIELD_REGISTRY, SESSION_FIELD_REGISTRY]);
 
 const COLLECTION_NOUNS = { tasks: "Aufgabe", sessions: "Zeitbuchung", ideas: "Idee", categoryDefinitions: "Kategorie" };
 

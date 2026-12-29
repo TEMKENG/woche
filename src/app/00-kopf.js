@@ -27,6 +27,15 @@ import {
   weekRelation as getWeekRelation,
 } from "./date-utils.js";
 import {
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  TASK_FIELD_REGISTRY,
+  preserveUnknownFields,
+  registryConflictLabels,
+  registryDialogFields,
+  registryFieldNames,
+} from "./schema-registry.js";
+import {
   CATEGORIES,
   categoryIcon,
   configureCategories,

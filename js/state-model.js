@@ -4,6 +4,13 @@ import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js";
+import {
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  TASK_FIELD_REGISTRY,
+  VIRTUAL_OCCURRENCE_FIELDS,
+  registryFieldNames,
+} from "./schema-registry.js";
 
 export const DEPENDENCY_LIMIT = 24;
 
@@ -175,15 +182,9 @@ function cleanIcon(key) {
   return typeof key === "string" && /^[a-z0-9-]{1,40}$/.test(key) ? key : null;
 }
 
-const IDEA_FIELDS = new Set([
-  "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
-  "kind", "goalStatus", "targetDate", "convertedAt", "parentGoalId",
-]);
-const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "nextStep", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
-  // Shapes of an expanded occurrence; never stored on a task.
-  "seriesId", "occurrenceKey", "isOccurrence"]);
-const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
+const IDEA_FIELDS = registryFieldNames(IDEA_FIELD_REGISTRY);
+const TASK_FIELDS = registryFieldNames(TASK_FIELD_REGISTRY, VIRTUAL_OCCURRENCE_FIELDS);
+const SESSION_FIELDS = registryFieldNames(SESSION_FIELD_REGISTRY);
 // Top level: export metadata (app, exportedAt) and the import wrapper are not state.
 const STATE_FIELDS = new Set(["version", "tasks", "sessions", "ideas", "focusTaskId", "activeTimer", "isDemo",
   "categoryDefinitions", "tombstones", "state", "app", "exportedAt"]);

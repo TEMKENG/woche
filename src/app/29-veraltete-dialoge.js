@@ -9,8 +9,8 @@
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["icon", "title", "notes", "nextStep", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
-const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "nextStep", "day", "category", "priority", "estimate", "time"];
+const DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "task");
+const OCCURRENCE_DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "occurrence");
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
 function dialogRecordValues(task, scope) {

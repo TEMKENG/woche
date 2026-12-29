@@ -6,7 +6,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Größe | Enthält |
 |---|---:|---:|---|
-| `00-kopf.js` | 194 | 4.2 KB | – |
+| `00-kopf.js` | 203 | 4.4 KB | – |
 | `01a-dom-und-ui-zustand.js` | 511 | 26.5 KB | storedTheme, applyTheme |
 | `01b-speicher-und-zustand.js` | 149 | 4.7 KB | weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | 9.0 KB | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
@@ -24,7 +24,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `12-fristen-kipppunkt.js` | 183 | 9.8 KB | deadlineModel, kippText, deadlineMeta, renderDayDeadlines, handleDeadlineClick, fillDeadline, syncDeadlineField, renderDeadlineHint |
 | `13-weichenstellung.js` | 329 | 14.8 KB | wandererBadge, snapshotPlacement, restorePlacement, openTasksByDay, triagePlan, triageDayLabel, isTriageCollapsed, applyTriageCollapsed, toggleTriageCollapsed, renderDayTriage, focusTriageRow, moveLeftover, letGoTask, distributeLeftovers, handleTriageClick, selectedEstimateMinutes, updateEstimateHint |
 | `14-render-review.js` | 226 | 10.5 KB | buildReviewSummary, renderReview |
-| `15-render-helpers.js` | 268 | 9.7 KB | updateDocumentTitle, updateLiveUI, syncOvertime, recordTitle, restoreDeletedRecord, reportMergeConflicts, raiseToast, showToast, celebrateAt |
+| `15-render-helpers.js` | 250 | 9.4 KB | updateDocumentTitle, updateLiveUI, syncOvertime, recordTitle, restoreDeletedRecord, reportMergeConflicts, raiseToast, showToast, celebrateAt |
 | `16-views-weeks.js` | 133 | 5.2 KB | syncViewTabs, withTransition, renderKeyboardHints, showView, applyView, switchView, shiftWeek, shiftDay, shiftPeriod, goToToday, selectDay |
 | `17-wiederkehr-gedachtnis.js` | 223 | 9.2 KB | loadRhythmDismissals, writeRhythmDismissals, currentRhythmSuggestions, rhythmBySignature, rhythmDayLabel, rhythmItemMarkup, rhythmProgress, renderRhythm, renderDayRhythmHint, openRhythmPanel, planRhythm, setRhythmDismissal, lowerFirst, handleRhythmClick |
 | `18-board-interactions.js` | 303 | 10.3 KB | setTaskDone, setCompleteError, renderCompleteExistingSummary, updateCompleteDialogTimerStatus, closeCompleteTaskDialog, requestTaskCompletion, confirmTaskCompletion, moveOccurrence, moveTask |
@@ -40,13 +40,13 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `26-wiederholung-dialog.js` | 196 | 7.8 KB | selectedWeekdays, setWeekdays, presetForRule, fillRepeatForm, readRepeatForm, syncRepeatForm, renderRepeatNote, renderScope, configureCancelButton, changeCancellation, endSeriesAtEditingOccurrence, enterCloneMode |
 | `27-schnellzeile.js` | 187 | 7.0 KB | quickIndex, quickBaseDay, quickDraft, renderQuickChips, resetQuickEntry, newTaskFromDraft, saveQuickEntry, openQuickInDialog, focusQuickEntry |
 | `28-zeiterfassung-dialog.js` | 186 | 7.0 KB | timeLogTask, defaultEntryDate, setTimeLogMessage, resetTimeEntryForm, formatEntryDurationInput, sortedEntries, renderTimeLog, afterBookingChange, saveTimeEntry, editTimeEntry, deleteTimeEntry, undoDeleteTimeEntry |
-| `29-veraltete-dialoge.js` | 494 | 20.4 KB | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, applyOccurrenceFields, saveOccurrenceFromForm, deleteEditingTask |
+| `29-veraltete-dialoge.js` | 494 | 20.3 KB | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, applyOccurrenceFields, saveOccurrenceFromForm, deleteEditingTask |
 | `30-daten-import-export.js` | 305 | 11.2 KB | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
 | `30-handysitzung.js` | 186 | 8.0 KB | phoneTask, phoneDay, validPhoneDate, applyPhoneChange, handlePhoneRequest, openPhoneDialog, stopPhoneSession |
 | `31a-events-fokus-dialoge.js` | 504 | 16.2 KB | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 399 | 14.5 KB | visibleTask |
 | `31c-events-tastatur-sync-tag.js` | 289 | 10.2 KB | applyDeviceState, syncLiveTicker, handleDayChange |
-| `32-init.js` | 231 | 6.1 KB | checkForDesktopUpdate, checkForReleaseNotice |
+| `32-init.js` | 238 | 6.3 KB | checkForDesktopUpdate, checkForReleaseNotice |
 
 ## src/styles/ → styles.css
 
@@ -114,8 +114,9 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `recurrence.js` | 277 | 12.5 KB | FREQUENCIES, MAX_INTERVAL, MAX_RANGE_DAYS, OVERRIDE_FIELDS, isClockTime, dayNumber, fromDayNumber, isoWeekday, isEmptyOccurrence, normalizeRule, ruleMatches, ruleKeys, expandSeries, nextOccurrenceKey, nextOpenOccurrence, describeRuleShort, describeRule |
 | `release-check.js` | 55 | 2.5 KB | RELEASES_API_URL, RELEASES_PAGE_URL, isNewerVersion, findAndroidApkUrl, findNewerRelease |
 | `rhythm-memory.js` | 438 | 19.0 KB | MIN_RHYTHM_DAYS, MIN_INTERVAL_DAYS, MAX_INTERVAL_DAYS, MAX_RELATIVE_SPREAD, LOOKBACK_DAYS, ECHO_MIN_AGE, ECHO_MAX_AGE, MAX_SUGGESTIONS, SNOOZE_DAYS, ECHO_CATEGORIES, RHYTHM_TEXT, titleTokens, jaccard, clusterCompletedTasks, describeRhythm, suggestionWindow, isDismissed, seriesRuleFor, rhythmSuggestions, explainRhythm, normalizeDismissals, snoozeUntil |
+| `schema-registry.js` | 108 | 8.0 KB | TASK_FIELD_REGISTRY, VIRTUAL_OCCURRENCE_FIELDS, IDEA_FIELD_REGISTRY, SESSION_FIELD_REGISTRY, registryFieldNames, registryConflictLabels, registryDialogFields, preserveUnknownFields |
 | `shared-store.js` | 141 | 5.4 KB | createSharedStore |
-| `state-model.js` | 547 | 24.5 KB | DEPENDENCY_LIMIT, isCancelled, isSettled, isOpen, normalizeDependsOn, LEGACY_ENTRY_NOTE, DEFAULT_CATEGORIES, CATEGORIES, isCategoryKey, normalizeCategoryDefinitions, configureCategories, categoryIcon, PRIORITY_LABELS, GOAL_STATUSES, IDEA_TITLE_MAX, IDEA_NOTES_MAX, NEXT_STEP_MAX, IDEA_LIMIT, normalizeIdea, normalizeIdeas, createSeedState, createEmptyState, normalizeState |
+| `state-model.js` | 548 | 24.2 KB | DEPENDENCY_LIMIT, isCancelled, isSettled, isOpen, normalizeDependsOn, LEGACY_ENTRY_NOTE, DEFAULT_CATEGORIES, CATEGORIES, isCategoryKey, normalizeCategoryDefinitions, configureCategories, categoryIcon, PRIORITY_LABELS, GOAL_STATUSES, IDEA_TITLE_MAX, IDEA_NOTES_MAX, NEXT_STEP_MAX, IDEA_LIMIT, normalizeIdea, normalizeIdeas, createSeedState, createEmptyState, normalizeState |
 | `sync-merge.js` | 565 | 21.8 KB | COLLECTIONS, TOMBSTONE_TTL_MS, stableStringify, clone, normalizeMeta, normalizeTombstones, passThrough, restampRecord, markRestored, stampChanges, mergeRecord, mergeStates, settleTombstones, pruneTombstones, DEVICE_FIELDS, sharedDocument, sharedFingerprint, applyInPlace, repeatRule |
 | `time-entries.js` | 192 | 7.7 KB | ENTRY_SOURCES, MAX_ENTRY_SECONDS, MAX_DAY_SECONDS, MAX_NOTE_LENGTH, DUPLICATE_WINDOW_MS, splitIntervalByDay, createTimerEntries, parseDuration, sumSeconds, entriesForTask, validateManualEntry, createManualEntry, syncTrackedTime, secondsByDate, weekDateKeys |
 | `utils.js` | 24 | 0.6 KB | escapeHtml, clamp, pad, uid |

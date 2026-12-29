@@ -28,6 +28,15 @@ import {
   weekRelation as getWeekRelation,
 } from "./date-utils.js";
 import {
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  TASK_FIELD_REGISTRY,
+  preserveUnknownFields,
+  registryConflictLabels,
+  registryDialogFields,
+  registryFieldNames,
+} from "./schema-registry.js";
+import {
   CATEGORIES,
   categoryIcon,
   configureCategories,
@@ -4119,25 +4128,7 @@ function syncOvertime(task, percent) {
   }
 }
 
-const FIELD_LABELS = {
-  icon: "Icon",
-  title: "Titel",
-  notes: "Notiz",
-  day: "Tag",
-  category: "Kategorie",
-  priority: "Priorität",
-  estimate: "Dauer",
-  time: "Uhrzeit",
-  deadline: "Frist",
-  goalId: "Ziel",
-  ideaId: "Idee",
-  repeat: "Wiederholung",
-  done: "Erledigt-Status",
-  archived: "Archiv-Status",
-  seconds: "Dauer",
-  note: "Notiz",
-  date: "Tag",
-};
+const FIELD_LABELS = registryConflictLabels([TASK_FIELD_REGISTRY, IDEA_FIELD_REGISTRY, SESSION_FIELD_REGISTRY]);
 
 const COLLECTION_NOUNS = { tasks: "Aufgabe", sessions: "Zeitbuchung", ideas: "Idee", categoryDefinitions: "Kategorie" };
 
@@ -8490,8 +8481,8 @@ function undoDeleteTimeEntry() {
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["icon", "title", "notes", "nextStep", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
-const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "nextStep", "day", "category", "priority", "estimate", "time"];
+const DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "task");
+const OCCURRENCE_DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "occurrence");
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
 function dialogRecordValues(task, scope) {
@@ -10816,6 +10807,13 @@ Object.assign(window, {
   toggleFoldDayUI,
   toggleFoldPastUI,
   unfoldWeekUI,
+  TASK_FIELD_REGISTRY,
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  registryFieldNames,
+  registryConflictLabels,
+  registryDialogFields,
+  preserveUnknownFields,
 });
 
 if (freshlySeeded) {
