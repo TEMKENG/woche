@@ -72,10 +72,6 @@
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
-.task-priority + .task-clone {
-  margin-left: 0;
-}
-
 .completed-reopen {
   display: inline-flex;
   min-height: 32px;
@@ -318,6 +314,7 @@ body .view.is-entering-prev {
 .linked-task-item.is-cancelled .linked-task-title { text-decoration: line-through; opacity: .68; }
 
 .record-icon {
+  display: inline-block;
   width: 1.1em;
   height: 1.1em;
   vertical-align: -.16em;
@@ -327,7 +324,28 @@ body .view.is-entering-prev {
 .cal-chip-title .record-icon, .cal-event-title .record-icon { width: 13px; height: 13px; }
 .icon-picker { grid-column: 1 / -1; min-width: 0; font-size: .9rem; }
 .icon-picker summary { cursor: pointer; padding: .3rem 0; }
-.icon-picker input { width: min(60%, 18rem); padding: .5rem; }
+.icon-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+.icon-filter :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+@media (max-width: 540px) {
+  .icon-filter { grid-template-columns: minmax(0, 1fr) auto; }
+  .icon-filter input { grid-column: 1 / -1; }
+}
 .icon-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
@@ -338,4 +356,5 @@ body .view.is-entering-prev {
 }
 .icon-grid button { background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; min-height: 40px; cursor: pointer; }
 .icon-grid button:is(:hover, :focus-visible, [aria-pressed="true"]) { border-color: currentColor; }
+.icon-grid:not(:has(button)) { display: block; color: var(--muted); }
 .icon-grid .record-icon { margin: 0; font-size: 20px; }

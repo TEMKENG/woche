@@ -52,7 +52,17 @@ Das gewählte Ziel gliedert Aufgaben in **Eingeplant**, **Noch ohne Tag** und **
 
 Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – einschließlich erledigter und ungeplanter Aufgaben – mit einer Aufgabe pro Zeile. Bei aktivem Aufgabenfilter werden nur die Treffer kopiert. Jede Gruppe (Eingeplant, Noch ohne Tag, Erledigt) hat im Kopf eine eigene Schaltfläche **Kopieren** für genau diese Aufgaben. Falls der Browser die Zwischenablage blockiert, erscheint ein Dialog mit bereits markiertem Text zum manuellen Kopieren.
 
-## 4. Fortschritt & sicheres Löschen
+## 4. Ziele verschachteln (Unterziele & Hierarchie)
+
+Ziele lassen sich beliebig tief gliedern – etwa ein Lebensziel mit mehreren Etappenzielen und konkreten Teilschritten:
+
+- **Unterziel anlegen:** Klicke auf einer Zielkarte auf **+ Unterziel** oder wähle im Ziel-Dialog ein **Übergeordnetes Ziel**.
+- **Verschieben per Drag & Drop:** Ziehe ein Ziel in der linken Liste auf ein anderes Ziel. Beim Ziehen eines Unterziels erscheint oben zusätzlich die Ablagefläche **Auf oberste Ebene herauslösen**.
+- **Verschieben per Menü (auch auf Android):** Auf jeder Zielkarte kannst du über **Verschieben nach** ein neues Oberziel wählen oder mit **Herauslösen** auf die oberste Ebene zurückkehren.
+- **Aggregierter Fortschritt:** Ein Oberziel fasst den Fortschritt aller Aufgaben seiner Unterziele automatisch zusammen (ohne Aufgaben zählt der Anteil erreichter direkter Unterziele).
+- **Sicheres Löschen & Sync:** Zyklen werden verhindert. Beim Löschen eines Oberziels bleiben alle Unterziele und Aufgaben erhalten; die Synchronisation übernimmt die Hierarchie vollständig.
+
+## 5. Fortschritt & sicheres Löschen
 
 - **Ehrlicher Fortschritt:** Der Fortschrittsbalken (`3 von 5 Aufgaben erledigt · 60 %`) wird immer direkt aus den tatsächlich verknüpften Aufgaben berechnet – nichts kann auseinanderlaufen.
 - **Bewusste Entscheidung:** Auch wenn alle Aufgaben eines Ziels erledigt sind, bleibt der Zielstatus deine bewusste Entscheidung (*Erreicht* setzt du selbst).
@@ -62,8 +72,14 @@ Mit **Aufgabentitel kopieren** übernimmst du alle gerade sichtbaren Titel – e
 
 Mit **Cockpit** öffnest du für das gewählte Ziel eine umfassende Übersicht. Sie ist optional und verändert nichts, solange du keine Abhängigkeit bearbeitest. Details: [Zielcockpit](goal-cockpit.md).
 
+## Wiederkehrende Aufgaben im Ziel und in der Idee
+
+Unter **Wiederkehrend** erscheint jede Serie einmal mit ihrem Rhythmus, der Zahl der erledigten Termine und dem nächsten offenen Termin ab heute. Verschobene und übersprungene Termine werden berücksichtigt. Der Titel öffnet die Serie, **Nächster Termin** öffnet die einzelne Wiederholung. Mit dem Kreis erledigst du nur diesen Termin. Gibt es keinen bevorstehenden Termin, entfällt der Kreis.
+
+In Tag und Woche führt die Verknüpfung am Termin zurück zum Ziel oder zur Idee. Der Fortschritt des Ziels zählt verknüpfte Aufgaben. Einzelne Wiederholungen zählen innerhalb ihrer Serie.
+
 ## Icons wählen
 
 Im Dialog einer Idee, eines Ziels oder einer Aufgabe **Icon wählen** öffnen. Nach einem Begriff suchen, etwa „Buch“, und das Symbol auswählen. **Kein Icon** entfernt es. Beim Umwandeln einer Idee bleibt das Icon erhalten. Neue Aufgaben kopieren es einmalig; spätere Änderungen am Ziel ändern bestehende Aufgaben nicht.
 
-Die 80 Symbole sind lokal eingebettet: Google Material Symbols Outlined, `@material-symbols/svg-400` 0.31.0, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Der Lizenztext liegt in `MATERIAL-SYMBOLS-LICENSE.txt` im Repository.
+Über **Alle Kategorien** kannst du die Auswahl filtern. Suche auch nach einer der 15 Standardkategorien wie „Glaube“, „Haushalt“ oder „Finanzen“. Die 200 Symbole sind lokal eingebettet: Google Material Symbols Outlined, `@material-symbols/svg-400` 0.31.0, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Der Lizenztext liegt in `MATERIAL-SYMBOLS-LICENSE.txt` im Repository.

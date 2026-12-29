@@ -10,8 +10,8 @@ on:
       - scripts/build-bundles.mjs
       - index.html
       - styles.css
-      - serve.ps1
-      - autostart.ps1
+      - windows/serve.ps1
+      - windows/autostart.ps1
       - package.json
       - package-lock.json
       - .secretlintrc.json
@@ -42,7 +42,7 @@ jobs:
       WOCHE_BROWSER: msedge
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
-          Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit
+          Invoke-ScriptAnalyzer -Path ./windows/serve.ps1 -Severity Error -EnableExit
       - name: Run unit and Playwright tests
         run: python -m pytest tests -q
 
@@ -73,11 +73,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Prepare frontend (tauri::generate_context! needs ../dist)
         run: node scripts/prepare-frontend.mjs
-      - name: Run Rust storage tests
+      - name: Run Rust storage and phone tests
         working-directory: src-tauri
-        run: cargo test --lib storage
+        run: cargo test --lib

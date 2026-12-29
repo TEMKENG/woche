@@ -181,3 +181,146 @@
   color: var(--muted);
 }
 
+/* Tagesband mit Passform-Echo, Verfügbarkeits-Schicht, ICS & Fokus-Resonanz */
+.day-band-wrap {
+  margin: 8px 0 6px;
+}
+
+.day-band {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-strong);
+}
+
+.day-band-seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  font-size: 10px;
+  font-family: var(--mono);
+  min-width: 2px;
+}
+
+.day-band-seg.is-past {
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+
+.day-band-seg.is-busy {
+  background: color-mix(in srgb, var(--ink) 28%, var(--bg-deep));
+}
+
+.day-band-seg.is-free {
+  background: color-mix(in srgb, var(--lime) 42%, var(--surface));
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.day-band-seg.is-free:hover {
+  background: color-mix(in srgb, var(--lime) 68%, var(--surface));
+}
+
+.day-band-seg.is-free.is-active {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  background: var(--lime);
+}
+
+.day-band-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent-ink, var(--ink));
+  pointer-events: none;
+}
+
+.day-task.is-gap-fit {
+  outline: 2px solid var(--lime-deep);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--lime) 14%, var(--surface));
+}
+
+.day-task.is-gap-dim {
+  opacity: 0.45;
+}
+
+.gap-resonance-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--lime) 28%, var(--surface));
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.gap-extras {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.gap-absence-form,
+.gap-ics-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gap-extras-label {
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+
+.gap-absence-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gap-absence-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-deep);
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+}
+
+.gap-absence-remove {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.gap-ics-upload {
+  cursor: pointer;
+}
+
+.gap-ics-badge {
+  color: var(--ink-soft);
+  font-size: var(--fs-xs);
+  font-family: var(--mono);
+}
+

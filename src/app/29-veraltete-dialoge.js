@@ -9,8 +9,8 @@
    The field comparison uses the same normalisation as the merge in sync-merge.js.
    -------------------------------------------------------------------------- */
 
-const DIALOG_FIELDS = ["icon", "title", "notes", "day", "category", "priority", "estimate", "time", "deadline", "goalId", "ideaId", "repeat"];
-const OCCURRENCE_DIALOG_FIELDS = ["title", "notes", "day", "category", "priority", "estimate", "time"];
+const DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "task");
+const OCCURRENCE_DIALOG_FIELDS = registryDialogFields(TASK_FIELD_REGISTRY, "occurrence");
 
 /** The values the dialog edits, read from a stored task (occurrence or series). */
 function dialogRecordValues(task, scope) {
@@ -20,6 +20,7 @@ function dialogRecordValues(task, scope) {
   return {
     title: source.title,
     notes: source.notes || "",
+    nextStep: source.nextStep || "",
     day: source.day,
     icon: source.icon ?? null,
     category: source.category,
@@ -41,6 +42,7 @@ function dialogFormValues() {
   return {
     title: dom.taskTitle.value.trim(),
     notes: dom.taskNotes.value.trim(),
+    nextStep: dom.taskNextStep ? dom.taskNextStep.value.trim() : "",
     day: scheduled ? ui.modalDay : null,
     icon: iconValue("task"),
     category: dom.taskCategory.value,
@@ -131,7 +133,7 @@ function reconcileDialog(payload, fields) {
 
 function conflictValueText(field, value) {
   if (value === null || value === undefined || value === "") {
-    return { day: "ungeplant", notes: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
+    return { day: "ungeplant", notes: "(leer)", nextStep: "(leer)", time: "flexibel", deadline: "keine Frist", repeat: "keine Wiederholung" }[field] || "(leer)";
   }
   if (field === "day" || field === "deadline") return formatDayLong(parseISODate(value));
   if (field === "category") return (CATEGORIES[value] || CATEGORIES.sonstiges).label;
@@ -340,6 +342,7 @@ function saveTaskFromForm(event) {
   const payload = {
     title,
     notes: dom.taskNotes.value.trim(),
+    nextStep: dom.taskNextStep ? dom.taskNextStep.value.trim().slice(0, NEXT_STEP_MAX) : "",
     day: effectiveDay,
     icon: iconValue("task"),
     category: dom.taskCategory.value,
@@ -435,9 +438,9 @@ function saveTaskFromForm(event) {
 }
 
 /** Saves the form as overrides of ONE occurrence; the series stays untouched. */
-function saveOccurrenceFromForm(task, payload) {
+function applyOccurrenceFields(task, payload) {
   const series = taskSeries(task);
-  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return;
+  if (payload.day !== task.day && !moveOccurrence(task, payload.day)) return false;
   const key = task.occurrenceKey;
   const record = series.repeat.occurrences[key] || { done: false, completedAt: null, spent: 0 };
   OVERRIDE_FIELDS.forEach((field) => {
@@ -449,6 +452,11 @@ function saveOccurrenceFromForm(task, payload) {
   });
   series.repeat.occurrences[key] = record;
   if (isEmptyOccurrence(record)) delete series.repeat.occurrences[key];
+  return true;
+}
+
+function saveOccurrenceFromForm(task, payload) {
+  if (!applyOccurrenceFields(task, payload)) return;
   state.isDemo = false;
   saveState();
   closeTaskDialog();

@@ -14,7 +14,7 @@ const VIEW_ORDER = ["day", "week", "calendar", "review", "ideas", "goals"];
 const KEYBOARD_HINTS = {
   day: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Tag"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   calendar: [["N", "Neue Aufgabe"], ["← →", "Zeitraum"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
-  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
+  week: [["S", "Schnellzeile"], ["/", "Fokus-Suche"], ["F", "Tage falten"], ["M", "Verschieben"], ["I", "Idee"], ["N", "Neue Aufgabe"], ["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   review: [["← →", "Woche"], ["T", "Heute"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   ideas: [["I", "Idee parken"], ["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],
   goals: [["N", "Neue Aufgabe"], ["1 2 3 4 5 6", "Ansicht"], ["Alt+Q", "Fenster schließen"]],

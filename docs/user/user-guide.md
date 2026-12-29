@@ -47,7 +47,8 @@ flowchart LR
    Drücke `Enter` zum sofortigen Planen – oder `Strg+Enter`, wenn du zusätzlich Notizen oder eine Wiederholung eintragen möchtest.
 3. Prüfe oben im **Wochen-Wetter**, ob dein Plan realistisch ist und ob einzelne Tage überbucht sind.
    Darunter erinnert das **Wiederkehr-Gedächtnis** an Dinge, die nach deinem eigenen Rhythmus wieder anstehen, etwa Friseur, Pflanzen oder Jahrespflichten. Ein Klick auf **Einplanen** genügt.
-4. Wenn ein Tag zu voll ist, klicke auf den Tag im Wochen-Wetter, um direkt zu seiner Spalte zu springen, und nutze **Sehendes Umplanen** (Taste `M`, Verschieben-Symbol oder Ziehen mit der Maus), um Aufgaben auf einen luftigeren Tag zu legen.
+4. Wenn ein Tag zu voll ist, klicke auf den Tag im Wochen-Wetter, um direkt zu seiner Spalte zu springen, nutze den **Wochenfahrplan** (**Woche durchplanen**) oder **Sehendes Umplanen** (Taste `M`, Verschieben-Symbol oder Ziehen mit der Maus), um Aufgaben auf einen luftigeren Tag zu legen.
+5. In allen Notizfeldern (Aufgaben, Ideen, Ziele) formatiert der **Tiptap-Editor** Markdown live beim Tippen (`#` für Überschrift, `-` für Liste, `[ ]` für Checkliste, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`).
 
 ### 2. Morgens: Den Tag beginnen
 

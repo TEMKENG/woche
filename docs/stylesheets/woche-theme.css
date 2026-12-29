@@ -1,0 +1,94 @@
+/* ==========================================================================
+   woche. Zensical Theme — derived from src/styles/01-basis-und-tokens.css
+   Light: "Wochenblatt" | Dark: "Nachtausgabe"
+   ========================================================================== */
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f3efe6;
+  --md-default-bg-color--light: #fbf9f4;
+  --md-default-bg-color--lighter: #ffffff;
+  --md-default-bg-color--lightest: #f7f4ec;
+  --md-default-fg-color: #1d1c18;
+  --md-default-fg-color--light: #635e53;
+  --md-default-fg-color--lighter: #6f6a5e;
+  --md-default-fg-color--lightest: rgba(29, 28, 24, 0.11);
+
+  --md-primary-fg-color: #1d1c18;
+  --md-primary-fg-color--light: #35332c;
+  --md-primary-fg-color--dark: #100f0b;
+  --md-primary-bg-color: #fbf9f4;
+  --md-primary-bg-color--light: #f3efe6;
+
+  --md-accent-fg-color: #4f6114;
+  --md-accent-fg-color--transparent: rgba(216, 242, 107, 0.25);
+  --md-accent-bg-color: #d8f26b;
+
+  --md-code-bg-color: #ebe5d8;
+  --md-code-fg-color: #1d1c18;
+
+  --md-typeset-a-color: #4f6114;
+  --md-typeset-mark-color: rgba(216, 242, 107, 0.45);
+  --md-admonition-bg-color: #fbf9f4;
+
+  --md-text-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --md-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #16150f;
+  --md-default-bg-color--light: #1e1d16;
+  --md-default-bg-color--lighter: #27261f;
+  --md-default-bg-color--lightest: #2f2e26;
+  --md-default-fg-color: #eeeadf;
+  --md-default-fg-color--light: #c0b9ab;
+  --md-default-fg-color--lighter: #b2ab9d;
+  --md-default-fg-color--lightest: rgba(238, 234, 223, 0.14);
+
+  --md-primary-fg-color: #1e1d16;
+  --md-primary-fg-color--light: #27261f;
+  --md-primary-fg-color--dark: #100f0b;
+  --md-primary-bg-color: #eeeadf;
+  --md-primary-bg-color--light: #d6d0c2;
+
+  --md-accent-fg-color: #c9e35a;
+  --md-accent-fg-color--transparent: rgba(201, 227, 90, 0.18);
+  --md-accent-bg-color: #16150f;
+
+  --md-code-bg-color: #27261f;
+  --md-code-fg-color: #eeeadf;
+
+  --md-typeset-a-color: #d8f26b;
+  --md-typeset-mark-color: rgba(201, 227, 90, 0.25);
+  --md-admonition-bg-color: #1e1d16;
+
+  --md-text-font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --md-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.md-typeset h1,
+.md-typeset h2 {
+  font-family: "Sitka Display", "Sitka Text", Georgia, "Times New Roman", serif;
+}
+
+.md-header {
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-tabs {
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.md-typeset .mermaid,
+.md-typeset .woche-mermaid {
+  background: var(--md-default-bg-color--light);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 12px;
+  padding: 1rem;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.md-typeset .woche-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}

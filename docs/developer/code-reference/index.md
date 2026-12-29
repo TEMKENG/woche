@@ -11,5 +11,5 @@ npm run docs:api
 - [Projektdateien-Übersicht](project-files.md) – Verantwortungsbereiche zentraler Dateien
 - [JavaScript-API (`js/`)](javascript.md) – Alle Browser-Module, Exports, Signaturen und Abhängigkeiten
 - [Rust-Backend (`src-tauri/src/`)](rust.md) – Tauri-Commands, atomarer Speicher und Datenstrukturen
-- [PowerShell (`serve.ps1`, `autostart.ps1`)](powershell.md) – Lokaler HTTP-Server und Autostart-Skripte
+- [PowerShell (`windows/serve.ps1`, `windows/autostart.ps1`)](powershell.md) – Lokaler HTTP-Server und Autostart-Skripte
 - [Python-Tests & Hilfsskripte (`tests/`)](python.md) – Unit-, Playwright-, Sicherheits- und Performance-Suiten

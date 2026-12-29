@@ -19,7 +19,6 @@ Technischer Einstieg für `woche.`: native ES-Module, lokal eingebettete Validie
 | [Desktop-, Android- & Weekly-Release (Tauri v2)](desktop-mobile-release.md) | Tauri-v2-Architektur, lokaler Build für Windows/macOS/Linux/Android, Auto-Updater-Signing und wöchentlicher GitHub-Release-Workflow |
 | [Erweitern & Entwicklungsworkflow](extending-and-workflow.md) | Praxisbeispiele (neues Modul, Aufgabenfeld, Tests, Docs) sowie Branch-Konventionen, Pull Requests, Review und CHANGELOG-Pflege |
 | [Designsystem](design-system.md) | Tokens, Regeln für feste Flächen, Kopfgrammatik, Touch-Trefferflächen, Bewegung, Prüfung |
-| [Performance-Bericht](performance-report.md) | Messaufbau, Vorher/Nachher mit 1 Jahr Daten, Engpässe, Maßnahmen und offene Potenziale |
 | [Technische Einschränkungen & Befunde](technical-limitations.md) | Bekannte technische Grenzen, offene `xfail`-Befunde (`B06`–`B20`) und Architekturgrenzen |
 
 ---
@@ -27,9 +26,8 @@ Technischer Einstieg für `woche.`: native ES-Module, lokal eingebettete Validie
 ## Weitere technische Referenzen
 
 - **[CHANGELOG.md](https://github.com/TEMKENG/woche/blob/develop/CHANGELOG.md)** — chronologische Änderungshistorie mit PR-Referenzen und technischen Details
-- **[docs/feature-ideas.md](../feature-ideas.md)** — langfristiges Produktideen-Backlog mit Multi-Agent-Analysen und Bewertungsmatrizen
-- **[docs/synchronization-analysis.md](../synchronization-analysis.md)** — historische Analyse und Stufenplan der Synchronisierung (Stufen 0–3)
-- **[docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md)** — Architekturentscheidung zum Lückenlotsen
+- **[docs/feature-ideas.md](../feature-ideas.md)** — kompakter Feature-Katalog (Status, Problem, Szenarien, Innovationsmatrix)
+- **[docs/features/](../features/index.md)** — ausführliche Feature-Seiten mit Screenshots für Endanwender
 - **[tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md)** — historisches Qualitäts-Audit (Befunde B01–B22, FMEA)
 
 ---

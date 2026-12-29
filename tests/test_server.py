@@ -105,12 +105,13 @@ def test_foreign_host_header_rejected(server):
 
 
 def test_internal_files_not_served(server):
+    assert get("/windows/serve.ps1")[0] == 404
     assert get("/serve.ps1")[0] == 404
     assert get("/tests/conftest.py")[0] == 404
     assert get("/package.json")[0] == 404
 
 
-BROWSER_MODULES = ["app", "validation", "icons", "date-utils", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search", "plan-impact", "rhythm-memory", "boot-check", "bow-wave", "goals", "goal-runway", "goal-dashboard", "goal-dashboard-view", "release-check"]
+BROWSER_MODULES = ["app", "validation", "rich-editor", "icons", "date-utils", "schema-registry", "state-model", "utils", "insights", "time-entries", "quick-entry", "day-clock", "leftover-triage", "recurrence", "calendar", "free-time", "availability", "day-band", "ics-bridge", "focus-resonance", "week-plan", "focus-policy", "ideas", "deadline", "sync-merge", "shared-store", "category-search", "plan-impact", "rhythm-memory", "leporello", "boot-check", "bow-wave", "goals", "goal-runway", "goal-dashboard", "goal-dashboard-view", "release-check"]
 
 
 @pytest.mark.parametrize("name", BROWSER_MODULES)

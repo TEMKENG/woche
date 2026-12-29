@@ -28,9 +28,9 @@ Vollständige Übersicht aller relevanten Quelldateien, Skripte, Konfigurationen
 | `js/focus-policy.js` | Fokus-Regeln | Strenge Tagesbindung für den Fokusmodus (nur heutige offene Aufgaben fokussierbar). |
 | `js/category-search.js` | Kategorie- & Volltextsuche | Zerlegt `#Kategorie`-Filter und Suchwörter mit Umlaut-Faltung. |
 | `js/date-utils.js`, `js/day-clock.js`, `js/utils.js`, `js/boot-check.js` | Basis-Helfer | ISO-Datumsarithmetik, Mitternachtswechsel-Erkennung, HTML-Escaping, ID-Generator und Boot-Prüfung. |
-| `serve.ps1` | Lokaler Windows-HTTP-Server | Loopback-Server (`127.0.0.1:4173`) mit Datei-Whitelist, Sicherheitsheadern, `/api/state`, `/api/backups` und `/__shutdown`. |
-| `start.bat`, `start-hidden.vbs`, `beenden.bat`, `autostart.ps1`, `autostart-*.bat` | Windows-Launcher | Doppelklick-Start, unsichtbarer Autostart und sauberes Beenden im Browser-Modus. |
+| `windows/serve.ps1` | Lokaler Windows-HTTP-Server | Loopback-Server (`127.0.0.1:4173`) mit Datei-Whitelist, Sicherheitsheadern, `/api/state`, `/api/backups` und `/__shutdown`. |
+| `windows/start.bat`, `windows/start-hidden.vbs`, `windows/beenden.bat`, `windows/autostart.ps1`, `windows/autostart-*.bat` | Windows-Launcher | Doppelklick-Start, unsichtbarer Autostart und sauberes Beenden im Browser-Modus. |
 | `src-tauri/` | Tauri-v2-App (Desktop & Android) | Rust-Backend (`lib.rs`, `storage.rs`), `tauri.conf.json`, NSIS/WiX-Autostart-Hooks (`nsis/hooks.nsh`, `wix/autostart.wxs`) und Plattform-Icons. |
 | `scripts/prepare-frontend.mjs`, `scripts/bump-version.mjs`, `scripts/generate-api-docs.mjs` | Build- & Doku-Skripte | Frontend-Bündelung für Tauri, Single-Source-of-Truth-Versionierung und automatische API-Referenz-Generierung. |
 | `.github/workflows/quality.yml`, `.github/workflows/release.yml` | CI/CD & Weekly Release | Qualitätsprüfung (ESLint, Secretlint, PSScriptAnalyzer, pytest/Playwright, Cargo) und automatisches sonntägliches Multi-Plattform-Release. |
-| `mkdocs.yml`, `requirements-docs.txt` | Dokumentationswebsite | MkDocs-Material-Konfiguration für lokale Generierung (`mkdocs serve`, `mkdocs build --strict`). |
+| `zensical.toml`, `requirements-docs.txt` | Dokumentationswebsite | Zensical-Konfiguration für lokale Generierung (`zensical serve`, `zensical build --strict --clean`). |

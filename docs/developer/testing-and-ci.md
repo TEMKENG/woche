@@ -40,6 +40,7 @@ Alle 28 Testdateien steuern die echte App im Browser; reine JS-Module werden üb
 |---|---|
 | **Planung & Assistenten** | `test_plan_impact.py` (Sehendes Umplanen), `test_deadline.py` (Kipppunkt), `test_gap_pilot.py` (Lückenlotse), `test_triage.py`, `test_triage_collapse.py`, `test_overdue_details.py` (Weichenstellung), `test_insights.py` (Wochen-Wetter), `test_quick_entry.py` (Schnellzeile) |
 | **Kalender, Serien & Zeit** | `test_calendar.py`, `test_recurring.py`, `test_time_tracking.py`, `test_datetime.py`, `test_day_transition.py` (Mitternacht, DST, Zeitzonen via Playwright Fake-Clock) |
+| **Handyzugriff, Serien und Notizen** | `tests/test_phone_and_notes.py` mit isolierten Browserprofilen und simuliertem IPC, `cargo test --manifest-path src-tauri/Cargo.toml --lib` für die native HTTP-Sitzung und den Speicher |
 | **Fokus, Suche & Ideen** | `test_focus_today.py`, `test_focus_day_selector.py`, `test_focus_search.py`, `test_day_week_search.py`, `test_category_search.py`, `test_categories.py`, `test_ideas.py` |
 | **Sync, Server & State** | `test_sync_merge.py` (Revisionen, Grabsteine, 2-Tab-Merge), `test_dialog_concurrency.py` (Stufe 0 Konflikte), `test_shared_state.py` (`GET/PUT /api/state`, ETag/412, Sicherungen, **Edge + Chrome parallel**), `test_server.py` (Security, Whitelist, Module unter `js/`), `test_state.py` |
 | **UI, Flows & Shortcuts** | `test_flows.py`, `test_dialog_shortcut.py` (`Alt+Q` / `Esc` / Close-Guard), `test_design.py` (Layout, Kontraste, Responsivität) |

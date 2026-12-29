@@ -18,9 +18,55 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+
+- **Schema-Registry & Vorwärtskompatibilität (`js/schema-registry.js`):** Zentrale deklarative Felddefinitionen für Aufgaben, Ideen/Ziele und Zeitbuchungen (inkl. Dialogfelder, Konflikt-Labels und unverändertem Durchreichen unbekannter Felder).
+- **Verfügbarkeits-Schicht (`js/availability.js`):** Tagesrahmen pro Wochentag und Abwesenheits-Zeiträume (z. B. Urlaub) direkt im Lückenlotsen.
+- **Tagesband mit Passform-Echo (`js/day-band.js`):** Proportionales Tagesband im Lückenlotsen; Klick auf eine freie Lücke hebt passende Aufgaben hervor.
+- **ICS-Termin-Brücke (`js/ics-bridge.js`):** Lokaler Read-only-Import von `.ics`-Dateien (inkl. `DURATION`, Ganztages-Events und `DAILY`/`WEEKLY`-`RRULE`) als Lücken-Blocker.
+- **Energie- & Fokus-Resonanz (`js/focus-resonance.js`):** Deterministische Ableitung starker Fokusfenster aus eigenen Zeitbuchungen mit ruhigem Hinweis auf passenden Vorschlägen.
+
+### Changed
+
+- Controller-Module `23-ziele-system.js` (`23a`/`23b`/`23c`) und `01-zustand-speicher-kern.js` (`01a`/`01b`) für tokenoptimiertes, paralleles Arbeiten aufgeteilt (max. Teilgröße 27,1 KB statt 45,6 KB) und Symbolindex `src/INDEX.md` um `js/`-Exporte und `index.html`-Anker erweitert.
+
+### Documentation
+
+- Agenten-Restrukturierungsbericht mit Vorher/Nachher-Szenarien (`docs/developer/agent-restrukturierung-bericht.md`) sowie fünf neue Feature-Detailseiten unter `docs/features/` angelegt und Feature-Katalog aktualisiert.
+- Dokumentationsgenerator von MkDocs Material auf Zensical (`zensical.toml`) umgestellt; lokale Offline-Mermaid-Diagramme und das Wochenblatt-/Nachtausgabe-Theme bleiben erhalten.
+
+---
+
+## [0.1.3] – 2026-12-27
+
+Lokale Desktop-Version für Windows mit Ziel-Hierarchie, Tiptap-Editor und neuen Planungsassistenten.
+
+### Added
+
+- **Ziele mit Unterzielen (Hierarchie):** Ziele lassen sich beliebig tief verschachteln, per Drag & Drop oder Menü verschieben, ein-/ausklappen und wieder herauslösen; Fortschritt, Zielcockpit und Ziel-Flugbahn eines Oberziels fassen alle Unterziele zusammen.
+- **Wochenfahrplan („Woche durchplanen“):** Schlägt eine realistische Verteilung flexibler Wochenaufgaben auf freie Tage vor – einzeln oder gesammelt übernehmbar, mit Rückgängig (`js/week-plan.js`).
+- **Tagesdrehbuch („Feierabend realistisch“):** Rechnet offene Tagesaufgaben im Lückenlotsen chronologisch in freie Lücken ein und nennt den realistischen Feierabend sowie Aufgaben, die heute nicht mehr passen.
+- **Wiedereinstiegs-Zettel (`task.nextStep`):** Merkt optional nach dem Stoppen des Timers den nächsten Schritt und zeigt ihn im Fokusbereich, Lückenlotsen und in der Weichenstellung.
+- **Temporärer Handyzugriff:** Die Desktop-App gibt offene Aufgaben bei Bedarf per QR-Code für 60 Minuten im eigenen WLAN frei; Änderungen vom Handy landen direkt im gemeinsamen Speicher.
+- **Wochen-Leporello** ([`868d7c9`]): Einzelne oder vergangene Tage lassen sich im Wochenboard per Falz-Button oder `F` (`Shift+F` öffnet alle) gerätelokal auf 44 px falten; offene Spalten bieten Notiz-Vorschau, `±15m`-Schätzungs-Stepper und direkten Fokus-Start (`js/leporello.js`).
+- **200 lokale Icons:** Die Icon-Auswahl bietet 200 Offline-Symbole mit Suche nach den 15 Standardkategorien.
+- **Prioritäten, Serien & Skill:** Prioritätszeichen, verknüpfte Serien mit nächstem Termin, der Skill `cloud-geraet` sowie die Abhängigkeits-Updates aus #73 bis #75.
+
+### Changed
+
+- **Tiptap Rich-Text-Editor:** Notizfelder nutzen Tiptap mit Live-Markdown-Formatierung (`#`, `-`, `[ ]`, `**fett**`, `_kursiv_`, `~~durchgestrichen~~`), korrigierter Checklisten-Darstellung und Syntax-Platzhalter.
+- **Aufgeräumte Windows-Skripte:** Alle Windows-Start-, Beenden- und Autostart-Skripte liegen gebündelt im Ordner `windows/` mit angepassten Verweisen und aktualisierter Autostart-Verknüpfung.
+
 ### Fixed
 
-- **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt. Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.
+- **Qualitätsprüfung:** Die Tests erkennen offene Aufgaben nach dem Neuladen korrekt; Importprüfungen decken den vollständigen Datenersatz ab, und der Lückenlotse wird unabhängig von der Ladezeit geprüft.
+- **Ziel-Hierarchie & UI:** Drag & Drop in der Zielliste, Einklappen von Unterzielen, Aggregation im Zielcockpit und Ausrichtung von Tiptap-Checklisten behoben.
+
+### Documentation
+
+- `docs/feature-ideas.md` ist als kompakter Agenten-Katalog entschlackt (ohne Machbarkeitsspalte in der Innovationsmatrix), `docs/features/` enthält ausführliche Benutzerseiten mit Screenshots, und `lueckenlotse-team-entscheidung.md` sowie `synchronization-analysis.md` sind integriert und entfernt.
+- Die MkDocs-Dokumentation übernimmt die Farben der App („Wochenblatt“ / „Nachtausgabe“), rendert Mermaid-Diagramme offline im lokalen Browser und dokumentiert alle aktuellen Funktionen.
+- Veralteter `performance-report.md` und zugehörige Benchmark-Skripte/Rohdaten entfernt.
 
 ---
 
@@ -289,3 +335,4 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 [`c53db0a`]: https://github.com/TEMKENG/woche/commit/c53db0a
 [`dd7bb2f`]: https://github.com/TEMKENG/woche/commit/dd7bb2f
 [`ba29d97`]: https://github.com/TEMKENG/woche/commit/ba29d97
+[`868d7c9`]: https://github.com/TEMKENG/woche/commit/868d7c9

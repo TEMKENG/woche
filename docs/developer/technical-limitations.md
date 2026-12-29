@@ -8,7 +8,7 @@ Diese Seite dokumentiert bekannte technische Grenzen der aktuellen Architektur s
 
 | Bereich | Einschränkung / Bewusste Entscheidung |
 |---|---|
-| **Gerätegrenze (Stufe 3 offen)** | `serve.ps1` bindet ausschließlich an `127.0.0.1`. Die gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` verbindet Browser und Profile auf *einem* Windows-Rechner, nicht mehrere Geräte oder Smartphones. |
+| **Gerätegrenze (Stufe 3 offen)** | `serve.ps1` bindet ausschließlich an `127.0.0.1`. Die gemeinsame Datei `%LOCALAPPDATA%\woche\state.json` verbindet Browser und Profile auf *einem* Windows-Rechner, nicht mehrere unabhängige Installationen. Die Desktop-App kann getrennt davon einen [temporären Handyzugriff](../user/data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) starten. |
 | **Kein Live-Push zwischen Browsern** | Zwischen Tabs *desselben* Browsers wirkt das `storage`-Event sofort. Zwischen *verschiedenen* Browsern erfolgt der Abgleich per Polling (4 s bei sichtbarem Tab) sowie bei `focus`/`visibilitychange`. |
 | **Gleichzeitige Änderung desselben Felds außerhalb von Dialogen** | Z. B. gleichzeitiges Drag & Drop in zwei Browsern: Der neuere Feld-Zeitstempel gewinnt (LWW auf Feldebene) mit Hinweis; ein Rückgängig für den verworfenen Wert gibt es nur innerhalb des Aufgabendialogs. |
 | **Grabstein-TTL (90 Tage)** | Ein Browser oder ein Backup-Import älter als 90 Tage kann zwischenzeitlich gelöschte Datensätze wiederbeleben, da Grabsteine nach `TOMBSTONE_TTL_MS` ablaufen. |
@@ -38,14 +38,13 @@ Für folgende Befunde gibt es weiterhin erwartete Fehler (`xfail`):
 ### Bekannte UI-Kleinigkeiten
 - Im Dunkelmodus ist die Beschriftung **„Stoppen“** des Fokus-Buttons kontrastarm.
 - `js/app.js` enthält 5 bestehende `window.confirm`-Aufrufe (ESLint-Warnung `no-alert`).
-- ~~`renderAll()` rendert auch ausgeblendete Ansichten.~~ Behoben in `perf/app-performance-optimization`: Es wird nur die aktive Ansicht gezeichnet. `applyView()` zeichnet eine Ansicht beim Einblenden, falls sie älter ist als der letzte Render-Durchlauf. Tests, die ausgeblendetes DOM prüfen, öffnen die Ansicht (`show_view`) oder nutzen `renderAll({ allViews: true })`. Siehe [performance-report.md](performance-report.md).
-- Die Übernahme einer fremden Änderung aus dem gemeinsamen Speicher (`adoptSharedDoc`) kostet bei 1 Jahr Daten (1,2 MB) rund 720 ms am Stück. Offen, siehe [performance-report.md](performance-report.md).
+- ~~`renderAll()` rendert auch ausgeblendete Ansichten.~~ Es wird nur die aktive Ansicht gezeichnet; `applyView()` zeichnet eine Ansicht beim Einblenden nach, wenn sie älter ist als der letzte Render-Durchlauf. Tests, die ausgeblendetes DOM prüfen, öffnen die Ansicht (`show_view`) oder nutzen `renderAll({ allViews: true })`.
+- Die Übernahme einer fremden Änderung aus dem gemeinsamen Speicher (`adoptSharedDoc`) kostet bei großen Datenbeständen (1 Jahr, ~1,2 MB) noch messbar Zeit am Stück.
 
 ---
 
 ## Entscheidungs- & Planungsdokumente
 
-- [docs/synchronization-analysis.md](../synchronization-analysis.md) — detaillierte Analyse T1–T7, Optionen A–G und Umsetzungsstand
-- [docs/lueckenlotse-team-entscheidung.md](../lueckenlotse-team-entscheidung.md) — Scope-Entscheidungen zum Lückenlotsen
-- [docs/feature-ideas.md](../feature-ideas.md) — Produktideen-Backlog für künftige Erweiterungen
+- [docs/developer/persistence-and-synchronization.md](persistence-and-synchronization.md) — Sync-Stufen 0–2, Konfliktauflösung und lokale Grenzen
+- [docs/feature-ideas.md](../feature-ideas.md) — kompakter Feature-Katalog für künftige Erweiterungen
 - [tests/BERICHT.md](https://github.com/TEMKENG/woche/blob/develop/tests/BERICHT.md) — vollständiger historischer Audit-Bericht

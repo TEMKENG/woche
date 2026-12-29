@@ -6,43 +6,80 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 9799 | 27 | 0 |
+| [`js/app.js`](#jsappjs) | 11079 | 35 | 0 |
+| [`js/availability.js`](#jsavailabilityjs) | 153 | 2 | 6 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
 | [`js/category-search.js`](#jscategory-searchjs) | 90 | 1 | 5 |
 | [`js/date-utils.js`](#jsdate-utilsjs) | 140 | 1 | 23 |
+| [`js/day-band.js`](#jsday-bandjs) | 155 | 2 | 2 |
 | [`js/day-clock.js`](#jsday-clockjs) | 97 | 1 | 4 |
 | [`js/deadline.js`](#jsdeadlinejs) | 140 | 2 | 9 |
 | [`js/focus-policy.js`](#jsfocus-policyjs) | 43 | 1 | 4 |
-| [`js/free-time.js`](#jsfree-timejs) | 128 | 2 | 9 |
-| [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 540 | 4 | 3 |
-| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 460 | 1 | 11 |
-| [`js/goal-runway.js`](#jsgoal-runwayjs) | 422 | 6 | 5 |
-| [`js/goals.js`](#jsgoalsjs) | 250 | 4 | 10 |
-| [`js/icons.js`](#jsiconsjs) | 92 | 0 | 3 |
+| [`js/focus-resonance.js`](#jsfocus-resonancejs) | 252 | 0 | 4 |
+| [`js/free-time.js`](#jsfree-timejs) | 183 | 2 | 10 |
+| [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 541 | 4 | 3 |
+| [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 473 | 2 | 11 |
+| [`js/goal-runway.js`](#jsgoal-runwayjs) | 433 | 6 | 5 |
+| [`js/goals.js`](#jsgoalsjs) | 421 | 4 | 17 |
+| [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
+| [`js/ics-bridge.js`](#jsics-bridgejs) | 382 | 1 | 6 |
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
 | [`js/insights.js`](#jsinsightsjs) | 285 | 3 | 15 |
 | [`js/leftover-triage.js`](#jsleftover-triagejs) | 160 | 3 | 14 |
+| [`js/leporello.js`](#jsleporellojs) | 124 | 1 | 11 |
 | [`js/plan-impact.js`](#jsplan-impactjs) | 579 | 8 | 10 |
 | [`js/quick-entry.js`](#jsquick-entryjs) | 337 | 3 | 10 |
-| [`js/recurrence.js`](#jsrecurrencejs) | 251 | 1 | 16 |
+| [`js/recurrence.js`](#jsrecurrencejs) | 278 | 1 | 17 |
 | [`js/release-check.js`](#jsrelease-checkjs) | 56 | 0 | 5 |
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
+| [`js/rich-editor.js`](#jsrich-editorjs) | 151 | 0 | 0 |
+| [`js/schema-registry.js`](#jsschema-registryjs) | 109 | 0 | 8 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
-| [`js/state-model.js`](#jsstate-modeljs) | 524 | 6 | 22 |
-| [`js/sync-merge.js`](#jssync-mergejs) | 538 | 1 | 19 |
+| [`js/state-model.js`](#jsstate-modeljs) | 549 | 7 | 23 |
+| [`js/sync-merge.js`](#jssync-mergejs) | 566 | 1 | 19 |
 | [`js/time-entries.js`](#jstime-entriesjs) | 193 | 2 | 15 |
 | [`js/utils.js`](#jsutilsjs) | 25 | 0 | 4 |
 | [`js/validation.js`](#jsvalidationjs) | 46 | 1 | 6 |
+| [`js/week-plan.js`](#jsweek-planjs) | 139 | 3 | 1 |
 
 ---
 
 ## `js/app.js`
 
-**Abhängigkeiten:** `./validation.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`
+**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./schema-registry.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./availability.js`, `./day-band.js`, `./ics-bridge.js`, `./focus-resonance.js`, `./week-plan.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
+
+## `js/availability.js`
+
+**Abhängigkeiten:** `./free-time.js`, `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function normalizeAvailabilityProfile(raw)`
+
+Validates and normalizes a raw availability profile.
+- `weekdays`: keys "0" (So) through "6" (Sa) mapped to { start: "HH:MM", end: "HH:MM" } via normalizeFrame.
+- `absences`: entries { id, label, start, end, unavailable: true } with valid ISO dates and end >= start.
+
+#### `function resolveDayAvailability(isoDay, profile, fallbackFrame = DEFAULT_FRAME)`
+
+Resolves the effective availability for a single ISO calendar day (YYYY-MM-DD).
+Priority: matching absence (inclusive) -> weekday profile override -> fallbackFrame.
+
+#### `function loadAvailabilityProfile(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+Safely reads and normalizes the availability profile from storage.
+
+#### `function saveAvailabilityProfile(profile, storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+Normalizes and safely writes the availability profile to storage; returns the normalized profile.
+
+#### `const AVAILABILITY_STORAGE_KEY`
+
+#### `const DEFAULT_AVAILABILITY_PROFILE`
 
 ## `js/boot-check.js`
 
@@ -264,6 +301,21 @@ the Date constructor, which maps them to 19xx.
 
 #### `const MONTHS_SHORT`
 
+## `js/day-band.js`
+
+**Abhängigkeiten:** `./free-time.js`, `./state-model.js`
+
+### Öffentliche Schnittstellen
+
+#### `function formatClock(min)`
+
+Formats minutes of day (0…1440) as "HH:MM", with 1440 -> "24:00".
+
+#### `function buildDayBand({ blocks = [], gaps = [], frame = DEFAULT_FRAME, now = null, tasks = [], calibration = null, exclude = [], } = {})`
+
+Builds a proportional day band spanning [frameStart, frameEnd].
+Returns { frameStart, frameEnd, totalMinutes, nowPct, segments }.
+
 ## `js/day-clock.js`
 
 **Abhängigkeiten:** `./date-utils.js`
@@ -371,6 +423,34 @@ today, else the first open task of today, else none.
 
 Why a task cannot be focused, as a short German reason (or "" when it can).
 
+## `js/focus-resonance.js`
+
+==========================================================================
+   focus-resonance.js — Chronotype / Energy & Focus Resonance analyzer
+   Pure deterministic module without DOM access, storage, or external deps.
+
+   Learns from past tracked sessions when each task category tends to run
+   with the best focus and efficiency. Only windows with at least
+   MIN_RESONANCE_SAMPLES sessions qualify. It only informs suggestions;
+   it never modifies tasks, schedules, or schema.
+   ==========================================================================
+
+### Öffentliche Schnittstellen
+
+#### `function computeFocusResonance(tasks = [], sessions = [])`
+
+Computes per-category and overall focus resonance windows from tracked sessions.
+Returns { ready, byCategory, overallBestWindowId }.
+
+#### `function resonanceForGap(gap, task, resonance)`
+
+Checks whether a free gap overlaps a strong focus resonance window for a task.
+Returns { strong, windowId, windowLabel, score, reason }.
+
+#### `const MIN_RESONANCE_SAMPLES`
+
+#### `const RESONANCE_WINDOWS`
+
 ## `js/free-time.js`
 
 **Abhängigkeiten:** `./state-model.js`, `./insights.js`
@@ -406,6 +486,14 @@ Returns [{ task, need, fill }].
 
 Honest balance of the rest of the day: realistic need of the open
 flexible tasks vs. free minutes, and the tasks no single gap can hold.
+
+#### `function computeDayScript(gaps, tasks, { calibration = null, exclude = [] } = {})`
+
+Greedy day script ("Tagesdrehbuch / Feierabend realistisch"): plays all open
+flexible tasks into the chronological free `gaps` and estimates the realistic
+finish time or which tasks no longer fit today.
+
+Pure function: never mutates tasks or creates fixed clock blocks.
 
 #### `const DEFAULT_FRAME`
 
@@ -465,7 +553,7 @@ task builds on). They are only ever set explicitly by the user.
 Pure module: no DOM access, no storage access, no implicit clock. `todayKey`
 (YYYY-MM-DD, local) and `now` (ms) are always passed in.
 
-**Abhängigkeiten:** `./state-model.js`
+**Abhängigkeiten:** `./state-model.js`, `./goals.js`
 
 ### Öffentliche Schnittstellen
 
@@ -482,9 +570,9 @@ IDs a task builds on (empty array when none).
 True when making `prerequisiteId` a prerequisite of `taskId` would close a
 cycle (or is a self reference). Walks the existing `dependsOn` edges.
 
-#### `function parentTasks(parent, tasks)`
+#### `function parentTasks(parent, tasks, goals = null)`
 
-Tasks linked to a goal or idea record (`goalId` / `ideaId`).
+Tasks linked to a goal or idea record (`goalId` / `ideaId`), including subgoals when `goals` is provided.
 
 #### `function taskStatus(task, todayKey)`
 
@@ -521,7 +609,7 @@ are shown as `external` nodes so no edge silently disappears.
 
 Upstream (all prerequisites) and downstream (all dependents) of one node.
 
-#### `function buildDashboardModel({ parent, tasks, sessions, todayKey, now })`
+#### `function buildDashboardModel({ parent, tasks, sessions, ideas = null, todayKey, now })`
 
 Complete dashboard model for one goal or idea.
 
@@ -529,6 +617,7 @@ Complete dashboard model for one goal or idea.
 @param {object} input.parent - Goal or idea record from `state.ideas`.
 @param {Array<object>} input.tasks - All tasks (`state.tasks`).
 @param {Array<object>} input.sessions - All time bookings (`state.sessions`).
+@param {Array<object>} [input.ideas=null] - Optional `state.ideas` array for hierarchical subgoal rollup.
 @param {string} input.todayKey - Local today (YYYY-MM-DD).
 @param {number} input.now - Current time in ms.
 
@@ -557,7 +646,7 @@ Pure module: no DOM access, no storage access, no implicit clock.
 
 ### Öffentliche Schnittstellen
 
-#### `function evaluateGoalRunway(goal, tasks, context)`
+#### `function evaluateGoalRunway(goal, tasks, context, goals = null)`
 
 Evaluates a single goal in isolation against the given `PlanningContext`.
 
@@ -625,7 +714,7 @@ Filters all goal records from `state.ideas`.
 @param {Array<object>} ideas - Full `state.ideas` array.
 @returns {Array<object>} All records where `kind === "goal"`.
 
-#### `function createGoal({ id, title, notes = "", icon = null, category = null, goalStatus = "active", targetDate = null, now = Date.now(), })`
+#### `function createGoal({ id, title, notes = "", icon = null, category = null, goalStatus = "active", targetDate = null, parentGoalId = null, now = Date.now(), })`
 
 Creates a normalized goal record directly (without an intermediate idea).
 
@@ -636,6 +725,7 @@ Creates a normalized goal record directly (without an intermediate idea).
 @param {string | null} [params.category=null] - Optional category key from `CATEGORIES`.
 @param {string} [params.goalStatus="active"] - Initial goal status (`active`, `paused`, `achieved`, `archived`).
 @param {string | null} [params.targetDate=null] - Optional ISO date (`YYYY-MM-DD`).
+@param {string | null} [params.parentGoalId=null] - Optional parent goal ID for nested hierarchies.
 @param {number} [params.now=Date.now()] - Creation timestamp in ms.
 @returns {object | null} Normalized goal object or `null` if invalid.
 
@@ -661,13 +751,75 @@ Returns all tasks assigned to a specific goal, partitioned into open and done.
 @param {Array<object>} tasks - Full `state.tasks` array.
 @returns {{ open: Array<object>, done: Array<object>, all: Array<object> }} Linked tasks.
 
-#### `function computeGoalProgress(goalId, tasks)`
+#### `function goalChildren(goalId, goals)`
 
-Deterministically computes goal progress from its linked tasks.
+Returns direct child goals whose `parentGoalId` equals `goalId`.
+
+@param {string} goalId - Parent goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} Direct child goals.
+
+#### `function goalAncestors(goalId, goals)`
+
+Returns ancestor goal records from immediate parent up to root (cycle-safe).
+
+@param {string} goalId - Starting goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} Ancestor goals ordered parent → root.
+
+#### `function goalDescendants(goalId, goals)`
+
+Returns all descendant goal records at arbitrary depth (cycle-safe).
+
+@param {string} goalId - Root goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {Array<object>} All descendant goals.
+
+#### `function goalDepth(goalId, goals)`
+
+Returns the nesting depth of a goal (0 for root goals).
+
+@param {string} goalId - Goal identifier.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {number} Depth count.
+
+#### `function wouldCreateGoalCycle(goalId, targetParentId, goals)`
+
+Checks whether setting `targetParentId` as parent of `goalId` would create a cycle.
+
+@param {string} goalId - Goal being moved.
+@param {string | null} targetParentId - Proposed parent goal ID.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {boolean} `true` if invalid or cyclic.
+
+#### `function canNestGoal(goalId, targetParentId, goals)`
+
+Checks whether `goalId` can be nested under `targetParentId` (`null` means root).
+
+@param {string} goalId - Goal being moved.
+@param {string | null} targetParentId - Proposed parent goal ID or `null` for root.
+@param {Array<object>} goals - Goal records (or full `state.ideas` array).
+@returns {boolean} `true` when the move is valid.
+
+#### `function goalTreeOrder(goals, comparator = null)`
+
+Orders goals into a flat depth-first tree list for hierarchical display.
+Goals whose parent is absent from `goals` appear at root level so filtered
+subsets remain visible.
+
+@param {Array<object>} goals - Goal records to order.
+@param {((a: object, b: object) => number) | null} [comparator=null] - Optional sibling comparator.
+@returns {Array<{ goal: object, depth: number, childCount: number }>} Flattened tree entries.
+
+#### `function computeGoalProgress(goalId, tasks, goals = null)`
+
+Deterministically computes goal progress from its linked tasks and, when
+`goals` is provided, aggregates progress across all nested subgoals.
 Never persisted on the goal itself so progress can never drift out of sync.
 
 @param {string} goalId - Target goal identifier.
 @param {Array<object>} tasks - Full `state.tasks` array.
+@param {Array<object> | null} [goals=null] - Optional goal list for hierarchical rollup.
 @returns {{ total: number, done: number, open: number, percent: number }} Progress summary.
 
 #### `function filterGoals(goals, { status = "all", query = "" } = {})`
@@ -704,6 +856,24 @@ Produces prefill fields for the task dialog when creating a task from a goal.
 #### `const ICONS`
 
 #### `const ICON_KEYS`
+
+## `js/ics-bridge.js`
+
+**Abhängigkeiten:** `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function parseIcs(text)`
+
+#### `function icsBlocksForDay(isoDay, events = [])`
+
+#### `function loadIcsEvents(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `function saveIcsEvents(events, storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `function clearIcsEvents(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `const ICS_STORAGE_KEY`
 
 ## `js/ideas.js`
 
@@ -876,6 +1046,53 @@ Whole days since the task was created (local calendar), at least 0.
 
 #### `const MAX_DEFERRALS`
 
+## `js/leporello.js`
+
+**Abhängigkeiten:** `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function normalizeFoldedDays(raw)`
+
+Normalizes a list of folded ISO day keys: keeps valid dates, deduplicates
+while preserving the most recent entry at the end, and caps at MAX_FOLDED_DAYS.
+
+#### `function pastDaysInWeek(weekDayKeys, todayKey)`
+
+Returns all ISO day keys in the given week strictly before todayKey.
+
+#### `function visibleFoldedDays(foldedDays, weekDayKeys)`
+
+Returns the subset of weekDayKeys that should render folded, ensuring at
+least one day of the week always remains open.
+
+#### `function toggleFoldDay(foldedDays, dayKey, weekDayKeys = [])`
+
+Toggles a single day key in foldedDays while keeping at least one day open.
+
+#### `function toggleFoldPast(foldedDays, weekDayKeys, todayKey)`
+
+Folds all past days in the visible week if any foldable past day is open,
+otherwise unfolds all past days of that week. Keeps at least one day open.
+
+#### `function unfoldWeek(foldedDays, weekDayKeys)`
+
+Unfolds every day belonging to the given week.
+
+#### `function boardGridTemplate(weekDayKeys, foldedSet, options = {})`
+
+Builds the CSS grid-template-columns string for the 7-day board.
+
+#### `function clampEstimateStep(currentMinutes, deltaMinutes)`
+
+Steps a task estimate in minutes and clamps it to valid bounds.
+
+#### `const MAX_FOLDED_DAYS`
+
+#### `const MIN_ESTIMATE_MINUTES`
+
+#### `const MAX_ESTIMATE_MINUTES`
+
 ## `js/plan-impact.js`
 
 **Abhängigkeiten:** `./state-model.js`, `./date-utils.js`, `./calendar.js`, `./free-time.js`, `./insights.js`, `./deadline.js`, `./leftover-triage.js`, `./recurrence.js`
@@ -1004,6 +1221,10 @@ still appear when they carry history (done or booked time).
 
 First occurrence key on or after `fromKey` (within a year), or null.
 
+#### `function nextOpenOccurrence(series, fromKey)`
+
+First open occurrence by effective day, including moves across the series boundary.
+
 #### `function describeRuleShort(rule)`
 
 Short German label for badges: "Täglich", "Mo + Fr", "Alle 2 Wo · Di", "Monatlich 15."
@@ -1128,6 +1349,50 @@ Categories whose one-off tasks are typically yearly obligations worth an echo.
 
 User-facing texts of the feature in one place (the app is German-only today).
 
+## `js/rich-editor.js`
+
+! Generated from src/rich-editor.js — npm run build. Includes Tiptap (MIT).
+
+*Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
+
+## `js/schema-registry.js`
+
+==========================================================================
+   schema-registry.js — Zentrale Schema-Registry & Vorwärtskompatibilität
+   Deklarative Beschreibung aller bekannten Felder für Aufgaben, Ideen/Ziele
+   und Zeitbuchungen. Dient als Single Source of Truth für Feldlisten,
+   Dialogfelder, Konflikt-Labels und das unveränderte Durchreichen unbekannter
+   Felder künftiger Versionen (Forward Compatibility).
+   Reine Funktionen ohne DOM-Zugriff.
+   ==========================================================================
+
+### Öffentliche Schnittstellen
+
+#### `function registryFieldNames(registry, extra = [])`
+
+Set aller bekannten Feldnamen einer Registry (optional inkl. Zusatzfelder).
+
+#### `function registryConflictLabels(registries = [TASK_FIELD_REGISTRY, IDEA_FIELD_REGISTRY, SESSION_FIELD_REGISTRY])`
+
+Konflikt-Labels als flaches Dictionary (Feldname -> deutsche Bezeichnung).
+
+#### `function registryDialogFields(registry, scope = "task")`
+
+Feldliste für Dialog-Abgleich (`dialog` oder `occurrenceDialog`).
+
+#### `function preserveUnknownFields(clean, raw, registry, extra = [])`
+
+Reicht unbekannte Felder künftiger Schema-Versionen unverändert durch
+(Forward Compatibility), ohne bekannte Felder zu überschreiben.
+
+#### `const TASK_FIELD_REGISTRY`
+
+#### `const VIRTUAL_OCCURRENCE_FIELDS`
+
+#### `const IDEA_FIELD_REGISTRY`
+
+#### `const SESSION_FIELD_REGISTRY`
+
 ## `js/shared-store.js`
 
 ==========================================================================
@@ -1149,7 +1414,7 @@ Results:
 
 ## `js/state-model.js`
 
-**Abhängigkeiten:** `./validation.js`, `./date-utils.js`, `./recurrence.js`, `./time-entries.js`, `./utils.js`, `./sync-merge.js`
+**Abhängigkeiten:** `./validation.js`, `./date-utils.js`, `./recurrence.js`, `./time-entries.js`, `./utils.js`, `./sync-merge.js`, `./schema-registry.js`
 
 ### Öffentliche Schnittstellen
 
@@ -1207,6 +1472,8 @@ display catalog. Renaming never rewrites task or occurrence assignments.
 #### `const IDEA_TITLE_MAX`
 
 #### `const IDEA_NOTES_MAX`
+
+#### `const NEXT_STEP_MAX`
 
 #### `const IDEA_LIMIT`
 
@@ -1386,4 +1653,31 @@ Quelle für Signaturen und Zeilenzahl: `src/validation.js`.
 #### `const ideaSchema`
 
 #### `const sessionSchema`
+
+## `js/week-plan.js`
+
+@module week-plan
+@description Pure domain logic for the "Wochenfahrplan" ("Woche durchplanen").
+
+Proposes a realistic redistribution of open, single, flexible tasks across
+the remaining days of the visible week based on real free gap minutes from
+`planningContext`, respecting deadlines and priorities. Only proposes day
+changes (`task.day`), never fixed start times.
+
+Pure module: no DOM access, no storage access.
+
+**Abhängigkeiten:** `./state-model.js`, `./free-time.js`, `./plan-impact.js`
+
+### Öffentliche Schnittstellen
+
+#### `function buildWeekPlan({ tasks = [], weekDays = [], todayKey, planningContext = null })`
+
+Computes a deterministic week schedule proposal across `weekDays`.
+
+@param {object} input - Planning input.
+@param {Array<object>} input.tasks - All tasks in state.
+@param {Array<string>} input.weekDays - ISO date strings (YYYY-MM-DD) for the visible week.
+@param {string} input.todayKey - Local today ISO date string.
+@param {object} [input.planningContext] - Shared `buildPlanningContext()` output.
+@returns {{ moves: Array<object>, unplaced: Array<object>, keptCount: number, totalFlexible: number }} Proposal.
 

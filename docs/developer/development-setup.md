@@ -8,7 +8,7 @@ Zum Starten reichen die eingecheckten Browserdateien. Nach Änderungen an `src/`
 
 | Werkzeug | Zweck |
 |---|---|
-| **Windows + PowerShell 5.1** (oder PowerShell 7) | Ausführen des lokalen Servers `serve.ps1` |
+| **Windows + PowerShell 5.1** (oder PowerShell 7) | Ausführen des lokalen Servers `windows/serve.ps1` |
 | **Microsoft Edge** (oder **Google Chrome**) | Browser-Tests über Playwright (kein separater Browser-Download nötig) |
 | **Node.js** (empfohlen v20+; CI nutzt v26) | Frontend-Build, API-Referenz, ESLint (`npm run lint`) und Secretlint (`npm run secret-scan`) |
 | **Python 3.12+** | `pytest`, Playwright, `audit.py`, `readme_screenshots.py` |
@@ -35,11 +35,11 @@ Im Projektordner mit demselben Python-Interpreter installieren und starten:
 ```powershell
 python -m pip install -r requirements-docs.txt
 npm run docs:api
-python -m mkdocs build --strict
-python -m mkdocs serve
+zensical build --strict --clean
+zensical serve
 ```
 
-Die Vorschau läuft unter [localhost:8000](http://127.0.0.1:8000/). Mit `Strg+C` beenden. Ist der Port belegt, `python -m mkdocs serve -a 127.0.0.1:8001` verwenden. Markdown wird automatisch neu geladen; nach Codeänderungen die Referenz erneut erzeugen.
+Die Vorschau läuft unter [localhost:8000](http://127.0.0.1:8000/). Mit `Strg+C` beenden. Ist der Port belegt, `zensical serve -a 127.0.0.1:8001` verwenden. Markdown wird automatisch neu geladen; nach Codeänderungen die Referenz erneut erzeugen.
 
 ### Weitere Werkzeuge
 
@@ -55,10 +55,10 @@ Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
 
 ```powershell
 # Standardstart auf http://127.0.0.1:4173/ (öffnet Browser)
-.\start.bat
+.\windows\start.bat
 
 # Ohne Browserfenster oder auf anderem Port
-powershell -NoProfile -ExecutionPolicy Bypass -File .\serve.ps1 -Port 4173 -NoBrowser
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\serve.ps1 -Port 4173 -NoBrowser
 ```
 
 ### Relevante Umgebungsvariablen
@@ -83,7 +83,7 @@ npm run lint
 npm run secret-scan
 
 # PowerShell-Statikanalyse
-Invoke-ScriptAnalyzer -Path ./serve.ps1 -Severity Error -EnableExit
+Invoke-ScriptAnalyzer -Path ./windows/serve.ps1 -Severity Error -EnableExit
 
 # Gesamte Testsuite (rund 520+ Tests)
 python -m pytest tests -q

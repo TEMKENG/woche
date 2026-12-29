@@ -1,4 +1,5 @@
 import { importSource, taskSchema, ideaSchema, sessionSchema, ID_PATTERN } from "./validation.js";
+import { mountTiptapEditor, renderRichMarkdown } from "./rich-editor.js";
 import { ICONS, renderIcon } from "./icons.js";
 import { findNewerRelease } from "./release-check.js";
 import {
@@ -26,6 +27,15 @@ import {
   weekRelation as getWeekRelation,
 } from "./date-utils.js";
 import {
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  TASK_FIELD_REGISTRY,
+  preserveUnknownFields,
+  registryConflictLabels,
+  registryDialogFields,
+  registryFieldNames,
+} from "./schema-registry.js";
+import {
   CATEGORIES,
   categoryIcon,
   configureCategories,
@@ -33,6 +43,7 @@ import {
   createEmptyState,
   createSeedState,
   normalizeState,
+  NEXT_STEP_MAX,
   isCancelled, isSettled, isOpen,
 } from "./state-model.js";
 import { clamp, escapeHtml, uid } from "./utils.js";
@@ -68,6 +79,7 @@ import {
   timeToMinutes,
 } from "./calendar.js";
 import {
+  computeDayScript,
   computeGaps,
   dayBalance,
   DEFAULT_FRAME,
@@ -76,6 +88,30 @@ import {
   suggestForGap,
 } from "./free-time.js";
 import {
+  AVAILABILITY_STORAGE_KEY,
+  DEFAULT_AVAILABILITY_PROFILE,
+  loadAvailabilityProfile,
+  normalizeAvailabilityProfile,
+  resolveDayAvailability,
+  saveAvailabilityProfile,
+} from "./availability.js";
+import { buildDayBand } from "./day-band.js";
+import {
+  ICS_STORAGE_KEY,
+  clearIcsEvents,
+  icsBlocksForDay,
+  loadIcsEvents,
+  parseIcs,
+  saveIcsEvents,
+} from "./ics-bridge.js";
+import {
+  MIN_RESONANCE_SAMPLES,
+  RESONANCE_WINDOWS,
+  computeFocusResonance,
+  resonanceForGap,
+} from "./focus-resonance.js";
+import { buildWeekPlan } from "./week-plan.js";
+import {
   describeRule,
   describeRuleShort,
   expandSeries,
@@ -83,6 +119,7 @@ import {
   isEmptyOccurrence,
   isoWeekday,
   nextOccurrenceKey,
+  nextOpenOccurrence,
   normalizeRule,
   OVERRIDE_FIELDS,
   ruleKeys,
@@ -109,17 +146,24 @@ import {
 } from "./deadline.js";
 import { createIdea, filterIdeas, ideaTasks, markConverted, parseIdeaText, partitionIdeas, taskDraftFromIdea } from "./ideas.js";
 import {
+  canNestGoal,
   computeGoalProgress,
   convertIdeaToGoal,
   createGoal,
   filterGoals,
   GOAL_STATUSES,
+  goalAncestors,
+  goalChildren,
+  goalDepth,
+  goalDescendants,
   goalsFromIdeas,
   goalTasks,
+  goalTreeOrder,
   isGoal,
   isPlainIdea,
   sortGoals,
   taskDraftFromGoal,
+  wouldCreateGoalCycle,
 } from "./goals.js";
 import {
   collectUnscheduledPool,
@@ -169,4 +213,14 @@ import {
   suggestBestAlternative,
 } from "./plan-impact.js";
 import { findWaveBreakers, simulateBowWave } from "./bow-wave.js";
+import {
+  boardGridTemplate,
+  clampEstimateStep,
+  normalizeFoldedDays,
+  pastDaysInWeek,
+  toggleFoldDay,
+  toggleFoldPast,
+  unfoldWeek,
+  visibleFoldedDays,
+} from "./leporello.js";
 

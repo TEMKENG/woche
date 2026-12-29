@@ -398,6 +398,9 @@ function clearDayStripDragImpact() {
 
 function jumpToWeekDay(dayKey) {
   if (!isISODate(dayKey)) return;
+  if (ui.foldedDays.includes(dayKey)) {
+    toggleFoldDayUI(dayKey);
+  }
   const column = dom.board.querySelector(`.day-col[data-day="${dayKey}"]`);
   if (!column) return;
   column.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest", inline: "center" });

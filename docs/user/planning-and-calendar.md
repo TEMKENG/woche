@@ -35,6 +35,14 @@ Archivierte Kategorien bleiben an bisherigen Einträgen sichtbar, können aber n
 
 ![Aufgabendialog mit Frist, Kipppunkt und realistischer Dauer](assets/screenshots/task-dialog.png)
 
+Die Zeichen **↑ Hoch**, **= Normal** und **↓ Niedrig** helfen beim Überfliegen. In der Tages- und Wochenansicht stehen die Wörter neben den Zeichen. Der Kalender verwendet die kürzeren Zeichen. Bei flexiblen Aufgaben hat die höhere Priorität Vorrang. Feste Uhrzeiten bleiben an ihrem Platz.
+
+### Notizen formatieren
+
+Markiere Text in einer Aufgabe, Idee oder Zielbeschreibung und wähle **B** für fett, **I** für kursiv oder **S** zum Durchstreichen. **Liste** setzt Aufzählungszeichen vor die markierten Zeilen. **Vorschau** zeigt das Ergebnis beim Schreiben. Tastaturkürzel sind `Strg+B` und `Strg+I` (auf dem Mac mit der Befehlstaste).
+
+Auch beim Tippen kannst du `**fett**`, `_kursiv_`, `~~gestrichen~~` und `- Punkt` am Zeilenanfang verwenden. Die Zeichen zählen zum Limit von 500 Zeichen und bleiben beim Export erhalten. HTML wird als Text angezeigt.
+
 ### Die 15 Kategorien
 
 Jede Kategorie hat ein eigenes Symbol und eine eigene Farbe:
@@ -118,6 +126,18 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - **Ziehen mit Live-Vorschau:** Im Wochenboard zeigt jede Tagesspalte eine feine Auslastungslinie; beim Ziehen einer Karte leuchten alle 7 Spalten mit ihrem Live-Status auf und schraffieren Tage nach einer Frist. In der Tagesansicht kannst du offene Aufgaben direkt nach oben auf den 7-Tage-Streifen ziehen.
 - **Im Aufgabendialog:** Wenn du Tag, Uhrzeit, Dauer, Kategorie oder Frist änderst, zeigt eine ruhige Zeile direkt unter dem Tag sofort die Auswirkung – bei Konflikten mit 1-Klick-Knopf auf den besten Alternativtag.
 
+---
+
+## Wochen-Leporello: Tage falten und mehr Details sehen
+
+**Welches Problem es löst:** Ab der Wochenmitte belegen vergangene Tage im 7-Spalten-Wochenboard viel Platz, während die restlichen Tage der Woche eng bleiben.
+
+**Bedienung:**
+- Klicke auf den **Pfeil-Knopf im Spaltenkopf** eines Tages (oder drücke **`F`** bzw. klicke auf **„Vergangene falten“**), um vergangene bzw. einzelne Tage auf eine schmale Papier-Falz einzuklappen. Mit **`Shift` + `F`** (oder einem Klick auf die gefaltete Spalte) entfaltest du sie wieder. Mindestens ein Tag der Woche bleibt immer offen.
+- **Aktives Ablageziel:** Auch gefaltete Tage bleiben volle Drag-and-Drop-Ziele inklusive Live-Auswirkungs-Vorschau beim Ziehen. Ein Klick auf einen Tag im **Wochen-Wetter** entfaltet die Zielspalte automatisch.
+- **Semantischer Zoom:** Dehnen sich offene Spalten durch das Falten auf mehr Breite aus, zeigen Aufgabenkarten automatisch die erste Notizzeile sowie kompakte **`−15m` / `+15m`**-Schätzungs-Knöpfe (mit Rückgängig) und für heutige Aufgaben einen direkten **Fokus**-Knopf.
+- Die Faltung wird rein gerätelokal gespeichert und beeinflusst keine anderen Geräte oder Synchronisationen.
+
 **Einschränkungen:** Frist-Dominoeffekte werden wie der Kipppunkt bis zu 21 Tage im Voraus geprüft. `woche.` bevormundet dich nie: Du kannst eine Aufgabe trotz Warnung bewusst auf jeden gewünschten Tag legen.
 
 ---
@@ -149,8 +169,22 @@ Im Aufgabendialog unter **Wiederholung** kannst du Aufgaben wiederkehrend anlege
 - Er schlägt bis zu drei flexible Aufgaben von heute vor, die realistisch (mit deinem Zeitfaktor) in die nächste Lücke passen – wichtige und oft gewanderte Aufgaben zuerst.
 - Ein Klick auf einen Vorschlag wählt die Aufgabe im Fokus aus; der Timer startet erst auf deinen Klick.
 - Unten steht eine ehrliche Tagesbilanz (*„Flexibel offen ≈ … frei ≈ …“*) und welche Aufgabe in keine einzelne Lücke passt.
+- Das **Tagesdrehbuch** rechnet deine offenen flexiblen Aufgaben chronologisch in die Lücken ein und nennt dir den realistischen Feierabend bzw. Aufgaben, die heute nicht mehr passen. Über **Reihenfolge ansehen** wählst du einzelne Schritte direkt für den Fokus aus.
 
 **Einschränkungen:** Erscheint für heute und kommende Tage (vergangene Tage blenden ihn aus). Ein laufender Timer zählt bis zu seinem realistischen Ende als belegt.
+
+---
+
+## Wochenfahrplan: Woche realistisch durchplanen
+
+- Klicke in der Wochenansicht auf **Woche durchplanen**, um einen unverbindlichen Verteilungsvorschlag für alle offenen, flexiblen Einzelaufgaben dieser Woche zu erhalten.
+- Fristaufgaben werden zuerst eingeplant; überbuchte Tage werden auf luftigere Tage entlastet. Es ändert sich ausschließlich der Tag (`task.day`), niemals eine feste Uhrzeit.
+- Übernimm Vorschläge einzeln oder gesammelt über **Alle übernehmen** (mit *Rückgängig*).
+
+## Wiedereinstiegs-Zettel: Nach Unterbrechungen sofort weitermachen
+
+- Wenn du den Fokus-Timer nach echter Arbeitszeit stoppst, ohne die Aufgabe abzuschließen, kannst du in einer nicht-modalen Zeile optional **Weiter bei …** notieren (z. B. *„Belege Nov fehlen“*).
+- Der Hinweis erscheint anschließend im Fokusbereich, im Lückenlotsen, in der Weichenstellung und im Aufgabendialog.
 
 ---
 

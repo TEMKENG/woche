@@ -2,7 +2,7 @@
 
 **Ein ruhiger, lokaler Wochen-Tracker für alles, was du vorhast, und alles, was du geschafft hast.**
 
-`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build zum Starten – alle Daten bleiben auf deinem Computer und stehen dort allen Browsern über eine gemeinsame lokale Datei zur Verfügung.
+`woche.` plant deine Woche auf einem Blatt, lernt aus deinen eigenen Zeitbuchungen, wie lange Aufgaben wirklich dauern, und zeigt dir ehrlich, ob dein Plan aufgeht. Kein Konto, keine Cloud, keine KI-Abhängigkeit, kein Build zum Starten – der Plan liegt lokal auf deinem Computer und steht dort allen Browsern über eine gemeinsame Datei zur Verfügung. Die Desktop-App kann offene Aufgaben für 15 Minuten über einen [QR-Code im eigenen WLAN](docs/user/data-backup-and-restore.md#aufgaben-am-handy-bearbeiten) freigeben.
 
 ![Tagesansicht von woche. mit Fokus-Timer, Tagesleiste, Schnellzeile und Lückenlotse](docs/user/assets/screenshots/day-view.png)
 
@@ -23,7 +23,7 @@ Klassische To-do-Listen kennen nur „offen“ und „erledigt“. `woche.` tren
 
 ## Technologien in Kurzform
 
-HTML5 · CSS3 (Custom Properties, Hell/Dunkel) · Vanilla JavaScript (native ES-Module unter `js/`, ohne Frontend-Bundler) · **Tauri v2** (Rust-Backend für Desktop & Android) · lokaler PowerShell-Server (`serve.ps1`) · `localStorage` + gemeinsame lokale JSON-Datei mit feldbasiertem Merge · pytest + Playwright, Cargo Tests, ESLint, Secretlint, PSScriptAnalyzer.
+HTML5 · CSS3 (Custom Properties, Hell/Dunkel) · Vanilla JavaScript (native ES-Module unter `js/`, ohne Frontend-Bundler) · **Tauri v2** (Rust-Backend für Desktop & Android) · lokaler PowerShell-Server (`windows/serve.ps1`) · `localStorage` + gemeinsame lokale JSON-Datei mit feldbasiertem Merge · pytest + Playwright, Cargo Tests, ESLint, Secretlint, PSScriptAnalyzer.
 
 ---
 
@@ -55,12 +55,12 @@ Hier findest du die technische Architektur, das Datenmodell, die Synchronisierun
 - [Desktop-, Android- & Weekly-Release (Tauri v2)](docs/developer/desktop-mobile-release.md)
 - [Änderungsprotokoll (`CHANGELOG.md`)](CHANGELOG.md)
 
-### Dokumentationswebsite lokal starten (MkDocs Material)
+### Dokumentationswebsite lokal starten (Zensical)
 
 Im Projektordner einmalig `python -m pip install -r requirements-docs.txt` ausführen. Für die Vorschau der vorhandenen Seiten genügt danach:
 
 ```powershell
-python -m mkdocs serve
+zensical serve
 ```
 
 [http://127.0.0.1:8000/](http://127.0.0.1:8000/) öffnen. Änderungen an Markdown-Dateien lädt der Browser automatisch nach. Mit `Strg+C` beenden.
@@ -70,7 +70,7 @@ Nach Codeänderungen die [Referenz](docs/developer/code-reference/index.md) aktu
 ```powershell
 npm run build
 npm run docs:api
-python -m mkdocs build --strict
+zensical build --strict --clean
 ```
 
 Der [Doku-Workflow](.github/workflows/docs.yml) erzeugt die API-Referenz vor dem Build neu. Pull Requests prüfen die Website, veröffentlichen sie aber nicht. Relevante Pushes auf `develop` und manuelle Läufe auf `develop` veröffentlichen die Website auf GitHub Pages.

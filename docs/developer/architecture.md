@@ -11,8 +11,9 @@
 | Oberfläche | Semantisches HTML5 (`<dialog>`), CSS3 (Custom Properties, `color-mix`, Hell-/Dunkelmodus), inline SVG-Sprite |
 | Anwendungslogik | Vanilla JavaScript (ES2022-Module unter `js/`), kein UI-Framework, esbuild nur für Zod Mini und die Schemas |
 | Persistenz | `localStorage` (`woche.tracker.v1` gemeinsames Dokument, `woche.device.v1` gerätelokaler Laufzustand), lokale Datei `%LOCALAPPDATA%\woche\state.json`, JSON-Export/-Import |
-| Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `serve.ps1` (`js/shared-store.js`) |
-| Lokaler Server | `serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
+| Synchronisierung | Feld- & instanzgenaue Zeitstempel (`meta`), Grabsteine (`tombstones`), konvergenter Merge (`js/sync-merge.js`), ETag/`If-Match` gegen `windows/serve.ps1` (`js/shared-store.js`) |
+| Handyzugriff | Desktop-Tauri startet auf Wunsch `src-tauri/src/phone.rs` mit Axum, Tokio und einem lokal erzeugten QR-Code. [Ablauf und Grenzen](persistence-and-synchronization.md#handyzugriff) |
+| Lokaler Server | `windows/serve.ps1` (Windows PowerShell 5.1+ / `.NET TcpListener`), Loopback-only (`127.0.0.1`), Asset-Whitelist, Sicherheitsheader, Zustands- & Backup-API |
 | Qualitätssicherung | ESLint, Secretlint, PSScriptAnalyzer, pytest + Playwright (Edge/Chrome), axe-core |
 
 ---
@@ -24,7 +25,7 @@ flowchart LR
   subgraph Browser
     UI["index.html + styles.css"]
     APP["js/app.js<br/>Controller: Rendering, Dialoge,<br/>Timer, Persistenz, Events"]
-    subgraph Reine Module ohne DOM
+    subgraph MOD["Reine Module ohne DOM"]
       SM["js/state-model.js<br/>Schema, Normalisierung, Seed"]
       TE["js/time-entries.js<br/>Buchungen, Tagesaufteilung"]
       IN["js/insights.js<br/>Zeitfaktor, Kapazität, Prognose"]
@@ -32,11 +33,13 @@ flowchart LR
       QE["js/quick-entry.js<br/>Satz-Parser, Kategorievorschlag"]
       DC["js/day-clock.js<br/>Tageswechsel"]
       RC["js/recurrence.js / calendar.js<br/>Serien, feste Termine, Layout"]
-      FT["js/free-time.js<br/>Lückenlotse"]
+      FT["js/free-time.js<br/>Lückenlotse & Tagesdrehbuch"]
+      WP["js/week-plan.js<br/>Wochenfahrplan"]
       DL["js/deadline.js<br/>Kipppunkt"]
       PI["js/plan-impact.js<br/>Sehendes Umplanen"]
       FP["js/focus-policy.js<br/>Fokus nur heute"]
       ID["js/ideas.js<br/>Ideen-Inbox"]
+      GL["js/goals.js<br/>Ziele & Hierarchie"]
       CS["js/category-search.js<br/>#Kategorie finden"]
       RM["js/rhythm-memory.js<br/>Wiederkehr-Gedächtnis"]
       SY["js/sync-merge.js<br/>Revisionen, Grabsteine, Merge"]
@@ -45,21 +48,22 @@ flowchart LR
     ST["js/shared-store.js<br/>GET/PUT /api/state"]
     LS[("localStorage<br/>Offline-Zwischenspeicher")]
   end
-  SRV["serve.ps1<br/>127.0.0.1:4173"]
-  FILE[("%LOCALAPPDATA%\woche\state.json<br/>+ backups/")]
+  SRV["windows/serve.ps1<br/>127.0.0.1:4173"]
+  FILE[("state.json + backups/")]
 
-  SRV -- statische Dateien aus js/ --> UI
+  SRV -- "statische Dateien aus js/" --> UI
   UI --> APP
-  APP --> SM & TE & IN & LT & QE & DC & RC & FT & DL & PI & FP & ID & CS & SY & RM
+  APP --> SM & TE & IN & LT & QE & DC & RC & FT & WP & DL & PI & FP & ID & GL & CS & SY & RM
   RM --> QE & RC
   LT --> IN
   DL --> FT & IN
+  WP --> FT & PI
   PI --> FT & IN & DL & RC & LT
   ID --> QE & CS
   QE --> CS
-  APP <-- "storage-Ereignis, Merge" --> LS
+  APP <-->|"storage-Ereignis, Merge"| LS
   APP --> ST
-  ST <-- "ETag / If-Match, 412 → Merge" --> SRV
+  ST <-->|"ETag / If-Match, 412 → Merge"| SRV
   SRV <--> FILE
   APP -- "POST /__shutdown" --> SRV
 ```
@@ -113,16 +117,15 @@ js/                                Native ES-Module
   day-clock.js                     Automatischer Tageswechsel über Mitternacht
   date-utils.js                    Kalender-, ISO-Wochen- und Formatierungsfunktionen
   utils.js                         escapeHtml, clamp, uid
-serve.ps1                          Lokaler HTTP-Server: Whitelist, Sicherheitsheader, Zustands- & Backup-API
-start.bat / start-hidden.vbs       Sichtbarer bzw. unsichtbarer Starter für Windows
-autostart.ps1 / autostart-*.bat    Autostart-Verwaltung unter Windows
-beenden.bat / beenden.ps1          Sauberes Beenden des lokalen Servers
+windows/serve.ps1                  Lokaler HTTP-Server: Whitelist, Sicherheitsheader, Zustands- & Backup-API
+windows/start.bat / start-hidden.vbs  Sichtbarer bzw. unsichtbarer Starter für Windows
+windows/autostart.ps1 / autostart-*.bat  Autostart-Verwaltung unter Windows
+windows/beenden.bat / beenden.ps1  Sauberes Beenden des lokalen Servers
 docs/
   user/                            Benutzerdokumentation + assets/screenshots/
   developer/                       Entwicklerdokumentation
-  feature-ideas.md                 Multi-Agent-Produktideen-Backlog
-  synchronization-analysis.md      Historische Sync-Analyse (Stufen 0–3)
-  lueckenlotse-team-entscheidung.md Architekturentscheidung Lückenlotse
+  feature-ideas.md                 Kompakter Feature-Katalog für Agenten
+  features/                        Ausführliche User-Feature-Seiten mit Screenshots
 tests/                             pytest + Playwright-Suite (28 Testdateien), ESLint-Config, Audit, Screenshot-Skript
 .github/                           CI-Workflow (quality.yml) und Dependabot
 ```

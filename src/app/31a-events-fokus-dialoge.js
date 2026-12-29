@@ -123,6 +123,34 @@ dom.board.addEventListener("click", (event) => {
     return;
   }
 
+  const foldButton = event.target.closest("[data-fold-day]");
+  if (foldButton) {
+    event.stopPropagation();
+    toggleFoldDayUI(foldButton.dataset.foldDay);
+    return;
+  }
+
+  const stepButton = event.target.closest("[data-step-estimate]");
+  if (stepButton) {
+    event.stopPropagation();
+    adjustTaskEstimateStep(stepButton.dataset.stepEstimate, Number(stepButton.dataset.stepDelta));
+    return;
+  }
+
+  const quickFocusButton = event.target.closest("[data-quick-focus]");
+  if (quickFocusButton) {
+    event.stopPropagation();
+    const focusTask = taskById(quickFocusButton.dataset.quickFocus);
+    if (focusTask) activateFocusTask(focusTask);
+    return;
+  }
+
+  const foldedCol = event.target.closest(".day-col.is-folded");
+  if (foldedCol && !event.target.closest("button")) {
+    toggleFoldDayUI(foldedCol.dataset.day);
+    return;
+  }
+
   const addButton = event.target.closest("[data-add-day]");
   if (addButton) {
     openTaskDialog(null, addButton.dataset.addDay);
@@ -154,7 +182,7 @@ dom.board.addEventListener("click", (event) => {
   }
 
   const card = event.target.closest("[data-task-id]");
-  if (card) openTaskDialog(card.dataset.taskId);
+  if (card && !event.target.closest("button")) openTaskDialog(card.dataset.taskId);
 });
 
 dom.calendarView.addEventListener("click", (event) => {
@@ -227,10 +255,69 @@ dom.calendarView.addEventListener("drop", (event) => {
 });
 
 dom.gapPilot.addEventListener("click", (event) => {
-  const pick = event.target.closest("[data-gap-pick]");
-  if (pick) pickGapSuggestion(pick.dataset.gapPick);
+  const bandGap = event.target.closest("[data-band-gap]");
+  if (bandGap) {
+    const idx = Number(bandGap.dataset.bandGap);
+    ui.selectedGapIndex = ui.selectedGapIndex === idx ? null : idx;
+    dom.gapPilot.querySelectorAll("[data-band-gap]").forEach((btn) => {
+      const active = Number(btn.dataset.bandGap) === ui.selectedGapIndex;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    applyPassformEcho(ui.lastDayBand || null, ui.selectedGapIndex);
+    return;
+  }
+  const removeAbsence = event.target.closest("[data-remove-absence]");
+  if (removeAbsence) {
+    const id = removeAbsence.dataset.removeAbsence;
+    const profile = loadAvailabilityProfile();
+    profile.absences = (profile.absences || []).filter((ab) => ab.id !== id);
+    saveAvailabilityProfile(profile);
+    renderAll();
+    return;
+  }
+  if (event.target.closest("#addAbsenceBtn")) {
+    const start = dom.absenceStart && dom.absenceStart.value;
+    const end = (dom.absenceEnd && dom.absenceEnd.value) || start;
+    const label = ((dom.absenceLabel && dom.absenceLabel.value) || "Urlaub").trim();
+    if (!start || !isISODate(start) || !isISODate(end) || end < start) {
+      showToast("Bitte gültigen Zeitraum für die Abwesenheit wählen.");
+      return;
+    }
+    const profile = loadAvailabilityProfile();
+    profile.absences = [...(profile.absences || []), { id: uid("abs"), label, start, end, unavailable: true }];
+    saveAvailabilityProfile(profile);
+    if (dom.absenceLabel) dom.absenceLabel.value = "";
+    renderAll();
+    showToast(`Abwesenheit „${label}“ gespeichert.`);
+    return;
+  }
+  if (event.target.closest("#icsClearBtn")) {
+    clearIcsEvents();
+    renderAll();
+    showToast("Importierte ICS-Termine entfernt.");
+    return;
+  }
+  const pick = event.target.closest("[data-gap-pick], [data-script-pick]");
+  if (pick) pickGapSuggestion(pick.dataset.gapPick || pick.dataset.scriptPick);
 });
-dom.gapPilotFrame.addEventListener("change", () => {
+if (dom.icsImportInput) {
+  dom.icsImportInput.addEventListener("change", () => {
+    const file = dom.icsImportInput.files && dom.icsImportInput.files[0];
+    if (!file) return;
+    file.text().then((text) => {
+      const parsed = parseIcs(text);
+      saveIcsEvents(parsed);
+      dom.icsImportInput.value = "";
+      renderAll();
+      showToast(`${parsed.length} ${plural(parsed.length, "ICS-Termin", "ICS-Termine")} importiert.`);
+    }).catch(() => {
+      showToast("ICS-Datei konnte nicht gelesen werden.");
+    });
+  });
+}
+dom.gapPilotFrame.addEventListener("change", (event) => {
+  if (event.target !== dom.dayFrameStart && event.target !== dom.dayFrameEnd) return;
   const start = dom.dayFrameStart.value;
   const end = dom.dayFrameEnd.value;
   if (!start || !end || end <= start) {

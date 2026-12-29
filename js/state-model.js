@@ -4,6 +4,13 @@ import { isClockTime, normalizeRule, OVERRIDE_FIELDS } from "./recurrence.js";
 import { ENTRY_SOURCES, MAX_NOTE_LENGTH, syncTrackedTime } from "./time-entries.js";
 import { clamp, uid } from "./utils.js";
 import { normalizeMeta, normalizeTombstones, passThrough } from "./sync-merge.js";
+import {
+  IDEA_FIELD_REGISTRY,
+  SESSION_FIELD_REGISTRY,
+  TASK_FIELD_REGISTRY,
+  VIRTUAL_OCCURRENCE_FIELDS,
+  registryFieldNames,
+} from "./schema-registry.js";
 
 export const DEPENDENCY_LIMIT = 24;
 
@@ -158,6 +165,7 @@ function occurrenceReference(taskId, taskMap) {
    without an import cycle through quick-entry.js. */
 export const IDEA_TITLE_MAX = 120;
 export const IDEA_NOTES_MAX = 500;
+export const NEXT_STEP_MAX = 160;
 export const IDEA_LIMIT = 2000;
 
 function cleanCategory(value) {
@@ -174,15 +182,9 @@ function cleanIcon(key) {
   return typeof key === "string" && /^[a-z0-9-]{1,40}$/.test(key) ? key : null;
 }
 
-const IDEA_FIELDS = new Set([
-  "id", "title", "icon", "notes", "category", "archived", "convertedTo", "createdAt", "updatedAt", "meta",
-  "kind", "goalStatus", "targetDate", "convertedAt",
-]);
-const TASK_FIELDS = new Set(["id", "title", "icon", "notes", "day", "category", "priority", "estimate", "spent", "done",
-  "completedAt", "cancelledAt", "createdAt", "deferrals", "time", "repeat", "deadline", "goalId", "ideaId", "dependsOn", "meta",
-  // Shapes of an expanded occurrence; never stored on a task.
-  "seriesId", "occurrenceKey", "isOccurrence"]);
-const SESSION_FIELDS = new Set(["id", "taskId", "date", "seconds", "endedAt", "source", "note", "createdAt", "meta"]);
+const IDEA_FIELDS = registryFieldNames(IDEA_FIELD_REGISTRY);
+const TASK_FIELDS = registryFieldNames(TASK_FIELD_REGISTRY, VIRTUAL_OCCURRENCE_FIELDS);
+const SESSION_FIELDS = registryFieldNames(SESSION_FIELD_REGISTRY);
 // Top level: export metadata (app, exportedAt) and the import wrapper are not state.
 const STATE_FIELDS = new Set(["version", "tasks", "sessions", "ideas", "focusTaskId", "activeTimer", "isDemo",
   "categoryDefinitions", "tombstones", "state", "app", "exportedAt"]);
@@ -221,6 +223,9 @@ export function normalizeIdea(raw, now = Date.now()) {
     idea.goalStatus = rawStatus;
     idea.targetDate = isISODate(raw.targetDate) ? raw.targetDate : null;
     idea.convertedAt = cleanTime(raw.convertedAt, createdAt);
+    idea.parentGoalId = typeof raw.parentGoalId === "string" && ID_PATTERN.test(raw.parentGoalId) && raw.parentGoalId !== raw.id
+      ? raw.parentGoalId
+      : null;
     idea.archived = rawStatus === "archived";
   }
   return passThrough(withMeta(idea, raw), raw, IDEA_FIELDS);
@@ -238,6 +243,25 @@ export function normalizeIdeas(raw, now = Date.now()) {
     ideas.push(idea);
     if (ideas.length >= IDEA_LIMIT) break;
   }
+  // Sanitize goal hierarchy: clear orphaned parentGoalId and break any cycles.
+  const goalMap = new Map(ideas.filter((item) => item.kind === "goal").map((item) => [item.id, item]));
+  goalMap.forEach((goal) => {
+    if (goal.parentGoalId && !goalMap.has(goal.parentGoalId)) {
+      goal.parentGoalId = null;
+    }
+  });
+  goalMap.forEach((goal) => {
+    const visited = new Set([goal.id]);
+    let cur = goal;
+    while (cur && cur.parentGoalId) {
+      if (visited.has(cur.parentGoalId)) {
+        goal.parentGoalId = null;
+        break;
+      }
+      visited.add(cur.parentGoalId);
+      cur = goalMap.get(cur.parentGoalId);
+    }
+  });
   return ideas;
 }
 
@@ -377,6 +401,7 @@ export function normalizeState(raw) {
       id,
       title: task.title.trim().slice(0, 120),
       notes: String(task.notes || "").slice(0, 500),
+      nextStep: typeof task.nextStep === "string" ? task.nextStep.trim().slice(0, NEXT_STEP_MAX) : "",
       day,
       icon: cleanIcon(task.icon),
       category,

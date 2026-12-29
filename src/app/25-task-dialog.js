@@ -12,6 +12,7 @@ function setIconPicker(kind, key, hidden = false) {
   const symbol = renderIcon(key);
   summary.innerHTML = `${symbol}Icon wählen: ${symbol ? ICONS[key].label : key ? "unbekannt" : "kein Icon"}`;
   picker.querySelector("input").value = "";
+  picker.querySelector("select").value = "";
   picker.querySelector(".icon-grid").replaceChildren();
 }
 
@@ -19,12 +20,18 @@ for (const kind of ["task", "idea", "goal"]) {
   const picker = document.getElementById(`${kind}Icon`);
   const search = picker.querySelector("input");
   const grid = picker.querySelector(".icon-grid");
+  const category = picker.querySelector("select");
+  const names = new Set(Object.values(ICONS).map((icon) => icon.group));
+  [...names].sort((a, b) => a.localeCompare(b, "de")).forEach((name) => category.add(new Option(name, name)));
   const draw = () => {
-    const term = search.value.trim().toLowerCase();
-    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords }]) =>
-      `${key} ${label} ${keywords}`.toLowerCase().includes(term))
+    const term = fold(search.value.trim());
+    grid.innerHTML = Object.entries(ICONS).filter(([key, { label, keywords, group }]) =>
+      (!category.value || category.value === group) && fold(`${key} ${label} ${keywords} ${group}`).includes(term))
       .map(([key, { label }]) => `<button type="button" data-icon="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === iconValue(kind)}">${renderIcon(key)}</button>`).join("");
+    if (!grid.childElementCount) grid.textContent = "Kein passendes Icon gefunden.";
+    grid.scrollTop = 0;
   };
+  category.addEventListener("change", draw);
   picker.addEventListener("toggle", () => {
     if (!picker.open) return;
     draw();
@@ -366,6 +373,7 @@ function openTaskDialog(taskId = null, day = null, options = {}) {
   setIconPicker("task", (source || fromGoal || fromIdeaTask || fromIdea)?.icon, ui.editScope === "occurrence");
   dom.taskTitle.value = source ? source.title : "";
   dom.taskNotes.value = source ? source.notes : "";
+  if (dom.taskNextStep) dom.taskNextStep.value = source && source.nextStep ? source.nextStep : "";
   dom.taskCategory.value = source ? source.category : (CATEGORIES.arbeit.archived ? "sonstiges" : "arbeit");
   dom.taskPriority.value = source ? source.priority : "normal";
   const estimate = source ? source.estimate : 30;

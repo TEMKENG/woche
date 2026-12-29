@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+mod phone;
 mod storage;
 
 use serde_json::Value;
@@ -71,6 +73,8 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            #[cfg(desktop)]
+            app.manage(phone::Phone::default());
             let data_dir = resolve_data_dir(app.handle());
             app.manage(AppState {
                 store: StateStore::new(data_dir),
@@ -103,6 +107,12 @@ pub fn run() {
             list_backups,
             read_backup,
             quit_app,
+            #[cfg(desktop)]
+            phone::phone_start,
+            #[cfg(desktop)]
+            phone::phone_reply,
+            #[cfg(desktop)]
+            phone::phone_stop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running woche. application");

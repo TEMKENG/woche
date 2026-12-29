@@ -1,8 +1,8 @@
 # PowerShell-Skript-Referenz
 
-> Automatisch generiert aus `serve.ps1` und `autostart.ps1` durch `npm run docs:api`.
+> Automatisch generiert aus `windows/serve.ps1` und `windows/autostart.ps1` durch `npm run docs:api`.
 
-## `serve.ps1`
+## `windows/serve.ps1`
 
 ```text
 .SYNOPSIS
@@ -23,7 +23,7 @@
 
 **Definierte Funktionen (15):** `Test-PortInUse`, `Get-ExistingWocheServer`, `Stop-ExistingWocheServer`, `Get-JsonSerializer`, `Get-BytesETag`, `Get-StateSnapshot`, `Test-StateDocument`, `Save-Backup`, `Write-StateAtomically`, `Send-Json`, `Send-ApiError`, `Read-RequestHead`, `Read-RequestBody`, `Invoke-StateApi`, `Send-HttpResponse`
 
-## `autostart.ps1`
+## `windows/autostart.ps1`
 
 **Definierte Funktionen (1):** `Get-WocheShortcut`
 

@@ -30,6 +30,14 @@ Gracefully terminates the desktop application process.
 
 *Einstiegspunkt (`main.rs` ruft `woche_lib::run()` auf).*
 
+## `src-tauri/src/phone.rs`
+
+### `struct Phone(Mutex<Option<Server>>)`
+
+### `fn phone_stop(phone: tauri::State<'_, Phone>)` *(Tauri Command)*
+
+### `fn phone_reply(phone: tauri::State<'_, Phone>, id: String, result: Value)` *(Tauri Command)*
+
 ## `src-tauri/src/storage.rs`
 
 ### `enum PullResult`

@@ -158,7 +158,7 @@ def test_day_frame_can_be_changed(page):
 def test_skipped_prayer_frees_its_slot(page):
     series = {**task("p", "2026-11-01", title="Asr", time="15:00", estimate=15),
               "repeat": {"frequency": "daily", "interval": 1, "occurrences": {WED: {"done": False, "completedAt": None, "spent": 0, "skipped": True}}}}
-    boot(page, make_state([series]), at=at(14, 0))
+    boot(page, make_state([series]), at=at(14, 0), fixed_time=True)
     assert page.text_content("#gapPilotGaps .gap-chip span") == "14:00–22:00"
 
 

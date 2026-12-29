@@ -33,6 +33,7 @@ const ATLAS_MOSAIC_LIMIT = 240;
 function parentTaskStatus(task, todayKey) {
   if (isCancelled(task)) return "cancelled";
   if (task.done) return "done";
+  if (task.repeat && !task.seriesId) return "series";
   if (!task.day) return "unplanned";
   return task.day < todayKey ? "overdue" : "planned";
 }
@@ -41,8 +42,8 @@ function parentTaskStatus(task, todayKey) {
 function taskMosaicMarkup(tasks) {
   if (!tasks.length) return "";
   const todayKey = isoDate(new Date());
-  const rank = { done: 0, overdue: 1, planned: 2, unplanned: 3 };
-  const labels = { done: "erledigt", overdue: "überfällig", planned: "eingeplant", unplanned: "ohne Tag" };
+  const rank = { done: 0, overdue: 1, planned: 2, unplanned: 3, series: 4 };
+  const labels = { done: "erledigt", overdue: "überfällig", planned: "eingeplant", unplanned: "ohne Tag", series: "wiederkehrend" };
   const cells = tasks.map((task) => ({ task, status: parentTaskStatus(task, todayKey) }))
     .sort((a, b) => rank[a.status] - rank[b.status]);
   const counts = cells.reduce((acc, cell) => ({ ...acc, [cell.status]: (acc[cell.status] || 0) + 1 }), {});
@@ -62,6 +63,7 @@ function taskMosaicMarkup(tasks) {
 function parentTaskRowMarkup(task, prefix, todayKey) {
   const tid = escapeHtml(task.id);
   const tTitle = escapeHtml(task.title);
+  if (task.repeat && !task.seriesId) return parentSeriesMarkup(task, prefix, todayKey);
   const status = parentTaskStatus(task, todayKey);
   const dayLabel = isISODate(task.day) ? formatDayShort(parseISODate(task.day)) : "Ungeplant";
   const waiting = isOpen(task) && Array.isArray(task.dependsOn) && task.dependsOn.some((id) => {
@@ -74,7 +76,7 @@ function parentTaskRowMarkup(task, prefix, todayKey) {
         <span aria-hidden="true">${task.done ? "✓" : "○"}</span>
       </button>
       <button type="button" class="goal-task-link linked-task-open ${task.done ? "is-done" : ""}" data-${prefix}-open-task="${tid}">
-        <span class="goal-task-title linked-task-title">${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
+        <span class="goal-task-title linked-task-title">${priorityMark(task)}${renderIcon(task.icon)}${tTitle}${isCancelled(task) ? " · storniert" : ""}</span>
         ${waiting ? '<span class="task-waiting-tag" title="Wartet auf einen offenen Vorgänger">wartet</span>' : ""}
         <span class="goal-task-day linked-task-day ${!task.day ? "is-unscheduled" : ""} ${status === "overdue" ? "is-overdue" : ""}">${escapeHtml(dayLabel)}</span>
       </button>
@@ -212,7 +214,8 @@ function ideaDetailMarkup(idea) {
        <button type="button" class="triage-btn" data-idea-action="edit" data-idea-id="${id}">Bearbeiten</button>
        <button type="button" class="triage-btn is-quiet" data-idea-action="archive" data-idea-id="${id}" aria-label="„${title}“ archivieren">Archivieren</button>`;
   const groups = [
-    ["open", "Offen", openLinked],
+    ["series", "Wiederkehrend", openLinked.filter((task) => task.repeat)],
+    ["open", "Offen", openLinked.filter((task) => !task.repeat)],
     ["done", "Erledigt", doneLinked],
     ["cancelled", "Storniert", state.tasks.filter((t) => t.ideaId === idea.id && isCancelled(t) && visibleTask(t))],
   ];
@@ -223,7 +226,7 @@ function ideaDetailMarkup(idea) {
       <header class="atlas-card-head">
         <p class="atlas-kicker">${idea.archived ? "Archivierte Idee" : "Idee"}<span aria-hidden="true">·</span>${ideaMetaParts(idea).join('<span aria-hidden="true">·</span>')}</p>
         <h2 class="atlas-title"><button type="button" class="atlas-title-btn" data-idea-action="edit" data-idea-id="${id}" aria-label="Idee „${title}“ bearbeiten">${renderIcon(idea.icon)}${title}</button></h2>
-        ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${escapeHtml(idea.notes)}</p>` : ""}
+        ${idea.notes ? `<p class="idea-notes atlas-notes" data-idea-action="edit" data-idea-id="${id}">${richNote(idea.notes)}</p>` : ""}
       </header>
       <div class="atlas-actions idea-actions" role="group" aria-label="Aktionen für „${title}“">${actions}</div>
       ${groups.some(([, , items]) => items.length) ? `

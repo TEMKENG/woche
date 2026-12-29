@@ -4,7 +4,7 @@ Pflegeregeln: [AGENTS.md](AGENTS.md). Diese Datei bewusst kurz halten (< 9.300 B
 
 ## Produkt und Stack
 
-Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` mit Zod Mini per esbuild → `js/validation.js`). Zwei Betriebswege: **PowerShell-HTTP-Server** (`serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
+Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rückblick, Ideen/Ziele, deterministische Planungsassistenten. Native HTML/CSS/**ES-Module ohne Framework** (`npm run build` verkettet App/CSS und bündelt `src/validation.js` → `js/validation.js` sowie `src/rich-editor.js` → `js/rich-editor.js` per esbuild). Zwei Betriebswege: **PowerShell-HTTP-Server** (`windows/serve.ps1`) für Browser oder **Tauri-v2/Rust** für Desktop/Android. Keine Cloud/Accounts/LLM; Daten bleiben lokal.
 
 ## Aufgaben-Router: was lesen, was prüfen
 
@@ -18,9 +18,9 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | Release | [Release](skills/woche-release/SKILL.md) | Build-Check, Lint, Secret-Scan |
 | Sync-Fehlersuche | [Sync-Fehlersuche](skills/woche-sync-debug/SKILL.md) | Merge-Tests |
 | Neues JS-Modul | Abschnitt „Erweiterungs-Regeln“ in `vertraege.md` | `tests/test_server.py` + Modultest |
-| Server/Store | `serve.ps1` bzw. `src-tauri/src/storage.rs` bereichsweise | `npm run test:affected`; `cargo test --lib storage` |
+| Server/Store | `windows/serve.ps1` bzw. `src-tauri/src/{storage,phone}.rs` bereichsweise | `npm run test:affected`; `cargo test --lib` |
 | Tagesabschluss | [Tagesabschluss](skills/woche-tagesabschluss/SKILL.md) | `tests/test_changelog_day.py` |
-| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `mkdocs.yml` | `python -m mkdocs build --strict` |
+| Dokumentation | `docs/CONTEXT.md`, betroffene Seite und `zensical.toml` | `zensical build --strict --clean` |
 
 ## Datei-Landkarte
 
@@ -28,9 +28,9 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 |---|---|
 | `AGENTS.md` | Repositoryweite Agentenregeln, einschließlich der Pflicht zu knappen Changelog-Einträgen. |
 | `index.html` | Echter UI-DOM, Dialoge, inline SVG-Sprite (81 KB: nur per `grep -n 'id="…"'` und Zeilenbereich lesen). |
-| `src/styles/NN-*.css` → `styles.css` | Designsystem in 32 Teilen (Tokens in `01-basis-und-tokens.css`, Responsive in `10-responsive.css`); `styles.css` ist generiert. |
+| `src/styles/NN-*.css` → `styles.css` | Designsystem in 35 Teilen (Tokens in `01-basis-und-tokens.css`, Responsive in `10-responsive.css`); `styles.css` ist generiert. |
 | `js/boot-check.js` | Klassischer Boot-/Modullade-Check vor ES-Modul `js/app.js`. |
-| `src/app/NN-*.js` → `js/app.js` | Controller in 35 Teilen (Imports `00-kopf.js`, Zustand/Speichern `01`, Shared-Sync `02`, Views `04`–`17`, Dialoge `25`–`29`, Events `31a`–`31c`, Init/`window`-Testexporte `32`). `js/app.js` ist eine reine Verkettung, generiert mit `npm run build`. |
+| `src/app/NN-*.js` → `js/app.js` | Controller in 41 Teilen (Imports `00-kopf.js`, Zustand/Speichern `01a`/`01b`, Views `04`–`17`, Ziele `23a`–`23c`, Dialoge `25`–`29`, Events `31a`–`31c`, Init `32`). `js/app.js` ist generiert (`npm run build`). |
 | `src/CONTEXT.md` | ICM-Bereichsvertrag für die Quellteile (Inputs/Process/Outputs/Check). |
 | `src/INDEX.md` | Generierter Symbolindex: Funktion bzw. CSS-Abschnitt → Teil-Datei. |
 | `scripts/build-bundles.mjs`, `scripts/affected-tests.mjs` | Bündel bauen/prüfen (`--check` in Hook und CI); betroffene Tests zu einer Änderung vorschlagen. |
@@ -42,24 +42,29 @@ Local-First-Wochenplanung: Aufgaben/Serien, Zeiterfassung/Fokus, Kalender, Rück
 | `js/focus-policy.js`, `js/category-search.js` | Zentrale „Fokus nur heute“-Regel und `#Kategorie`-Suche. |
 | `js/{quick-entry,ideas,goals}.js` | Schnellzeile, Ideen-Inbox, Idee→Ziel→Aufgaben (inkl. `ideaId`/ungeplante Entwürfe) und abgeleiteter Ziel-Fortschritt. |
 | `js/insights.js` | Kalibrierung, Zeitfaktor, Kapazität/Forecast, deterministische Monte-Carlo-Prognose. |
-| `js/{free-time,deadline,leftover-triage,plan-impact}.js` | Lückenlotse, Frist-Kipppunkte, Weichenstellung, gemeinsamer Planungskontext und Sehendes Umplanen. |
+| `js/{free-time,availability,day-band,ics-bridge,focus-resonance}.js` | Lückenlotse, Kalender-Profile/Abwesenheiten, Tagesband mit Passform-Echo, lokale ICS-Termin-Brücke und Energie-/Fokus-Resonanz. |
+| `js/schema-registry.js` | Zentrale Schema-Registry (Feldlisten, Dialogfelder, Konflikt-Labels, Vorwärtskompatibilität). |
+| `js/{deadline,leftover-triage,plan-impact}.js` | Frist-Kipppunkte, Weichenstellung, gemeinsamer Planungskontext und Sehendes Umplanen. |
 | `js/goal-dashboard.js`, `js/goal-dashboard-view.js` | Zielcockpit: Kennzahlen, Verlauf, Abhängigkeitsgraph und Markup. |
 | `js/{rhythm-memory,bow-wave,goal-runway}.js` | Wiederkehr-Gedächtnis, Vorwärtssimulation/Wellenbrecher und Ziel-Flugbahn/EDF-Vorrats-Allokator; reine Ableitung ohne eigenen Persistenz-Server. |
+| `js/leporello.js` | Wochen-Leporello: Spalten-Faltung, Grid-Spur-Berechnung und Schätzungs-Schrittweite (gerätelokal in `woche.leporello.v1`). |
 | `js/release-check.js` | Versionshinweis und Android-APK-Link; `tests/test_release_check.py`. |
 | `js/utils.js` | Kleine gemeinsame Primitives, HTML-Escaping/IDs. |
-| `serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
-| `start.bat`, `start-hidden.vbs`, `beenden.*`, `autostart*` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
+| `windows/serve.ps1` | Loopback-TcpListener: Asset-Whitelist, Host-/Origin-/Headerprüfung, Shared-State-/Backup-API, Health/Shutdown, atomische Dateien. |
+| `windows/{start.bat,start-hidden.vbs,beenden.*,autostart*}` | Windows-Start, sauberes Beenden und Autostart für Browserbetrieb. |
 | `src-tauri/src/{lib,main}.rs` | Tauri-Boot, Datenpfad, verwalteter StateStore, IPC, Desktop-Process-/optionales Updater-Plugin. |
+| `src-tauri/src/phone.{rs,html,js}`, `src/app/30-handysitzung.js` | Temporärer QR-Zugang für Tagesaufgaben über den Desktop-Controller, Tests in `tests/test_phone_and_notes.py`. |
 | `src-tauri/src/storage.rs` | Native Parität zum PowerShell-Store: ETags, atomisches Schreiben, Validierung, Backups/Rotation und Storage-Tests. |
 | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/` | Desktop-/Mobile-Konfiguration, CSP, Fenster, Updater, Bundle-/Berechtigungsgrenzen. |
 | `scripts/prepare-frontend.mjs` | Kopiert Frontend nach `dist/` und synchronisiert Cargo-Version aus `package.json`; kein Bundler. |
 | `scripts/{generate-api-docs,bump-version,changelog-day}.mjs` | Generierte API-/Code-Doku, Versions-/Tagesrelease-Werkzeuge. |
 | `tests/` | Echte App-/Modul-/Sync-/Server-/Featuretests, Lintconfig, Performance-/Audit-/Screenshot-Werkzeuge. |
 | `docs/user/`, `docs/developer/` | Bedienung, Architektur/Datenmodell, Sync, Tests, Erweiterungs-/Releaseworkflow; `code-reference/` teils generiert. |
-| `docs/feature-ideas.md`, `docs/synchronization-analysis.md`, `CHANGELOG.md` | Produktentscheidungen, historischer Sync-Kontext und knappe Unreleased-/Release-Änderungen. |
+| `docs/feature-ideas.md`, `CHANGELOG.md` | Kompakter Feature-Katalog (nur Name, Beschreibung, Problem, Szenarien) und knappe Unreleased-/Release-Änderungen. |
+| `docs/features/` | **Für Agenten nicht lesen!** Ausführliche Feature-Seiten mit Screenshots für Endanwender. |
 | `map/` | ICM-Teilkarte (Kernkarten, Impact-Index, generierter Index, Link-/Index-Werkzeuge); geprüft durch `tests/test_system_map.py`. |
-| `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Storage-Tests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
-| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und MkDocs strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
+| `.github/workflows/{quality,release}.yml` | Windows-Qualität inkl. native Speicher- und Handyzugriffstests bei Code-PRs nach `main` oder manuell; Desktop-/Android-/Weekly-Release. |
+| `.github/workflows/docs.yml` | API-Referenz automatisch erzeugen und mit Zensical strikt prüfen; Push nach `develop` (oder manuell) veröffentlicht `site/` über GitHub Pages (Quelle „GitHub Actions“). |
 
 ## Prüfbefehle
 
@@ -71,10 +76,10 @@ npm run test:affected    # schlägt pytest-Dateien zur aktuellen Änderung vor
 npm run test:smoke       # test_flows + test_server
 npm run lint && npm run secret-scan
 python -m pytest tests -q            # volle Suite nur bei Kernänderungen
-cargo test --manifest-path src-tauri/Cargo.toml --lib storage
+cargo test --manifest-path src-tauri/Cargo.toml --lib
 ```
 
-Testumgebung: `tests/conftest.py` startet `serve.ps1` mit Temp-Datenordner; Browser über `WOCHE_BROWSER` (`msedge`, unter Linux `chrome`). Linux braucht `pwsh`. `tests/test_shared_state.py` scheitert unter Linux bekanntermaßen (nicht als Regression werten). Lint meldet Zeilen in `js/app.js`: über `src/INDEX.md` bzw. `grep -n` im Teil zurückfinden.
+Testumgebung: `tests/conftest.py` startet `windows/serve.ps1` mit Temp-Datenordner; Browser über `WOCHE_BROWSER` (`msedge`, unter Linux `chrome`). Linux braucht `pwsh`. `tests/test_shared_state.py` scheitert unter Linux bekanntermaßen (nicht als Regression werten). Lint meldet Zeilen in `js/app.js`: über `src/INDEX.md` bzw. `grep -n` im Teil zurückfinden.
 
 ## Arbeitsweise mit wenig Kontext
 

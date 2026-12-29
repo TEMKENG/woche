@@ -1,0 +1,10 @@
+#phoneActive { background: var(--accent); color: var(--on-accent); }
+#phoneActive svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+#phoneDialog { max-width: 460px; }
+#phoneDialog h2 { margin: 0 0 12px; }
+#phoneDialog p, #phoneDialog details { font-size: .9375rem; line-height: 1.5; color: var(--muted); }
+#phoneDialog summary { cursor: pointer; }
+#phoneQr:not([hidden]) { display: block; margin: 16px auto; width: min(100%, 256px); }
+#phoneStatus { text-align: center; font-variant-numeric: tabular-nums; }
+.phone-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+#phoneMenu[hidden], #phoneStart[hidden], #phoneMinimize[hidden], #phoneActive[hidden] { display: none; }

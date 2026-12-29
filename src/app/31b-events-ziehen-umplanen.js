@@ -150,6 +150,21 @@ if (dom.moveDialog) {
     });
   }
 }
+if (dom.weekFoldBtn) {
+  dom.weekFoldBtn.addEventListener("click", () => {
+    const dayKeys = weekDays().map(isoDate);
+    const today = isoDate(new Date());
+    const visibleFolded = new Set(visibleFoldedDays(ui.foldedDays, dayKeys));
+    const past = pastDaysInWeek(dayKeys, today);
+    const foldablePast = past.length >= dayKeys.length ? past.slice(0, dayKeys.length - 1) : past;
+    const hasOpenPast = foldablePast.some((dayKey) => !visibleFolded.has(dayKey));
+    if (visibleFolded.size > 0 && !hasOpenPast) {
+      unfoldWeekUI();
+    } else {
+      toggleFoldPastUI();
+    }
+  });
+}
 if (dom.weekPoolBtn) {
   dom.weekPoolBtn.addEventListener("click", openPoolDialog);
 }

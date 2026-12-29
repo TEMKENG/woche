@@ -29,6 +29,7 @@ Willkommen in der zentralen Dokumentation von `woche.`. Sie ist klar in zwei Ber
 ## Schnellzugriff
 
 - **Neu bei `woche.`?** Starte mit [Erste Schritte (Installation & Einrichtung)](user/getting-started.md).
+- **Features im Detail:** [Wochenfahrplan](features/wochenfahrplan.md) · [Tagesdrehbuch](features/tagesdrehbuch.md) · [Wiedereinstiegs-Zettel](features/wiedereinstiegs-zettel.md) · [Ziel-Hierarchie](features/ziel-hierarchie.md) · [Tiptap-Editor](features/rich-text-editor.md) · [Handyzugriff (60 Min.)](features/handyzugriff.md).
 - **Langfristige Vorhaben?** Lies [Ziele: Idee → Ziel → Aufgaben](user/goals.md).
 - **Codebasis verstehen?** Sieh dir [Architektur](developer/architecture.md) und die [generierte Code-Referenz](developer/code-reference/index.md) an.
-- **Hintergründe & Roadmap:** [Architekturentscheidungen](decisions/index.md) · [Feature-Backlog](feature-ideas.md).
+- **Hintergründe & Roadmap:** [Architekturentscheidungen](decisions/index.md) · [Feature-Katalog](feature-ideas.md).

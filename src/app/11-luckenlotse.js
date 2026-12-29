@@ -34,10 +34,18 @@ function gapPilotModel(dayKey, tasks) {
   if (dayKey < todayKey) return null;
   const isToday = dayKey === todayKey;
   const cached = ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey ? ui.planContext : null;
-  const frame = cached ? cached.frame : loadDayFrame();
+  const baseFrame = cached ? cached.frame : loadDayFrame();
+  const availabilityProfile = loadAvailabilityProfile();
+  const availability = resolveDayAvailability(dayKey, availabilityProfile, baseFrame);
+  const frame = availability.unavailable ? baseFrame : { start: availability.start, end: availability.end };
   const now = isToday ? (cached ? cached.nowMinutes : minutesNow()) : null;
   const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
-  const blocks = tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf);
+  const icsEvents = loadIcsEvents();
+  const icsBlocks = icsBlocksForDay(dayKey, icsEvents);
+  const blocks = [
+    ...tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf),
+    ...icsBlocks,
+  ];
 
   // A running timer on a flexible task keeps the user busy until its realistic end.
   const running = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
@@ -45,17 +53,51 @@ function gapPilotModel(dayKey, tasks) {
   if (running && isToday && !isFixed(running)) {
     exclude.push(running.id);
     const left = Math.max(5, neededMinutes({ ...running, spent: getTaskSeconds(running) }, calibration));
-    blocks.push({ start: now, end: now + left });
+    blocks.push({ start: now, end: now + left, title: running.title });
   }
 
-  const gaps = computeGaps({ blocks, frame, now });
+  const gaps = availability.unavailable ? [] : computeGaps({ blocks, frame, now });
   const flexible = tasks.filter((task) => !isFixed(task) && isOpen(task));
   const next = gaps[0] || null;
-  const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
+  const resonance = computeFocusResonance(state.tasks || [], state.sessions || []);
+  const suggestions = isToday && next
+    ? suggestForGap(next.minutes, flexible, { calibration, exclude }).map((entry) => ({
+      ...entry,
+      resonance: resonanceForGap(next, entry.task, resonance),
+    }))
+    : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
+  const script = computeDayScript(gaps, flexible, { calibration, exclude });
+  const dayBand = availability.unavailable
+    ? null
+    : buildDayBand({ blocks, gaps, frame, now, tasks: flexible, calibration, exclude });
   const smallest = flexible.filter((task) => !exclude.includes(task.id))
     .reduce((min, task) => Math.min(min, neededMinutes(task, calibration)), Infinity);
-  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated: Boolean(calibration.ready), running };
+  return {
+    isToday, frame, baseFrame, availability, availabilityProfile, icsCount: icsEvents.length,
+    now, gaps, next, flexible, suggestions, balance, script, dayBand, smallest,
+    calibrated: Boolean(calibration.ready), running,
+  };
+}
+
+function applyPassformEcho(band, selectedGapIdx) {
+  if (!dom.dayTaskList) return;
+  const rows = dom.dayTaskList.querySelectorAll(".day-task[data-day-task-id]");
+  if (!band || selectedGapIdx === null || selectedGapIdx === undefined) {
+    rows.forEach((row) => row.classList.remove("is-gap-fit", "is-gap-dim"));
+    return;
+  }
+  const seg = band.segments[selectedGapIdx];
+  if (!seg || seg.kind !== "free") {
+    rows.forEach((row) => row.classList.remove("is-gap-fit", "is-gap-dim"));
+    return;
+  }
+  const fitSet = new Set(seg.fittingTaskIds || []);
+  rows.forEach((row) => {
+    const fits = fitSet.has(row.dataset.dayTaskId);
+    row.classList.toggle("is-gap-fit", fits);
+    row.classList.toggle("is-gap-dim", !fits);
+  });
 }
 
 function renderGapPilot(dayKey, tasks) {
@@ -63,14 +105,29 @@ function renderGapPilot(dayKey, tasks) {
   const model = gapPilotModel(dayKey, tasks);
   dom.gapPilot.hidden = !model;
   if (!model) return;
-  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, smallest, calibrated } = model;
+  const { isToday, frame, baseFrame, availability, availabilityProfile, icsCount, now, gaps, next, flexible, suggestions, balance, script, dayBand, smallest, calibrated } = model;
   const free = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
-  dom.gapPilotFrameLabel.textContent = `Tagesrahmen ${frame.start}–${frame.end}`;
-  if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = frame.start;
-  if (document.activeElement !== dom.dayFrameEnd) dom.dayFrameEnd.value = frame.end;
+  dom.gapPilotFrameLabel.textContent = availability.unavailable
+    ? `Abwesend: ${availability.label}`
+    : `Tagesrahmen ${frame.start}–${frame.end}${availability.source === "weekday" ? " (Profil)" : ""}`;
+  if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = baseFrame.start;
+  if (document.activeElement !== dom.dayFrameEnd) dom.dayFrameEnd.value = baseFrame.end;
+  if (dom.absenceList) {
+    dom.absenceList.innerHTML = (availabilityProfile.absences || []).map((ab) => (
+      `<li class="gap-absence-item"><span>${escapeHtml(ab.label)} (${escapeHtml(ab.start)}–${escapeHtml(ab.end)})</span><button type="button" class="gap-absence-remove" data-remove-absence="${escapeHtml(ab.id)}" aria-label="Abwesenheit ${escapeHtml(ab.label)} entfernen">×</button></li>`
+    )).join("");
+  }
+  if (dom.icsCountBadge) {
+    dom.icsCountBadge.hidden = !icsCount;
+    if (icsCount) dom.icsCountBadge.textContent = `${icsCount} ${plural(icsCount, "Termin", "Termine")}`;
+  }
+  if (dom.icsClearBtn) dom.icsClearBtn.hidden = !icsCount;
   const estimateWord = calibrated ? "realistisch" : "geschätzt";
 
-  if (!isToday) {
+  if (availability.unavailable) {
+    dom.gapPilotTitle.textContent = `Abwesend: ${availability.label}.`;
+    dom.gapPilotLead.textContent = "Für diesen Tag ist eine Abwesenheit eingetragen – freie Lücken werden ausgeklammert.";
+  } else if (!isToday) {
     dom.gapPilotTitle.textContent = gaps.length
       ? `${formatDuration(free * 60, "long")} frei an diesem Tag.`
       : "An diesem Tag ist kein freies Fenster.";
@@ -98,7 +155,7 @@ function renderGapPilot(dayKey, tasks) {
     }
   }
 
-  dom.gapPilotSuggestions.innerHTML = suggestions.map(({ task, need }) => {
+  dom.gapPilotSuggestions.innerHTML = suggestions.map(({ task, need, resonance }) => {
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
     const isFocus = state.focusTaskId === task.id;
     return `
@@ -106,13 +163,41 @@ function renderGapPilot(dayKey, tasks) {
         <button type="button" class="gap-suggestion ${isFocus ? "is-selected" : ""}" data-gap-pick="${escapeHtml(task.id)}" style="--cat:${category.color}"
           aria-label="„${escapeHtml(task.title)}“ als Fokusaufgabe wählen, braucht ${estimateWord} etwa ${formatDuration(need * 60, "long")}">
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
-          <span class="gap-suggestion-title">${task.priority === "high" ? '<b class="cal-prio" aria-hidden="true">!</b> ' : ""}${escapeHtml(task.title)}</span>
+          <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
+          ${resonance && resonance.strong ? `<span class="gap-resonance-badge">${escapeHtml(resonance.reason)}</span>` : ""}
+          ${task.nextStep ? `<span class="gap-suggestion-note">weiter bei: ${escapeHtml(task.nextStep)}</span>` : ""}
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>
       </li>`;
   }).join("");
   dom.gapPilotSuggestions.hidden = !suggestions.length;
+
+  ui.lastDayBand = dayBand;
+  if (dom.dayBand) {
+    if (!dayBand || !dayBand.segments.length) {
+      dom.dayBand.hidden = true;
+      dom.dayBand.innerHTML = "";
+      applyPassformEcho(null, null);
+    } else {
+      const selectedIdx = ui.selectedGapIndex;
+      const segsHtml = dayBand.segments.map((seg, idx) => {
+        const w = Math.max(0.5, seg.widthPct).toFixed(2);
+        if (seg.kind === "free") {
+          const count = (seg.fittingTaskIds || []).length;
+          const active = selectedIdx === idx;
+          return `<button type="button" class="day-band-seg is-free day-band-gap ${active ? "is-active" : ""}" data-band-gap="${idx}" style="width:${w}%" aria-pressed="${active}" title="${escapeHtml(seg.label)} · ${seg.minutes} Min frei${count ? ` · ${count} passend` : ""}">${seg.minutes >= 45 ? `<span>${seg.minutes}′</span>` : ""}</button>`;
+        }
+        return `<span class="day-band-seg is-${seg.kind}" style="width:${w}%" title="${escapeHtml(seg.title || seg.label)} (${escapeHtml(seg.label)})"></span>`;
+      }).join("");
+      const nowHtml = dayBand.nowPct !== null
+        ? `<span class="day-band-now" style="left:${dayBand.nowPct.toFixed(2)}%" aria-hidden="true"></span>`
+        : "";
+      dom.dayBand.hidden = false;
+      dom.dayBand.innerHTML = `<div class="day-band" role="group" aria-label="Tagesband mit Passform-Echo">${segsHtml}${nowHtml}</div>`;
+      applyPassformEcho(dayBand, selectedIdx);
+    }
+  }
 
   dom.gapPilotGaps.innerHTML = gaps.map((gap, index) => `
     <li class="gap-chip ${index === 0 && isToday ? "is-next" : ""}" title="${formatDuration(gap.minutes * 60, "long")} frei">
@@ -135,6 +220,32 @@ function renderGapPilot(dayKey, tasks) {
   }
   dom.gapPilotBalance.classList.toggle("is-over", balance.overbooked);
   dom.gapPilot.classList.toggle("is-over", balance.overbooked);
+
+  if (dom.gapDayScript) {
+    if (!flexible.length || (!script.entries.length && !script.overflow.length)) {
+      dom.gapDayScript.hidden = true;
+      dom.gapDayScript.innerHTML = "";
+    } else {
+      dom.gapDayScript.hidden = false;
+      const finishLabel = script.finishMinute !== null ? (script.finishMinute >= 1440 ? "24:00" : minutesToTime(script.finishMinute)) : null;
+      const summary = script.overflow.length === 0 && finishLabel
+        ? `Tagesdrehbuch · <strong>Feierabend realistisch ${escapeHtml(finishLabel)}</strong>`
+        : `Tagesdrehbuch · ${finishLabel ? `bis ${escapeHtml(finishLabel)} verplant · ` : ""}<strong>${script.overflow.length} ${plural(script.overflow.length, "Aufgabe passt", "Aufgaben passen")} ${isToday ? "heute" : "an diesem Tag"} nicht mehr</strong>`;
+      const itemsHtml = script.entries.map((entry) => {
+        const range = `${minutesToTime(entry.start)}–${entry.end >= 1440 ? "24:00" : minutesToTime(entry.end)}`;
+        return `<li><button type="button" class="day-script-pick" data-script-pick="${escapeHtml(entry.task.id)}"><span class="day-script-time">${escapeHtml(range)}</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))}</small></button></li>`;
+      }).join("");
+      const overflowHtml = script.overflow.map((entry) => (
+        `<li class="is-overflow"><span class="day-script-time">offen</span><span class="day-script-title">${escapeHtml(entry.task.title)}</span><small>passt nicht (≈ ${escapeHtml(formatDuration(entry.need * 60, "short"))})</small></li>`
+      )).join("");
+      dom.gapDayScript.innerHTML = `
+        <p class="day-script-summary">${summary}</p>
+        <details class="day-script-details">
+          <summary>Reihenfolge ansehen (${script.entries.length}${script.overflow.length ? ` + ${script.overflow.length} offen` : ""})</summary>
+          <ol class="day-script-list">${itemsHtml}${overflowHtml}</ol>
+        </details>`;
+    }
+  }
 }
 
 function pickGapSuggestion(taskId) {

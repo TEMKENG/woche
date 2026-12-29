@@ -203,6 +203,33 @@ export function nextOccurrenceKey(series, fromKey) {
   return keys.find((key) => !(records[key] && records[key].skipped)) || null;
 }
 
+/** First open occurrence by effective day, including moves across the series boundary. */
+export function nextOpenOccurrence(series, fromKey) {
+  const rule = series?.repeat;
+  if (!rule || !isISODate(fromKey) || !isISODate(series.day) || !FREQUENCIES.includes(rule.frequency)) return null;
+  const records = rule.occurrences || {};
+  let moved = null;
+  for (const [key, record] of Object.entries(records)) {
+    if (!record || record.skipped || record.done || (!record.day && !record.spent)) continue;
+    const day = record.day || key;
+    if (day >= fromKey && (!moved || day < moved.day)) moved = { key, day };
+  }
+  // Search short windows for common schedules and continue past long intervals.
+  const interval = Math.max(1, Math.min(MAX_INTERVAL, Math.round(Number(rule.interval) || 1)));
+  const length = Math.min(MAX_RANGE_DAYS, { daily: 1, weekly: 7, monthly: 31 }[rule.frequency] * interval);
+  const end = dayNumber(rule.until || "9999-12-31");
+  const stop = moved ? Math.min(end, dayNumber(moved.day)) : end;
+  let start = Math.max(dayNumber(fromKey), dayNumber(series.day));
+  while (start <= stop) {
+    const through = Math.min(start + length, stop);
+    const key = ruleKeys(rule, series.day, fromDayNumber(start), fromDayNumber(through))
+      .find((date) => !records[date]?.done && !records[date]?.skipped && !records[date]?.day);
+    if (key) return { key, day: key };
+    start = through + 1;
+  }
+  return moved;
+}
+
 const WEEKDAY_NAMES = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 function joinGerman(items) {
