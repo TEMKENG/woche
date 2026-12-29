@@ -324,10 +324,29 @@
                   <label><span>Ab</span><input type="time" id="dayFrameStart" step="900" aria-label="Tagesrahmen Beginn"></label>
                   <label><span>bis</span><input type="time" id="dayFrameEnd" step="900" aria-label="Tagesrahmen Ende"></label>
                   <small>Nur innerhalb dieses Rahmens zählt Zeit als frei.</small>
+                  <div class="gap-extras">
+                    <div class="gap-absence-form" aria-label="Abwesenheit eintragen">
+                      <span class="gap-extras-label">Abwesenheit</span>
+                      <input type="date" id="absenceStart" aria-label="Abwesenheit von">
+                      <input type="date" id="absenceEnd" aria-label="Abwesenheit bis">
+                      <input type="text" id="absenceLabel" placeholder="z. B. Urlaub" maxlength="40" aria-label="Grund der Abwesenheit">
+                      <button type="button" class="triage-btn" id="addAbsenceBtn">+ Eintragen</button>
+                    </div>
+                    <ul class="gap-absence-list" id="absenceList" aria-label="Eingetragene Abwesenheiten"></ul>
+                    <div class="gap-ics-controls" aria-label="Externe ICS-Termine">
+                      <label class="triage-btn gap-ics-upload">
+                        <span>ICS importieren</span>
+                        <input type="file" id="icsImportInput" accept=".ics,text/calendar" hidden>
+                      </label>
+                      <span class="gap-ics-badge" id="icsCountBadge" hidden></span>
+                      <button type="button" class="triage-btn" id="icsClearBtn" hidden>ICS leeren</button>
+                    </div>
+                  </div>
                 </div>
               </details>
             </div>
             <p class="gap-pilot-lead" id="gapPilotLead"></p>
+            <div class="day-band-wrap" id="dayBand" hidden></div>
             <ul class="gap-suggestions" id="gapPilotSuggestions" aria-label="Vorschläge für die nächste Lücke"></ul>
             <ul class="gap-chips" id="gapPilotGaps" aria-label="Freie Lücken"></ul>
             <p class="gap-balance" id="gapPilotBalance" aria-live="polite"></p>

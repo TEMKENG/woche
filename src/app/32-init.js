@@ -165,6 +165,23 @@ Object.assign(window, {
   registryConflictLabels,
   registryDialogFields,
   preserveUnknownFields,
+  AVAILABILITY_STORAGE_KEY,
+  DEFAULT_AVAILABILITY_PROFILE,
+  normalizeAvailabilityProfile,
+  resolveDayAvailability,
+  loadAvailabilityProfile,
+  saveAvailabilityProfile,
+  buildDayBand,
+  ICS_STORAGE_KEY,
+  parseIcs,
+  icsBlocksForDay,
+  loadIcsEvents,
+  saveIcsEvents,
+  clearIcsEvents,
+  MIN_RESONANCE_SAMPLES,
+  RESONANCE_WINDOWS,
+  computeFocusResonance,
+  resonanceForGap,
 });
 
 if (freshlySeeded) {

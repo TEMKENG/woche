@@ -87,6 +87,29 @@ import {
   normalizeFrame,
   suggestForGap,
 } from "./free-time.js";
+import {
+  AVAILABILITY_STORAGE_KEY,
+  DEFAULT_AVAILABILITY_PROFILE,
+  loadAvailabilityProfile,
+  normalizeAvailabilityProfile,
+  resolveDayAvailability,
+  saveAvailabilityProfile,
+} from "./availability.js";
+import { buildDayBand } from "./day-band.js";
+import {
+  ICS_STORAGE_KEY,
+  clearIcsEvents,
+  icsBlocksForDay,
+  loadIcsEvents,
+  parseIcs,
+  saveIcsEvents,
+} from "./ics-bridge.js";
+import {
+  MIN_RESONANCE_SAMPLES,
+  RESONANCE_WINDOWS,
+  computeFocusResonance,
+  resonanceForGap,
+} from "./focus-resonance.js";
 import { buildWeekPlan } from "./week-plan.js";
 import {
   describeRule,

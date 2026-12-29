@@ -6,8 +6,8 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Teil | Zeilen | Größe | Enthält |
 |---|---:|---:|---|
-| `00-kopf.js` | 203 | 4.4 KB | – |
-| `01a-dom-und-ui-zustand.js` | 511 | 26.5 KB | storedTheme, applyTheme |
+| `00-kopf.js` | 226 | 4.9 KB | – |
+| `01a-dom-und-ui-zustand.js` | 520 | 26.9 KB | storedTheme, applyTheme |
 | `01b-speicher-und-zustand.js` | 149 | 4.7 KB | weekDays, isCurrentWeek, weekRelation, readDeviceState, loadState, settleDeviceFields, mergeStoredState, writeDeviceState, saveState |
 | `02-shared-local-file.js` | 239 | 9.0 KB | sharedSyncPossible, setSyncStatus, isUntouchedDemo, adoptSharedDoc, pullShared, holdsUnsentChanges, scheduleSharedPush, pushShared, syncSharedNow, startSharedSync, openBackupDialog, restoreBackup |
 | `03-derived-data.js` | 255 | 8.8 KB | weekTasks, prepareTaskIndex, compareDayTasks, tasksInRange, tasksForDay, createTaskOccurrence, taskById, taskSeries, getTaskSeconds, trackedByDate, entryCategory, trackedOn, weekFocusSeconds, todayFocusCandidates, getFocusTask, guardFocusable, planTaskForToday |
@@ -20,7 +20,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `08-kalender.js` | 257 | 14.4 KB | calendarRange, shiftCalendar, setCalendarMode, calendarTitle, isOverdue, isDailySeries, calendarTaskLabel, renderCalendar, calendarChip, renderCalendarGrid, renderCalendarMonth, scheduleTask, slotMinutes |
 | `09-render-week-board.js` | 392 | 18.6 KB | timeChip, repeatBadge, saveFoldedDays, renderWeekFoldControl, toggleFoldDayUI, toggleFoldPastUI, unfoldWeekUI, adjustTaskEstimateStep, taskCardMarkup, renderBoard, renderWeekPlanDialog, openWeekPlanDialog, closeWeekPlanDialog |
 | `10-render-wochen-wetter.js` | 252 | 10.6 KB | formatFactor, formatRange, leftoverTasks, currentForecast, forecastHeadline, renderForecastDays, renderForecastFactors, renderForecast, renderBowWave, carryOverLeftovers |
-| `11-luckenlotse.js` | 182 | 10.1 KB | loadDayFrame, saveDayFrame, minutesNow, gapLabel, gapPilotModel, renderGapPilot, pickGapSuggestion |
+| `11-luckenlotse.js` | 265 | 14.3 KB | loadDayFrame, saveDayFrame, minutesNow, gapLabel, gapPilotModel, applyPassformEcho, renderGapPilot, pickGapSuggestion |
 | `12-fristen-kipppunkt.js` | 183 | 9.8 KB | deadlineModel, kippText, deadlineMeta, renderDayDeadlines, handleDeadlineClick, fillDeadline, syncDeadlineField, renderDeadlineHint |
 | `13-weichenstellung.js` | 329 | 14.8 KB | wandererBadge, snapshotPlacement, restorePlacement, openTasksByDay, triagePlan, triageDayLabel, isTriageCollapsed, applyTriageCollapsed, toggleTriageCollapsed, renderDayTriage, focusTriageRow, moveLeftover, letGoTask, distributeLeftovers, handleTriageClick, selectedEstimateMinutes, updateEstimateHint |
 | `14-render-review.js` | 226 | 10.5 KB | buildReviewSummary, renderReview |
@@ -43,10 +43,10 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `29-veraltete-dialoge.js` | 494 | 20.3 KB | dialogRecordValues, dialogFormValues, captureDialogBase, sameValue, reconcileDialog, conflictValueText, setDialogConflict, hideDialogConflict, showDialogConflicts, showDialogDeleted, refreshOpenTaskDialog, handleConflictAction, editingTaskOrNotify, closeTaskDialog, saveTaskFromForm, applyOccurrenceFields, saveOccurrenceFromForm, deleteEditingTask |
 | `30-daten-import-export.js` | 305 | 11.2 KB | setMenuOpen, exportData, maybeShowBackupReminder, showShutdownScreen, quitApp, prepareImport, openImportPreview, closeImportPreview, importData |
 | `30-handysitzung.js` | 186 | 8.0 KB | phoneTask, phoneDay, validPhoneDate, applyPhoneChange, handlePhoneRequest, openPhoneDialog, stopPhoneSession |
-| `31a-events-fokus-dialoge.js` | 504 | 16.2 KB | handleFocusSelectChange, clearDropTargets |
+| `31a-events-fokus-dialoge.js` | 563 | 18.6 KB | handleFocusSelectChange, clearDropTargets |
 | `31b-events-ziehen-umplanen.js` | 399 | 14.5 KB | visibleTask |
 | `31c-events-tastatur-sync-tag.js` | 289 | 10.2 KB | applyDeviceState, syncLiveTicker, handleDayChange |
-| `32-init.js` | 238 | 6.3 KB | checkForDesktopUpdate, checkForReleaseNotice |
+| `32-init.js` | 255 | 6.7 KB | checkForDesktopUpdate, checkForReleaseNotice |
 
 ## src/styles/ → styles.css
 
@@ -69,7 +69,7 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 | `15-weichenstellung.css` | 244 | 4.7 KB | – |
 | `16-zeitliche-bindung.css` | 88 | 1.6 KB | – |
 | `17-kalender-view.css` | 529 | 9.0 KB | – |
-| `18-luckenlotse.css` | 183 | 3.2 KB | – |
+| `18-luckenlotse.css` | 326 | 5.8 KB | – |
 | `19-ideen-inbox.css` | 323 | 5.7 KB | – |
 | `20-fristen-mit-kipppunkt.css` | 63 | 1.1 KB | – |
 | `21-veraltete-dialoge.css` | 71 | 1.3 KB | – |
@@ -92,19 +92,23 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | Modul | Zeilen | Größe | Exporte |
 |---|---:|---:|---|
+| `availability.js` | 152 | 5.1 KB | AVAILABILITY_STORAGE_KEY, DEFAULT_AVAILABILITY_PROFILE, normalizeAvailabilityProfile, resolveDayAvailability, loadAvailabilityProfile, saveAvailabilityProfile |
 | `boot-check.js` | 57 | 2.4 KB | – |
 | `bow-wave.js` | 257 | 9.7 KB | BOW_WAVE_MIN_OVERFLOW_MIN, BOW_WAVE_MIN_STREAK_DAYS, VALLEY_MIN_SLACK_MIN, netFlexibleCapacity, simulateBowWave, findWaveBreakers |
 | `calendar.js` | 126 | 4.8 KB | DEFAULT_DAY_START_HOUR, DEFAULT_DAY_END_HOUR, MIN_BLOCK_MINUTES, isFixed, timeToMinutes, minutesToTime, blockOf, timeRangeLabel, compareByTime, layoutBlocks, hourRange, monthGrid, snapMinutes |
 | `category-search.js` | 89 | 3.9 KB | searchVariants, matchCategories, splitCategoryQuery, categoryFilter, passesCategoryFilter |
 | `date-utils.js` | 139 | 5.0 KB | WEEKDAYS_SHORT, WEEKDAYS_LONG, MONTHS, MONTHS_SHORT, atNoon, addDays, startOfWeek, isoDate, parseISODate, isISODate, getWeekDays, getISOWeek, sameDay, isCurrentWeek, weekRelation, daysBetween, plural, formatWeekRange, formatDayShort, formatDayLong, formatDuration, formatClock, formatTracked |
+| `day-band.js` | 154 | 4.9 KB | formatClock, buildDayBand |
 | `day-clock.js` | 96 | 3.4 KB | DAY_CHECK_MAX_DELAY_MS, msUntilNextLocalDay, followAnchor, createDayWatcher |
 | `deadline.js` | 139 | 6.2 KB | DEADLINE_HORIZON_DAYS, TIGHT_DAYS, DEADLINE_STATUS, hasDeadline, deadlineDays, usableMinutes, planDeadlines, needsAttention, compareUrgency |
 | `focus-policy.js` | 42 | 2.0 KB | isFocusable, focusCandidates, resolveFocus, focusBlockReason |
+| `focus-resonance.js` | 251 | 7.6 KB | MIN_RESONANCE_SAMPLES, RESONANCE_WINDOWS, computeFocusResonance, resonanceForGap |
 | `free-time.js` | 182 | 8.0 KB | DEFAULT_FRAME, MIN_GAP_MINUTES, MAX_SUGGESTIONS, normalizeFrame, mergeBlocks, computeGaps, neededMinutes, suggestForGap, dayBalance, computeDayScript |
 | `goal-dashboard-view.js` | 540 | 29.6 KB | HISTORY_TYPES, insightSentences, dashboardMarkup |
 | `goal-dashboard.js` | 472 | 18.6 KB | localDayKey, dependencyIds, wouldCreateCycle, parentTasks, taskStatus, collectHistory, buildTimeline, buildWeekly, buildDependencyGraph, dependencyChain, buildDashboardModel |
 | `goal-runway.js` | 432 | 16.2 KB | RUNWAY_STATUS, evaluateGoalRunway, evaluateAllGoalsRunway, collectUnscheduledPool, summarizeIdeaPool |
 | `goals.js` | 420 | 15.9 KB | isGoal, isPlainIdea, goalsFromIdeas, createGoal, convertIdeaToGoal, goalTasks, goalChildren, goalAncestors, goalDescendants, goalDepth, wouldCreateGoalCycle, canNestGoal, goalTreeOrder, computeGoalProgress, filterGoals, sortGoals, taskDraftFromGoal |
+| `ics-bridge.js` | 381 | 12.1 KB | ICS_STORAGE_KEY, parseIcs, icsBlocksForDay, loadIcsEvents, saveIcsEvents, clearIcsEvents |
 | `ideas.js` | 107 | 4.4 KB | parseIdeaText, createIdea, filterIdeas, sortIdeas, partitionIdeas, markConverted, taskDraftFromIdea, ideaTasks |
 | `insights.js` | 284 | 10.8 KB | MIN_SAMPLES, MIN_CATEGORY_SAMPLES, MIN_CAPACITY_DAYS, SIMULATION_RUNS, median, percentile, completedEntries, collectSamples, buildCalibration, factorFor, dailyCapacity, seedFromString, createRandom, weatherFor, forecastWeek |
 | `leftover-triage.js` | 159 | 7.3 KB | LEFTOVER_LOOKBACK_DAYS, WANDERER_THRESHOLD, MAX_DEFERRALS, collectLeftovers, remainingSeconds, isWeekend, candidateDays, triageHorizon, dayLoads, suggestDay, planLeftovers, applyDeferral, isWanderer, wanderAgeDays |
@@ -127,30 +131,30 @@ Nur den passenden Teil lesen und bearbeiten. `js/app.js` und `styles.css` sind d
 
 | ID | Tag | Zeilen |
 |---|---|---:|
-| `#main` | `<main>` | 168–854 |
-| `#dayView` | `<section>` | 169–422 |
-| `#gapPilot` | `<section>` | 315–335 |
-| `#dayTriage` | `<section>` | 336–354 |
-| `#dayDeadlines` | `<section>` | 355–364 |
-| `#weekView` | `<section>` | 424–610 |
-| `#forecastPanel` | `<section>` | 533–554 |
-| `#rhythmPanel` | `<section>` | 556–567 |
-| `#calendarView` | `<section>` | 612–643 |
-| `#ideasView` | `<section>` | 645–688 |
-| `#goalsView` | `<section>` | 691–742 |
-| `#reviewView` | `<section>` | 744–844 |
-| `#phoneDialog` | `<dialog>` | 859–876 |
-| `#moveDialog` | `<dialog>` | 878–927 |
-| `#ideaDialog` | `<dialog>` | 929–985 |
-| `#goalDialog` | `<dialog>` | 988–1070 |
-| `#taskDialog` | `<dialog>` | 1072–1348 |
-| `#taskConflict` | `<section>` | 1084–1089 |
-| `#timeLog` | `<section>` | 1292–1330 |
-| `#completeTaskDialog` | `<dialog>` | 1350–1400 |
-| `#poolDialog` | `<dialog>` | 1402–1417 |
-| `#importPreviewDialog` | `<dialog>` | 1419–1449 |
-| `#categoryDialog` | `<dialog>` | 1451–1462 |
-| `#dashboardDialog` | `<dialog>` | 1463–1470 |
-| `#copyTitlesDialog` | `<dialog>` | 1472–1479 |
-| `#backupDialog` | `<dialog>` | 1481–1497 |
-| `#weekPlanDialog` | `<dialog>` | 1500–1521 |
+| `#main` | `<main>` | 168–873 |
+| `#dayView` | `<section>` | 169–441 |
+| `#gapPilot` | `<section>` | 315–354 |
+| `#dayTriage` | `<section>` | 355–373 |
+| `#dayDeadlines` | `<section>` | 374–383 |
+| `#weekView` | `<section>` | 443–629 |
+| `#forecastPanel` | `<section>` | 552–573 |
+| `#rhythmPanel` | `<section>` | 575–586 |
+| `#calendarView` | `<section>` | 631–662 |
+| `#ideasView` | `<section>` | 664–707 |
+| `#goalsView` | `<section>` | 710–761 |
+| `#reviewView` | `<section>` | 763–863 |
+| `#phoneDialog` | `<dialog>` | 878–895 |
+| `#moveDialog` | `<dialog>` | 897–946 |
+| `#ideaDialog` | `<dialog>` | 948–1004 |
+| `#goalDialog` | `<dialog>` | 1007–1089 |
+| `#taskDialog` | `<dialog>` | 1091–1367 |
+| `#taskConflict` | `<section>` | 1103–1108 |
+| `#timeLog` | `<section>` | 1311–1349 |
+| `#completeTaskDialog` | `<dialog>` | 1369–1419 |
+| `#poolDialog` | `<dialog>` | 1421–1436 |
+| `#importPreviewDialog` | `<dialog>` | 1438–1468 |
+| `#categoryDialog` | `<dialog>` | 1470–1481 |
+| `#dashboardDialog` | `<dialog>` | 1482–1489 |
+| `#copyTitlesDialog` | `<dialog>` | 1491–1498 |
+| `#backupDialog` | `<dialog>` | 1500–1516 |
+| `#weekPlanDialog` | `<dialog>` | 1519–1540 |

@@ -88,6 +88,29 @@ import {
   normalizeFrame,
   suggestForGap,
 } from "./free-time.js";
+import {
+  AVAILABILITY_STORAGE_KEY,
+  DEFAULT_AVAILABILITY_PROFILE,
+  loadAvailabilityProfile,
+  normalizeAvailabilityProfile,
+  resolveDayAvailability,
+  saveAvailabilityProfile,
+} from "./availability.js";
+import { buildDayBand } from "./day-band.js";
+import {
+  ICS_STORAGE_KEY,
+  clearIcsEvents,
+  icsBlocksForDay,
+  loadIcsEvents,
+  parseIcs,
+  saveIcsEvents,
+} from "./ics-bridge.js";
+import {
+  MIN_RESONANCE_SAMPLES,
+  RESONANCE_WINDOWS,
+  computeFocusResonance,
+  resonanceForGap,
+} from "./focus-resonance.js";
 import { buildWeekPlan } from "./week-plan.js";
 import {
   describeRule,
@@ -463,6 +486,15 @@ const dom = {
   gapPilotFrameLabel: document.getElementById("gapPilotFrameLabel"),
   dayFrameStart: document.getElementById("dayFrameStart"),
   dayFrameEnd: document.getElementById("dayFrameEnd"),
+  dayBand: document.getElementById("dayBand"),
+  absenceStart: document.getElementById("absenceStart"),
+  absenceEnd: document.getElementById("absenceEnd"),
+  absenceLabel: document.getElementById("absenceLabel"),
+  addAbsenceBtn: document.getElementById("addAbsenceBtn"),
+  absenceList: document.getElementById("absenceList"),
+  icsImportInput: document.getElementById("icsImportInput"),
+  icsCountBadge: document.getElementById("icsCountBadge"),
+  icsClearBtn: document.getElementById("icsClearBtn"),
   dayTriageIntro: document.getElementById("dayTriageIntro"),
   dayTriageCount: document.getElementById("dayTriageCount"),
   dayTriageAllBtn: document.getElementById("dayTriageAllBtn"),
@@ -3141,10 +3173,18 @@ function gapPilotModel(dayKey, tasks) {
   if (dayKey < todayKey) return null;
   const isToday = dayKey === todayKey;
   const cached = ui.inRenderPass && ui.planContext && ui.planContext.todayKey === todayKey ? ui.planContext : null;
-  const frame = cached ? cached.frame : loadDayFrame();
+  const baseFrame = cached ? cached.frame : loadDayFrame();
+  const availabilityProfile = loadAvailabilityProfile();
+  const availability = resolveDayAvailability(dayKey, availabilityProfile, baseFrame);
+  const frame = availability.unavailable ? baseFrame : { start: availability.start, end: availability.end };
   const now = isToday ? (cached ? cached.nowMinutes : minutesNow()) : null;
   const calibration = cached ? cached.calibration : buildCalibration(state.tasks);
-  const blocks = tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf);
+  const icsEvents = loadIcsEvents();
+  const icsBlocks = icsBlocksForDay(dayKey, icsEvents);
+  const blocks = [
+    ...tasks.filter((task) => isFixed(task) && !isCancelled(task)).map(blockOf),
+    ...icsBlocks,
+  ];
 
   // A running timer on a flexible task keeps the user busy until its realistic end.
   const running = state.activeTimer ? taskById(state.activeTimer.taskId) : null;
@@ -3152,18 +3192,51 @@ function gapPilotModel(dayKey, tasks) {
   if (running && isToday && !isFixed(running)) {
     exclude.push(running.id);
     const left = Math.max(5, neededMinutes({ ...running, spent: getTaskSeconds(running) }, calibration));
-    blocks.push({ start: now, end: now + left });
+    blocks.push({ start: now, end: now + left, title: running.title });
   }
 
-  const gaps = computeGaps({ blocks, frame, now });
+  const gaps = availability.unavailable ? [] : computeGaps({ blocks, frame, now });
   const flexible = tasks.filter((task) => !isFixed(task) && isOpen(task));
   const next = gaps[0] || null;
-  const suggestions = isToday && next ? suggestForGap(next.minutes, flexible, { calibration, exclude }) : [];
+  const resonance = computeFocusResonance(state.tasks || [], state.sessions || []);
+  const suggestions = isToday && next
+    ? suggestForGap(next.minutes, flexible, { calibration, exclude }).map((entry) => ({
+      ...entry,
+      resonance: resonanceForGap(next, entry.task, resonance),
+    }))
+    : [];
   const balance = dayBalance(gaps, flexible, { calibration, exclude });
   const script = computeDayScript(gaps, flexible, { calibration, exclude });
+  const dayBand = availability.unavailable
+    ? null
+    : buildDayBand({ blocks, gaps, frame, now, tasks: flexible, calibration, exclude });
   const smallest = flexible.filter((task) => !exclude.includes(task.id))
     .reduce((min, task) => Math.min(min, neededMinutes(task, calibration)), Infinity);
-  return { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated: Boolean(calibration.ready), running };
+  return {
+    isToday, frame, baseFrame, availability, availabilityProfile, icsCount: icsEvents.length,
+    now, gaps, next, flexible, suggestions, balance, script, dayBand, smallest,
+    calibrated: Boolean(calibration.ready), running,
+  };
+}
+
+function applyPassformEcho(band, selectedGapIdx) {
+  if (!dom.dayTaskList) return;
+  const rows = dom.dayTaskList.querySelectorAll(".day-task[data-day-task-id]");
+  if (!band || selectedGapIdx === null || selectedGapIdx === undefined) {
+    rows.forEach((row) => row.classList.remove("is-gap-fit", "is-gap-dim"));
+    return;
+  }
+  const seg = band.segments[selectedGapIdx];
+  if (!seg || seg.kind !== "free") {
+    rows.forEach((row) => row.classList.remove("is-gap-fit", "is-gap-dim"));
+    return;
+  }
+  const fitSet = new Set(seg.fittingTaskIds || []);
+  rows.forEach((row) => {
+    const fits = fitSet.has(row.dataset.dayTaskId);
+    row.classList.toggle("is-gap-fit", fits);
+    row.classList.toggle("is-gap-dim", !fits);
+  });
 }
 
 function renderGapPilot(dayKey, tasks) {
@@ -3171,14 +3244,29 @@ function renderGapPilot(dayKey, tasks) {
   const model = gapPilotModel(dayKey, tasks);
   dom.gapPilot.hidden = !model;
   if (!model) return;
-  const { isToday, frame, now, gaps, next, flexible, suggestions, balance, script, smallest, calibrated } = model;
+  const { isToday, frame, baseFrame, availability, availabilityProfile, icsCount, now, gaps, next, flexible, suggestions, balance, script, dayBand, smallest, calibrated } = model;
   const free = gaps.reduce((sum, gap) => sum + gap.minutes, 0);
-  dom.gapPilotFrameLabel.textContent = `Tagesrahmen ${frame.start}–${frame.end}`;
-  if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = frame.start;
-  if (document.activeElement !== dom.dayFrameEnd) dom.dayFrameEnd.value = frame.end;
+  dom.gapPilotFrameLabel.textContent = availability.unavailable
+    ? `Abwesend: ${availability.label}`
+    : `Tagesrahmen ${frame.start}–${frame.end}${availability.source === "weekday" ? " (Profil)" : ""}`;
+  if (document.activeElement !== dom.dayFrameStart) dom.dayFrameStart.value = baseFrame.start;
+  if (document.activeElement !== dom.dayFrameEnd) dom.dayFrameEnd.value = baseFrame.end;
+  if (dom.absenceList) {
+    dom.absenceList.innerHTML = (availabilityProfile.absences || []).map((ab) => (
+      `<li class="gap-absence-item"><span>${escapeHtml(ab.label)} (${escapeHtml(ab.start)}–${escapeHtml(ab.end)})</span><button type="button" class="gap-absence-remove" data-remove-absence="${escapeHtml(ab.id)}" aria-label="Abwesenheit ${escapeHtml(ab.label)} entfernen">×</button></li>`
+    )).join("");
+  }
+  if (dom.icsCountBadge) {
+    dom.icsCountBadge.hidden = !icsCount;
+    if (icsCount) dom.icsCountBadge.textContent = `${icsCount} ${plural(icsCount, "Termin", "Termine")}`;
+  }
+  if (dom.icsClearBtn) dom.icsClearBtn.hidden = !icsCount;
   const estimateWord = calibrated ? "realistisch" : "geschätzt";
 
-  if (!isToday) {
+  if (availability.unavailable) {
+    dom.gapPilotTitle.textContent = `Abwesend: ${availability.label}.`;
+    dom.gapPilotLead.textContent = "Für diesen Tag ist eine Abwesenheit eingetragen – freie Lücken werden ausgeklammert.";
+  } else if (!isToday) {
     dom.gapPilotTitle.textContent = gaps.length
       ? `${formatDuration(free * 60, "long")} frei an diesem Tag.`
       : "An diesem Tag ist kein freies Fenster.";
@@ -3206,7 +3294,7 @@ function renderGapPilot(dayKey, tasks) {
     }
   }
 
-  dom.gapPilotSuggestions.innerHTML = suggestions.map(({ task, need }) => {
+  dom.gapPilotSuggestions.innerHTML = suggestions.map(({ task, need, resonance }) => {
     const category = CATEGORIES[task.category] || CATEGORIES.sonstiges;
     const isFocus = state.focusTaskId === task.id;
     return `
@@ -3216,12 +3304,39 @@ function renderGapPilot(dayKey, tasks) {
           <span class="gap-suggestion-dot" aria-hidden="true"></span>
           <span class="gap-suggestion-title">${priorityMark(task)}${escapeHtml(task.title)}</span>
           <span class="gap-suggestion-need">≈ ${formatDuration(need * 60, "short")}</span>
+          ${resonance && resonance.strong ? `<span class="gap-resonance-badge">${escapeHtml(resonance.reason)}</span>` : ""}
           ${task.nextStep ? `<span class="gap-suggestion-note">weiter bei: ${escapeHtml(task.nextStep)}</span>` : ""}
           ${isWanderer(task) ? `<span class="gap-suggestion-note">${task.deferrals}× gewandert</span>` : ""}
         </button>
       </li>`;
   }).join("");
   dom.gapPilotSuggestions.hidden = !suggestions.length;
+
+  ui.lastDayBand = dayBand;
+  if (dom.dayBand) {
+    if (!dayBand || !dayBand.segments.length) {
+      dom.dayBand.hidden = true;
+      dom.dayBand.innerHTML = "";
+      applyPassformEcho(null, null);
+    } else {
+      const selectedIdx = ui.selectedGapIndex;
+      const segsHtml = dayBand.segments.map((seg, idx) => {
+        const w = Math.max(0.5, seg.widthPct).toFixed(2);
+        if (seg.kind === "free") {
+          const count = (seg.fittingTaskIds || []).length;
+          const active = selectedIdx === idx;
+          return `<button type="button" class="day-band-seg is-free day-band-gap ${active ? "is-active" : ""}" data-band-gap="${idx}" style="width:${w}%" aria-pressed="${active}" title="${escapeHtml(seg.label)} · ${seg.minutes} Min frei${count ? ` · ${count} passend` : ""}">${seg.minutes >= 45 ? `<span>${seg.minutes}′</span>` : ""}</button>`;
+        }
+        return `<span class="day-band-seg is-${seg.kind}" style="width:${w}%" title="${escapeHtml(seg.title || seg.label)} (${escapeHtml(seg.label)})"></span>`;
+      }).join("");
+      const nowHtml = dayBand.nowPct !== null
+        ? `<span class="day-band-now" style="left:${dayBand.nowPct.toFixed(2)}%" aria-hidden="true"></span>`
+        : "";
+      dom.dayBand.hidden = false;
+      dom.dayBand.innerHTML = `<div class="day-band" role="group" aria-label="Tagesband mit Passform-Echo">${segsHtml}${nowHtml}</div>`;
+      applyPassformEcho(dayBand, selectedIdx);
+    }
+  }
 
   dom.gapPilotGaps.innerHTML = gaps.map((gap, index) => `
     <li class="gap-chip ${index === 0 && isToday ? "is-next" : ""}" title="${formatDuration(gap.minutes * 60, "long")} frei">
@@ -9712,10 +9827,69 @@ dom.calendarView.addEventListener("drop", (event) => {
 });
 
 dom.gapPilot.addEventListener("click", (event) => {
+  const bandGap = event.target.closest("[data-band-gap]");
+  if (bandGap) {
+    const idx = Number(bandGap.dataset.bandGap);
+    ui.selectedGapIndex = ui.selectedGapIndex === idx ? null : idx;
+    dom.gapPilot.querySelectorAll("[data-band-gap]").forEach((btn) => {
+      const active = Number(btn.dataset.bandGap) === ui.selectedGapIndex;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    applyPassformEcho(ui.lastDayBand || null, ui.selectedGapIndex);
+    return;
+  }
+  const removeAbsence = event.target.closest("[data-remove-absence]");
+  if (removeAbsence) {
+    const id = removeAbsence.dataset.removeAbsence;
+    const profile = loadAvailabilityProfile();
+    profile.absences = (profile.absences || []).filter((ab) => ab.id !== id);
+    saveAvailabilityProfile(profile);
+    renderAll();
+    return;
+  }
+  if (event.target.closest("#addAbsenceBtn")) {
+    const start = dom.absenceStart && dom.absenceStart.value;
+    const end = (dom.absenceEnd && dom.absenceEnd.value) || start;
+    const label = ((dom.absenceLabel && dom.absenceLabel.value) || "Urlaub").trim();
+    if (!start || !isISODate(start) || !isISODate(end) || end < start) {
+      showToast("Bitte gültigen Zeitraum für die Abwesenheit wählen.");
+      return;
+    }
+    const profile = loadAvailabilityProfile();
+    profile.absences = [...(profile.absences || []), { id: uid("abs"), label, start, end, unavailable: true }];
+    saveAvailabilityProfile(profile);
+    if (dom.absenceLabel) dom.absenceLabel.value = "";
+    renderAll();
+    showToast(`Abwesenheit „${label}“ gespeichert.`);
+    return;
+  }
+  if (event.target.closest("#icsClearBtn")) {
+    clearIcsEvents();
+    renderAll();
+    showToast("Importierte ICS-Termine entfernt.");
+    return;
+  }
   const pick = event.target.closest("[data-gap-pick], [data-script-pick]");
   if (pick) pickGapSuggestion(pick.dataset.gapPick || pick.dataset.scriptPick);
 });
-dom.gapPilotFrame.addEventListener("change", () => {
+if (dom.icsImportInput) {
+  dom.icsImportInput.addEventListener("change", () => {
+    const file = dom.icsImportInput.files && dom.icsImportInput.files[0];
+    if (!file) return;
+    file.text().then((text) => {
+      const parsed = parseIcs(text);
+      saveIcsEvents(parsed);
+      dom.icsImportInput.value = "";
+      renderAll();
+      showToast(`${parsed.length} ${plural(parsed.length, "ICS-Termin", "ICS-Termine")} importiert.`);
+    }).catch(() => {
+      showToast("ICS-Datei konnte nicht gelesen werden.");
+    });
+  });
+}
+dom.gapPilotFrame.addEventListener("change", (event) => {
+  if (event.target !== dom.dayFrameStart && event.target !== dom.dayFrameEnd) return;
   const start = dom.dayFrameStart.value;
   const end = dom.dayFrameEnd.value;
   if (!start || !end || end <= start) {
@@ -10814,6 +10988,23 @@ Object.assign(window, {
   registryConflictLabels,
   registryDialogFields,
   preserveUnknownFields,
+  AVAILABILITY_STORAGE_KEY,
+  DEFAULT_AVAILABILITY_PROFILE,
+  normalizeAvailabilityProfile,
+  resolveDayAvailability,
+  loadAvailabilityProfile,
+  saveAvailabilityProfile,
+  buildDayBand,
+  ICS_STORAGE_KEY,
+  parseIcs,
+  icsBlocksForDay,
+  loadIcsEvents,
+  saveIcsEvents,
+  clearIcsEvents,
+  MIN_RESONANCE_SAMPLES,
+  RESONANCE_WINDOWS,
+  computeFocusResonance,
+  resonanceForGap,
 });
 
 if (freshlySeeded) {
