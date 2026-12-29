@@ -6,21 +6,25 @@
 
 | Modul | Zeilen | Imports | Exportierte Symbole |
 |---|---:|---:|---:|
-| [`js/app.js`](#jsappjs) | 10870 | 30 | 0 |
+| [`js/app.js`](#jsappjs) | 11079 | 35 | 0 |
+| [`js/availability.js`](#jsavailabilityjs) | 153 | 2 | 6 |
 | [`js/boot-check.js`](#jsboot-checkjs) | 58 | 0 | 0 |
 | [`js/bow-wave.js`](#jsbow-wavejs) | 258 | 5 | 6 |
 | [`js/calendar.js`](#jscalendarjs) | 127 | 2 | 13 |
 | [`js/category-search.js`](#jscategory-searchjs) | 90 | 1 | 5 |
 | [`js/date-utils.js`](#jsdate-utilsjs) | 140 | 1 | 23 |
+| [`js/day-band.js`](#jsday-bandjs) | 155 | 2 | 2 |
 | [`js/day-clock.js`](#jsday-clockjs) | 97 | 1 | 4 |
 | [`js/deadline.js`](#jsdeadlinejs) | 140 | 2 | 9 |
 | [`js/focus-policy.js`](#jsfocus-policyjs) | 43 | 1 | 4 |
+| [`js/focus-resonance.js`](#jsfocus-resonancejs) | 252 | 0 | 4 |
 | [`js/free-time.js`](#jsfree-timejs) | 183 | 2 | 10 |
 | [`js/goal-dashboard-view.js`](#jsgoal-dashboard-viewjs) | 541 | 4 | 3 |
 | [`js/goal-dashboard.js`](#jsgoal-dashboardjs) | 473 | 2 | 11 |
 | [`js/goal-runway.js`](#jsgoal-runwayjs) | 433 | 6 | 5 |
 | [`js/goals.js`](#jsgoalsjs) | 421 | 4 | 17 |
 | [`js/icons.js`](#jsiconsjs) | 212 | 0 | 3 |
+| [`js/ics-bridge.js`](#jsics-bridgejs) | 382 | 1 | 6 |
 | [`js/ideas.js`](#jsideasjs) | 108 | 3 | 8 |
 | [`js/insights.js`](#jsinsightsjs) | 285 | 3 | 15 |
 | [`js/leftover-triage.js`](#jsleftover-triagejs) | 160 | 3 | 14 |
@@ -31,8 +35,9 @@
 | [`js/release-check.js`](#jsrelease-checkjs) | 56 | 0 | 5 |
 | [`js/rhythm-memory.js`](#jsrhythm-memoryjs) | 439 | 4 | 22 |
 | [`js/rich-editor.js`](#jsrich-editorjs) | 151 | 0 | 0 |
+| [`js/schema-registry.js`](#jsschema-registryjs) | 109 | 0 | 8 |
 | [`js/shared-store.js`](#jsshared-storejs) | 142 | 0 | 1 |
-| [`js/state-model.js`](#jsstate-modeljs) | 548 | 6 | 23 |
+| [`js/state-model.js`](#jsstate-modeljs) | 549 | 7 | 23 |
 | [`js/sync-merge.js`](#jssync-mergejs) | 566 | 1 | 19 |
 | [`js/time-entries.js`](#jstime-entriesjs) | 193 | 2 | 15 |
 | [`js/utils.js`](#jsutilsjs) | 25 | 0 | 4 |
@@ -43,9 +48,38 @@
 
 ## `js/app.js`
 
-**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./week-plan.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
+**Abhängigkeiten:** `./validation.js`, `./rich-editor.js`, `./icons.js`, `./release-check.js`, `./date-utils.js`, `./schema-registry.js`, `./state-model.js`, `./utils.js`, `./quick-entry.js`, `./time-entries.js`, `./insights.js`, `./day-clock.js`, `./calendar.js`, `./free-time.js`, `./availability.js`, `./day-band.js`, `./ics-bridge.js`, `./focus-resonance.js`, `./week-plan.js`, `./recurrence.js`, `./leftover-triage.js`, `./focus-policy.js`, `./deadline.js`, `./ideas.js`, `./goals.js`, `./goal-runway.js`, `./sync-merge.js`, `./shared-store.js`, `./goal-dashboard.js`, `./goal-dashboard-view.js`, `./rhythm-memory.js`, `./category-search.js`, `./plan-impact.js`, `./bow-wave.js`, `./leporello.js`
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
+
+## `js/availability.js`
+
+**Abhängigkeiten:** `./free-time.js`, `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function normalizeAvailabilityProfile(raw)`
+
+Validates and normalizes a raw availability profile.
+- `weekdays`: keys "0" (So) through "6" (Sa) mapped to { start: "HH:MM", end: "HH:MM" } via normalizeFrame.
+- `absences`: entries { id, label, start, end, unavailable: true } with valid ISO dates and end >= start.
+
+#### `function resolveDayAvailability(isoDay, profile, fallbackFrame = DEFAULT_FRAME)`
+
+Resolves the effective availability for a single ISO calendar day (YYYY-MM-DD).
+Priority: matching absence (inclusive) -> weekday profile override -> fallbackFrame.
+
+#### `function loadAvailabilityProfile(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+Safely reads and normalizes the availability profile from storage.
+
+#### `function saveAvailabilityProfile(profile, storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+Normalizes and safely writes the availability profile to storage; returns the normalized profile.
+
+#### `const AVAILABILITY_STORAGE_KEY`
+
+#### `const DEFAULT_AVAILABILITY_PROFILE`
 
 ## `js/boot-check.js`
 
@@ -267,6 +301,21 @@ the Date constructor, which maps them to 19xx.
 
 #### `const MONTHS_SHORT`
 
+## `js/day-band.js`
+
+**Abhängigkeiten:** `./free-time.js`, `./state-model.js`
+
+### Öffentliche Schnittstellen
+
+#### `function formatClock(min)`
+
+Formats minutes of day (0…1440) as "HH:MM", with 1440 -> "24:00".
+
+#### `function buildDayBand({ blocks = [], gaps = [], frame = DEFAULT_FRAME, now = null, tasks = [], calibration = null, exclude = [], } = {})`
+
+Builds a proportional day band spanning [frameStart, frameEnd].
+Returns { frameStart, frameEnd, totalMinutes, nowPct, segments }.
+
 ## `js/day-clock.js`
 
 **Abhängigkeiten:** `./date-utils.js`
@@ -373,6 +422,34 @@ today, else the first open task of today, else none.
 #### `function focusBlockReason(task, todayKey)`
 
 Why a task cannot be focused, as a short German reason (or "" when it can).
+
+## `js/focus-resonance.js`
+
+==========================================================================
+   focus-resonance.js — Chronotype / Energy & Focus Resonance analyzer
+   Pure deterministic module without DOM access, storage, or external deps.
+
+   Learns from past tracked sessions when each task category tends to run
+   with the best focus and efficiency. Only windows with at least
+   MIN_RESONANCE_SAMPLES sessions qualify. It only informs suggestions;
+   it never modifies tasks, schedules, or schema.
+   ==========================================================================
+
+### Öffentliche Schnittstellen
+
+#### `function computeFocusResonance(tasks = [], sessions = [])`
+
+Computes per-category and overall focus resonance windows from tracked sessions.
+Returns { ready, byCategory, overallBestWindowId }.
+
+#### `function resonanceForGap(gap, task, resonance)`
+
+Checks whether a free gap overlaps a strong focus resonance window for a task.
+Returns { strong, windowId, windowLabel, score, reason }.
+
+#### `const MIN_RESONANCE_SAMPLES`
+
+#### `const RESONANCE_WINDOWS`
 
 ## `js/free-time.js`
 
@@ -779,6 +856,24 @@ Produces prefill fields for the task dialog when creating a task from a goal.
 #### `const ICONS`
 
 #### `const ICON_KEYS`
+
+## `js/ics-bridge.js`
+
+**Abhängigkeiten:** `./date-utils.js`
+
+### Öffentliche Schnittstellen
+
+#### `function parseIcs(text)`
+
+#### `function icsBlocksForDay(isoDay, events = [])`
+
+#### `function loadIcsEvents(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `function saveIcsEvents(events, storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `function clearIcsEvents(storage = (typeof window !== "undefined" ? window.localStorage : null))`
+
+#### `const ICS_STORAGE_KEY`
 
 ## `js/ideas.js`
 
@@ -1260,6 +1355,44 @@ User-facing texts of the feature in one place (the app is German-only today).
 
 *Anwendungs-Controller / Einstiegspunkt ohne direkte ES-Exports (stellt globale Debug-/Test-API über `window.__woche` bereit).*
 
+## `js/schema-registry.js`
+
+==========================================================================
+   schema-registry.js — Zentrale Schema-Registry & Vorwärtskompatibilität
+   Deklarative Beschreibung aller bekannten Felder für Aufgaben, Ideen/Ziele
+   und Zeitbuchungen. Dient als Single Source of Truth für Feldlisten,
+   Dialogfelder, Konflikt-Labels und das unveränderte Durchreichen unbekannter
+   Felder künftiger Versionen (Forward Compatibility).
+   Reine Funktionen ohne DOM-Zugriff.
+   ==========================================================================
+
+### Öffentliche Schnittstellen
+
+#### `function registryFieldNames(registry, extra = [])`
+
+Set aller bekannten Feldnamen einer Registry (optional inkl. Zusatzfelder).
+
+#### `function registryConflictLabels(registries = [TASK_FIELD_REGISTRY, IDEA_FIELD_REGISTRY, SESSION_FIELD_REGISTRY])`
+
+Konflikt-Labels als flaches Dictionary (Feldname -> deutsche Bezeichnung).
+
+#### `function registryDialogFields(registry, scope = "task")`
+
+Feldliste für Dialog-Abgleich (`dialog` oder `occurrenceDialog`).
+
+#### `function preserveUnknownFields(clean, raw, registry, extra = [])`
+
+Reicht unbekannte Felder künftiger Schema-Versionen unverändert durch
+(Forward Compatibility), ohne bekannte Felder zu überschreiben.
+
+#### `const TASK_FIELD_REGISTRY`
+
+#### `const VIRTUAL_OCCURRENCE_FIELDS`
+
+#### `const IDEA_FIELD_REGISTRY`
+
+#### `const SESSION_FIELD_REGISTRY`
+
 ## `js/shared-store.js`
 
 ==========================================================================
@@ -1281,7 +1414,7 @@ Results:
 
 ## `js/state-model.js`
 
-**Abhängigkeiten:** `./validation.js`, `./date-utils.js`, `./recurrence.js`, `./time-entries.js`, `./utils.js`, `./sync-merge.js`
+**Abhängigkeiten:** `./validation.js`, `./date-utils.js`, `./recurrence.js`, `./time-entries.js`, `./utils.js`, `./sync-merge.js`, `./schema-registry.js`
 
 ### Öffentliche Schnittstellen
 

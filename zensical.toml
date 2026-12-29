@@ -62,6 +62,11 @@ nav = [
     { "Ziele mit Unterzielen" = "features/ziel-hierarchie.md" },
     { "Rich-Text-Editor (Tiptap)" = "features/rich-text-editor.md" },
     { "Handyzugriff (60 Min.)" = "features/handyzugriff.md" },
+    { "Schema-Registry" = "features/schema-registry.md" },
+    { "Verfügbarkeits-Schicht" = "features/verfuegbarkeit.md" },
+    { "Tagesband & Passform-Echo" = "features/tagesband.md" },
+    { "ICS-Termin-Brücke" = "features/ics-bruecke.md" },
+    { "Energie- & Fokus-Resonanz" = "features/fokus-resonanz.md" },
   ] },
   { "Entscheidungen & Backlog" = [
     { "Übersicht & Doku-Regeln" = "decisions/index.md" },

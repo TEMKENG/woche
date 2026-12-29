@@ -6,7 +6,8 @@
 |---|---:|---|
 | `tests/audit.py` | 2 | Audit-Lauf: axe-core, Performance mit einem Jahr Daten, Screenshots. |
 | `tests/conftest.py` | 16 | Gemeinsame Fixtures für die woche.-Testsuite. |
-| `tests/readme_screenshots.py` | 5 | Erzeugt die Screenshots für die README aus der echten, laufenden App. |
+| `tests/readme_screenshots.py` | 6 | Erzeugt die Screenshots für die README aus der echten, laufenden App. |
+| `tests/test_availability.py` | 4 | Verfügbarkeits-Layer: Kalender-Profile (Wochentags-Rahmen) & Abwesenheiten. |
 | `tests/test_bow_wave.py` | 2 | Tests for the Multi-Week Bow-Wave Simulator & Wave-Breakers (`js/bow-wave.js`). |
 | `tests/test_calendar.py` | 19 | Kalender und zeitliche Bindung: feste Termine (Uhrzeit + Dauer) und |
 | `tests/test_cancel.py` | 2 | Stornieren: Anzeige, Planung, Fokus und Zeit bleiben getrennt. |
@@ -15,6 +16,7 @@
 | `tests/test_changelog_day.py` | 7 | CHANGELOG nach Version und Übernahmetag (scripts/changelog-day.mjs). |
 | `tests/test_completion_time.py` | 5 | Fix 1: Aufgabenabschluss erfordert vorherige Zeiterfassung ohne Doppelbuchung. |
 | `tests/test_datetime.py` | 9 | Datums- und Zeitlogik aus app.js, direkt im Browser ausgewertet (Europe/Berlin). |
+| `tests/test_day_band.py` | 5 | Tagesband mit Passform-Echo: reine Segmentberechnung (window.buildDayBand) |
 | `tests/test_day_transition.py` | 21 | Automatischer Tageswechsel: die offene App springt nach Mitternacht selbst |
 | `tests/test_day_week_search.py` | 10 | Suchfeld in Tages- und Wochenansicht: Beide Fokus-Panels haben dasselbe |
 | `tests/test_deadline.py` | 18 | Fristen mit Kipppunkt: Eine Aufgabe kann optional eine Frist haben. |
@@ -23,6 +25,7 @@
 | `tests/test_dialog_shortcut.py` | 13 | Fenster und Dialoge per Tastatur schließen: Esc wie bisher, dazu Alt+Q. |
 | `tests/test_flows.py` | 39 | Abläufe in der laufenden App (Playwright, Edge). |
 | `tests/test_focus_day_selector.py` | 9 | Auswahlfeld des Fokus auch in der Tagesansicht. |
+| `tests/test_focus_resonance.py` | 3 | Tests for js/focus-resonance.js (Chronotype / Energy & Focus Resonance). |
 | `tests/test_focus_search.py` | 10 | Suche im Fokusmodus (Wochenansicht): filtert sofort beim Tippen, ändert |
 | `tests/test_focus_today.py` | 16 | Fokusmodus nur für heute: Auswählen und Starten geht ausschließlich mit |
 | `tests/test_gap_pilot.py` | 16 | Lückenlotse: echte freie Lücken zwischen festen Terminen und welche |
@@ -30,6 +33,7 @@
 | `tests/test_goal_runway.py` | 4 | Tests für Feature-Discovery-Gewinner Runde 5: Ziel-Flugbahn & Sehendes Vorrats-Einplanen. |
 | `tests/test_goals.py` | 5 | Tests for the Goals system (`Idee -> Ziel -> Aufgaben`). |
 | `tests/test_icons.py` | 4 | Lokale Symbole, sichere Schlüssel und einmalige Vererbung. |
+| `tests/test_ics_bridge.py` | 2 | Tests for the read-only RFC 5545 ICS parser & blocker storage (`js/ics-bridge.js`). |
 | `tests/test_ideas.py` | 15 | Ideen-Inbox: Gedanken ohne Datum, Dauer und Priorität festhalten, getrennt |
 | `tests/test_insights.py` | 15 | Wochen-Wetter: persönlicher Zeitfaktor, Kapazität und Prognose. |
 | `tests/test_leporello.py` | 7 | Tests for Wochen-Leporello (`js/leporello.js` and week board UI integration). |
@@ -42,6 +46,7 @@
 | `tests/test_recurring.py` | 18 | Wiederkehrende Aufgaben: eine Regel (Serie), daraus abgeleitete Termine, |
 | `tests/test_release_check.py` | 8 | Hinweis auf neue Versionen: In der App (Desktop ohne Updater, Android) fragt |
 | `tests/test_rhythm_memory.py` | 21 | Wiederkehr-Gedächtnis (js/rhythm-memory.js): Dinge, die regelmäßig wieder- |
+| `tests/test_schema_registry.py` | 1 | Tests für die zentrale Schema-Registry & Vorwärtskompatibilität. |
 | `tests/test_server.py` | 18 | serve.ps1: Routen, Pfadprüfung, Shutdown-Schutz, Header, Port-Ausweichen. |
 | `tests/test_server_restart.py` | 13 | Veralteter lokaler Server: start.bat/serve.ps1 ersetzt einen Server aus einem |
 | `tests/test_shared_state.py` | 25 | Gemeinsamer lokaler Datenspeicher (Stufe 2): GET/PUT /api/state in serve.ps1. |
@@ -95,7 +100,16 @@ temporären Ordner, die echte Datei unter %LOCALAPPDATA% bleibt unberührt.
 
 Ergebnis: docs/user/assets/screenshots/*.png
 
-**Funktionen & Testfälle:** `ms()`, `iso_utc()`, `demo_state()`, `open_page()`, `main()`
+**Funktionen & Testfälle:** `ms()`, `iso_utc()`, `demo_state()`, `open_page()`, `optimize_png()`, `main()`
+
+## `tests/test_availability.py`
+
+Verfügbarkeits-Layer: Kalender-Profile (Wochentags-Rahmen) & Abwesenheiten.
+
+Testet normalizeAvailabilityProfile, resolveDayAvailability sowie das
+Speichern/Laden über localStorage (saveAvailabilityProfile / loadAvailabilityProfile).
+
+**Funktionen & Testfälle:** `_boot()`, `test_normalize_availability_profile()`, `test_resolve_day_availability_default_weekday_and_absence()`, `test_save_and_load_availability_profile_round_trip()`
 
 ## `tests/test_bow_wave.py`
 
@@ -162,6 +176,13 @@ Fix 1: Aufgabenabschluss erfordert vorherige Zeiterfassung ohne Doppelbuchung.
 Datums- und Zeitlogik aus app.js, direkt im Browser ausgewertet (Europe/Berlin).
 
 **Funktionen & Testfälle:** `app()`, `test_iso_week()`, `test_start_of_week()`, `test_add_days_over_dst()`, `test_week_days_over_dst_are_seven_distinct()`, `test_days_between_over_dst()`, `test_is_iso_date()`, `test_week_range_across_year()`, `test_format_duration()`
+
+## `tests/test_day_band.py`
+
+Tagesband mit Passform-Echo: reine Segmentberechnung (window.buildDayBand)
+und optionale DOM-Prüfung auf Passform-Echo in der Tagesansicht.
+
+**Funktionen & Testfälle:** `_wait_for_day_band()`, `test_day_band_segments_order_width_and_now_pct()`, `test_day_band_now_pct_clamped_and_null()`, `test_day_band_fitting_tasks_and_best_fit()`, `test_day_band_passform_echo_toggle_if_wired()`
 
 ## `tests/test_day_transition.py`
 
@@ -248,6 +269,12 @@ Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 
 **Funktionen & Testfälle:** `week()`, `day_options()`, `values()`, `test_day_view_has_the_focus_select_with_todays_tasks_only()`, `test_picking_in_the_day_select_sets_the_focus()`, `test_changing_the_day_updates_the_select()`, `test_past_day_lists_its_leftovers_locked()`, `test_running_timer_from_another_day_is_shown_as_its_own_group()`, `test_week_select_still_behaves_as_before()`
 
+## `tests/test_focus_resonance.py`
+
+Tests for js/focus-resonance.js (Chronotype / Energy & Focus Resonance).
+
+**Funktionen & Testfälle:** `_boot_resonance()`, `test_minimum_sample_guard()`, `test_qualifying_morning_window_and_gap_matching()`
+
 ## `tests/test_focus_search.py`
 
 Suche im Fokusmodus (Wochenansicht): filtert sofort beim Tippen, ändert
@@ -311,6 +338,12 @@ multi-tab sync merge, and UI flows across desktop and mobile.
 Lokale Symbole, sichere Schlüssel und einmalige Vererbung.
 
 **Funktionen & Testfälle:** `test_catalog()`, `test_icon_copy_and_normalization()`, `test_picker()`, `test_idea_goal_task_copy()`
+
+## `tests/test_ics_bridge.py`
+
+Tests for the read-only RFC 5545 ICS parser & blocker storage (`js/ics-bridge.js`).
+
+**Funktionen & Testfälle:** `test_ics_parsing_and_day_expansion()`, `test_ics_storage_round_trip()`
 
 ## `tests/test_ideas.py`
 
@@ -412,6 +445,12 @@ erkannt und rechtzeitig wieder vorgeschlagen.
 Heute ist Mittwoch, 18.11.2026, 09:30 (Europe/Berlin).
 
 **Funktionen & Testfälle:** `haircuts()`, `suggest()`, `rhythm_state()`, `test_title_tokens_fold_umlauts_and_drop_noise()`, `test_steady_rhythm_is_suggested_when_due()`, `test_rhythm_waits_until_its_window_opens()`, `test_long_overdue_rhythm_goes_quiet()`, `test_irregular_history_is_not_a_rhythm()`, `test_open_task_or_series_keeps_it_quiet()`, `test_one_word_titles_need_the_same_category()`, `test_echo_of_last_year_only_for_life_admin()`, `test_dismissals_are_respected()`, `test_one_year_of_data_stays_fast_and_bounded()`, `test_week_band_offers_to_plan_it()`, `test_plan_can_be_undone()`, `test_series_is_created_from_the_rhythm()`, `test_later_and_never_stay_on_this_device()`, `test_never_can_be_undone()`, `test_day_view_shows_one_line_that_leads_to_the_week()`, `test_titles_are_escaped()`, `test_other_weeks_do_not_show_the_band()`
+
+## `tests/test_schema_registry.py`
+
+Tests für die zentrale Schema-Registry & Vorwärtskompatibilität.
+
+**Funktionen & Testfälle:** `test_schema_registry_completeness_and_forward_compat()`
 
 ## `tests/test_server.py`
 

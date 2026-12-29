@@ -103,23 +103,44 @@
   - Gleichzeitig in Chrome und Edge unterschiedliche Felder derselben Aufgabe ändern.
   - Bei einem Löschkonflikt die Aufgabe bewusst wiederherstellen statt still zu verlieren.
 
+### Schema-Registry & Vorwärtskompatibilität (`js/schema-registry.js`) — umgesetzt
+- **Beschreibung:** Zentrale deklarative Beschreibung aller Felder für Aufgaben, Ideen/Ziele und Zeitbuchungen als Single Source of Truth für Feldlisten, Dialog-Abgleich, Konflikt-Labels (`nextStep` inkl.) und unverändertes Durchreichen unbekannter Felder künftiger Versionen.
+- **Gelöstes Problem:** Neue Felder mussten bisher an mehreren Stellen synchron gepflegt werden.
+- **Nutzungsszenarien:**
+  - Ein neues Feld einmalig in der Registry pflegen, statt mehrere Listen manuell abzugleichen.
+  - Unbekannte Felder künftiger App-Versionen verlustfrei durch Normalisierung und Merge reichen.
+
+### Verfügbarkeits-Schicht (Kalender-Profile) (`js/availability.js`) — umgesetzt
+- **Beschreibung:** Gerätespezifische Tagesrahmen pro Wochentag sowie Abwesenheits-Zeiträume (z. B. Urlaub) unter `woche.availability.v1`. Abwesenheiten klammern freie Lücken im Lückenlotsen und Tagesband sauber aus.
+- **Gelöstes Problem:** Ein einheitlicher Tagesrahmen 07:00–22:00 bildet Urlaube oder kürzere Wochenenden nicht realistisch ab.
+- **Nutzungsszenarien:**
+  - Urlaub direkt im Lückenlotsen eintragen, damit keine unrealistischen freien Lücken angezeigt werden.
+  - Unterschiedliche Tagesrahmen für Wochenende und Werktage definieren.
+
+### Tagesband mit Passform-Echo (`js/day-band.js`) — umgesetzt
+- **Beschreibung:** Proportionales Tagesband innerhalb des Lückenlotsen mit vergangenen, belegten und freien Segmenten samt Jetzt-Linie. Ein Klick auf eine freie Lücke schaltet das Passform-Echo auf der Aufgabenliste um (passende Aufgaben hervorgehoben, übrige abgeblendet).
+- **Gelöstes Problem:** Listenansichten machen das Verhältnis zwischen freien Zeitfenstern und Aufgabendauern schwer greifbar.
+- **Nutzungsszenarien:**
+  - Sofort erkennen, wo der größte freie Block des Tages liegt.
+  - Eine Lücke anklicken, um nur wirklich hineinpassende Aufgaben fokussiert zu sehen.
+
+### ICS-Termin-Brücke (`js/ics-bridge.js`) — umgesetzt
+- **Beschreibung:** Reiner, abhängigkeitsfreier RFC-5545-Parser für den lokalen Read-only-Import von `.ics`-Kalenderdateien (inkl. Line-Unfolding, `DURATION`, Ganztages-Events, UTC `Z` und `DAILY`/`WEEKLY`-`RRULE`). Externe Termine blockieren freie Lücken, ohne `state.tasks` zu verändern.
+- **Gelöstes Problem:** Externe Arbeits- oder Familientermine mussten bisher doppelt eingetragen werden.
+- **Nutzungsszenarien:**
+  - Teamkalender lokal als `.ics` einlesen, damit Meetings Lücken im Lückenlotsen blockieren.
+  - Importierte Termine jederzeit über „ICS leeren“ restlos entfernen.
+
+### Energie- & Fokus-Resonanz (`js/focus-resonance.js`) — umgesetzt
+- **Beschreibung:** Rein deterministische, lokale Ableitung starker Fokusfenster (Morgens/Mittags/Nachmittags/Abends) pro Kategorie aus eigenen Zeitbuchungen (ab mindestens 3 Buchungen). Passende Vorschläge im Lückenlotsen erhalten einen ruhigen Hinweis (`Starkes Fokusfenster`).
+- **Gelöstes Problem:** Die App kannte bisher nur freie Minuten, nicht aber, wann eine Kategorie erfahrungsgemäß besonders gut gelingt.
+- **Nutzungsszenarien:**
+  - Morgens gezielt Hinweise für tiefe Arbeit sehen, ohne Cloud oder Gamification.
+  - Nachmittags ruhige Routineaufgaben passend zu den eigenen Buchungen priorisieren.
+
 ---
 
 ## Zurückgestellt
-
-### Verfügbarkeits-Schicht (Kalender-Profile)
-- **Beschreibung:** Unterschiedliche Tagesrahmen oder Abwesenheiten pro Wochentag bzw. Zeitraum (z. B. Urlaub, Wochenenden) hinterlegen.
-- **Gelöstes Problem:** Ein einheitlicher Tagesrahmen 07:00–22:00 bildet Urlaube oder freie Nachmittage nicht genau genug ab.
-- **Nutzungsszenarien:**
-  - Wochenende automatisch mit kürzerem Fokusfenster planen.
-  - Urlaubswochen aus der Kapazitätsprognose ausklammern.
-
-### Schema-Registry & Vorwärtskompatibilität
-- **Beschreibung:** Zentrale deklarative Beschreibung aller Record-Felder für Validierung, Normalisierung, Dialoge, Konflikt-Labels und Sync-Stempel.
-- **Gelöstes Problem:** Neue Felder müssen heute an mehreren Stellen synchron gepflegt werden.
-- **Nutzungsszenarien:**
-  - Ein neues Aufgabenfeld fehlerfrei an einer einzigen Stelle registrieren.
-  - Unbekannte Felder künftiger Versionen garantiert unverändert durchreichen.
 
 ### Warteschleife & Latenz-Kipppunkt
 - **Beschreibung:** Aufgaben mit Status „Wartet auf …“ (inkl. Datum oder Person) aus der Tageslast ausklammern und nach Ablauf der Wartezeit wieder nach vorn holen.
@@ -128,13 +149,6 @@
   - Eine Rechnung auf „Wartet auf Beleg“ parken, bis sie beantwortet wurde.
   - Vor einer Frist rechtzeitig erinnert werden, wenn noch keine Rückmeldung kam.
 
-### Tagesband mit Passform-Echo
-- **Beschreibung:** Visuelles Tagesband zeigt feste Termine und freie Lücken proportional und hebt Aufgaben hervor, die exakt in die gewählte Lücke passen.
-- **Gelöstes Problem:** Listenansichten machen das zeitliche Verhältnis zwischen Lücken und Aufgabendauern schwer greifbar.
-- **Nutzungsszenarien:**
-  - Auf einen Blick erkennen, wo der größte freie Block des Tages liegt.
-  - Aufgaben per Ziehen in eine freie Lücke auf das Band prüfen.
-
 ### Ehrlichkeits-Kalibrierung & Wochen-Absicht
 - **Beschreibung:** Wöchentliche Rückschau misst geplante gegen tatsächliche Fokusstunden und erlaubt bis zu drei bewusste Wochen-Absichten als Leitstern im Rückblick.
 - **Gelöstes Problem:** Eine reine Quote `erledigt / geplant` sagt nicht aus, ob die wirklich wichtigen Vorhaben vorangekommen sind.
@@ -142,19 +156,26 @@
   - Montags drei Schwerpunkte für die Woche festlegen.
   - Freitags im Rückblick nüchtern sehen, ob diese drei Schwerpunkte gelungen sind.
 
-### ICS-Termin-Brücke
-- **Beschreibung:** Read-only-Import externer `.ics`-Kalenderdateien als feste Blocker für Lückenlotse und Kipppunkt (ohne Cloud-Zwang).
-- **Gelöstes Problem:** Externe Arbeits- oder Familientermine müssen bisher doppelt eingetragen werden.
-- **Nutzungsszenarien:**
-  - Einen exportierten Teamkalender lokal einlesen, damit Meetings Lücken blockieren.
-  - Schul- oder Vereinstermine einmalig importieren.
-
 ### Globale Spurensuche & Altlasten-Fang
 - **Beschreibung:** Ansichtübergreifende Suche über Aufgaben, Notizen, Wiedereinstiegs-Zettel, Ideen und Ziele sowie gezielter Filter für ältere unberührte Einträge.
 - **Gelöstes Problem:** Informationen verteilen sich über mehrere Ansichten und müssen bisher dort jeweils einzeln gesucht werden.
 - **Nutzungsszenarien:**
   - Per Kurzbefehl alle Notizen und Aufgaben zu einem Stichwort sofort finden.
   - Beim Monatsrückblick veraltete Ideen und Aufgaben aufräumen.
+
+### Kontext-Wechsel-Kosten-Wächter
+- **Beschreibung:** Erkennt Tage, an denen viele kurze Aufgaben aus stark unterschiedlichen Kategorien dicht aufeinander folgen, und schlägt ruhige Themen-Blöcke (Batching) vor.
+- **Gelöstes Problem:** Häufige mentale Wechsel zwischen Arbeit, Haushalt, Behörden und Lernen kosten spürbar Konzentration, obwohl jede Aufgabe einzeln klein wirkt.
+- **Nutzungsszenarien:**
+  - Am Morgen sehen, dass drei ähnliche Erledigungen gebündelt schneller von der Hand gehen.
+  - Eine überlastete Agenda durch ruhige Themen-Cluster entzerren.
+
+### Stille Kapazitäts-Signatur
+- **Beschreibung:** Verdichtet die letzten vier Wochen lokal zu einer schlichten Wochen-Signatur (typische Fokusfenster, Pufferbedarf, Überlaufmuster), ohne Ziele zu bewerten.
+- **Gelöstes Problem:** Einzelne Statistiken erklären selten, warum sich jede Woche ähnlich voll anfühlt.
+- **Nutzungsszenarien:**
+  - Auf einen Blick erkennen, welcher Wochentag verlässlich Luft für tiefe Arbeit bietet.
+  - Die eigene realistische Wochenkapazität ohne Ratespiel nachjustieren.
 
 ---
 
@@ -180,8 +201,11 @@ Bewertungsskala 1–5 (höher = besser). *(Die Spalte „technische Machbarkeit�
 | Mehrwochen-Bugwellen-Simulator | 5 | 5 | 4 | 4 | 5 | ✅ umgesetzt |
 | Wiederkehr-Gedächtnis | 5 | 5 | 5 | 4 | 4 | ✅ umgesetzt |
 | Ziel-Flugbahn & Vorrats-Allokator | 5 | 4 | 4 | 4 | 5 | ✅ umgesetzt |
-| Tagesband mit Passform-Echo | 4 | 4 | 4 | 5 | 4 | ⏸ zurückgestellt |
+| Tagesband mit Passform-Echo | 4 | 4 | 4 | 5 | 4 | ✅ umgesetzt |
 | Warteschleife & Latenz-Kipppunkt | 4 | 4 | 4 | 4 | 4 | ⏸ zurückgestellt |
-| Verfügbarkeits-Schicht | 5 | 3 | 5 | 4 | 5 | ⏸ zurückgestellt |
+| Verfügbarkeits-Schicht | 5 | 3 | 5 | 4 | 5 | ✅ umgesetzt |
+| Energie- & Fokus-Resonanz | 5 | 5 | 4 | 4 | 5 | ✅ umgesetzt |
+| Kontext-Wechsel-Kosten-Wächter | 4 | 5 | 4 | 4 | 4 | 💡 Idee |
+| Stille Kapazitäts-Signatur | 4 | 4 | 5 | 4 | 5 | 💡 Idee |
 | Ehrlichkeits-Kalibrierung & Wochen-Absicht | 4 | 3 | 4 | 4 | 3 | ⏸ zurückgestellt |
 | Globale Spurensuche & Altlasten-Fang | 4 | 3 | 4 | 4 | 3 | ⏸ zurückgestellt |

@@ -18,8 +18,21 @@ Alle wesentlichen Änderungen an `woche.` stehen in dieser Datei. Die Gliederung
 
 ## [Unreleased]
 
+### Added
+
+- **Schema-Registry & Vorwärtskompatibilität (`js/schema-registry.js`):** Zentrale deklarative Felddefinitionen für Aufgaben, Ideen/Ziele und Zeitbuchungen (inkl. Dialogfelder, Konflikt-Labels und unverändertem Durchreichen unbekannter Felder).
+- **Verfügbarkeits-Schicht (`js/availability.js`):** Tagesrahmen pro Wochentag und Abwesenheits-Zeiträume (z. B. Urlaub) direkt im Lückenlotsen.
+- **Tagesband mit Passform-Echo (`js/day-band.js`):** Proportionales Tagesband im Lückenlotsen; Klick auf eine freie Lücke hebt passende Aufgaben hervor.
+- **ICS-Termin-Brücke (`js/ics-bridge.js`):** Lokaler Read-only-Import von `.ics`-Dateien (inkl. `DURATION`, Ganztages-Events und `DAILY`/`WEEKLY`-`RRULE`) als Lücken-Blocker.
+- **Energie- & Fokus-Resonanz (`js/focus-resonance.js`):** Deterministische Ableitung starker Fokusfenster aus eigenen Zeitbuchungen mit ruhigem Hinweis auf passenden Vorschlägen.
+
+### Changed
+
+- Controller-Module `23-ziele-system.js` (`23a`/`23b`/`23c`) und `01-zustand-speicher-kern.js` (`01a`/`01b`) für tokenoptimiertes, paralleles Arbeiten aufgeteilt (max. Teilgröße 27,1 KB statt 45,6 KB) und Symbolindex `src/INDEX.md` um `js/`-Exporte und `index.html`-Anker erweitert.
+
 ### Documentation
 
+- Agenten-Restrukturierungsbericht mit Vorher/Nachher-Szenarien (`docs/developer/agent-restrukturierung-bericht.md`) sowie fünf neue Feature-Detailseiten unter `docs/features/` angelegt und Feature-Katalog aktualisiert.
 - Dokumentationsgenerator von MkDocs Material auf Zensical (`zensical.toml`) umgestellt; lokale Offline-Mermaid-Diagramme und das Wochenblatt-/Nachtausgabe-Theme bleiben erhalten.
 
 ---
