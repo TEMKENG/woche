@@ -35,6 +35,7 @@ nav = [
     { "Entwicklungsumgebung" = "developer/development-setup.md" },
     { "Architektur & Projektstruktur" = "developer/architecture.md" },
     { "System Map für Agenten" = "developer/system-map.md" },
+    { "Agenten-Restrukturierungsbericht" = "developer/agent-restrukturierung-bericht.md" },
     { "Technische Verträge" = "developer/vertraege.md" },
     { "Datenmodell & Migrationen" = "developer/data-model.md" },
     { "Persistenz & Synchronisierung" = "developer/persistence-and-synchronization.md" },
