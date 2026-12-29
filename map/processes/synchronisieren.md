@@ -18,7 +18,7 @@ Blindes Überschreiben würde konkurrierende Änderungen und Löschungen verlier
 
 ## Steps
 
-1. Lokalen Zustand speichern und Änderungen stempeln: `src/app/01-zustand-speicher-kern.js:599` (`saveState`), `js/sync-merge.js:195` (`stampChanges`).
+1. Lokalen Zustand speichern und Änderungen stempeln: `src/app/01b-speicher-und-zustand.js:118` (`saveState`), `js/sync-merge.js:195` (`stampChanges`).
 2. Zusammenführen, lokale Gerätewerte behalten: `js/sync-merge.js:362` (`mergeStates`), `js/sync-merge.js:440` (`result.activeTimer`).
 3. Über `state_push` oder HTTP mit `If-Match` übertragen: `js/shared-store.js:86` (`invoke("state_push"`), `js/shared-store.js:95` (`"If-Match"`); Konfliktbehandlung: `src/app/02-shared-local-file.js:7` (`A 412 means someone else wrote first`).
 
